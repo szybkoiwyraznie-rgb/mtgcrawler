@@ -22,7 +22,8 @@ Code that the patches call is checked against your DLL too: the shared best-fit 
 Unity's Sprite.get_pixelsPerUnit by its internal-call name (the battle part is skipped if it cannot be found).
 
 1.0.1: the startup hook of the resolution part called 0x93E820 instead of the best-fit routine at 0x93F090 (game crashed
-at launch with 1.0.0). Running 1.0.1 over a 1.0.0-patched game repairs it.
+at launch with 1.0.0), and the battle caves called 0x3137880 instead of get_pixelsPerUnit at 0x3137010 (would crash in
+battle). Running 1.0.1 or later over a 1.0.0-patched game repairs both.
 
 1.0.2: without --game-dir, when the Steam search finds nothing, a folder dialog asks for the game (the console takes a
 pasted path if no window can be opened). The folder is remembered in sciezka_gry.txt next to this script.
@@ -164,7 +165,7 @@ SCROLL_PATCHES = (
             "0d75ed8203e868b8a6ff488d0d69947e03e85cb8a6ff488d0d2de98703e850b8a6ffc6059d"
         ),
         (
-            "4889442430f30f109318010000488b8be00000004885c97429f30f1154243831d2e82a837f02f30f10542438b800"
+            "4889442430f30f109318010000488b8be00000004885c97429f30f1154243831d2e8ba7a7f02f30f10542438b800"
             "00c842660f6ec80f2ec17608f30f59d1f30f5ed0488b44243080bb2001000000e9d80bdfff"
         ),
     ),
@@ -186,7 +187,7 @@ SCROLL_PATCHES = (
             "85c07418488b13488bc8488b5240e83faca6ff4885c00f84bd000000837b18000f86c30000"
         ),
         (
-            "4889442420f30f109618010000488b8ee00000004885c97429f30f1154242831d2e8ba827f02f30f10542428b800"
+            "4889442420f30f109618010000488b8ee00000004885c97429f30f1154242831d2e84a7a7f02f30f10542428b800"
             "00c842660f6ec80f2ec17608f30f59d1f30f5ed0488b44242080be2001000000e9b10fdfff"
         ),
     ),
@@ -211,10 +212,13 @@ STARTUP_SITE = 0xcba1e0
 STARTUP_CALL = bytes.fromhex("e89b4ec8ff")
 STARTUP_CALL_100 = bytes.fromhex("e82b46c8ff")
 
-# Both scroll caves call Sprite.get_pixelsPerUnit (a `call` at PPU_CALL_AT inside the cave).
+# Both scroll caves call Sprite.get_pixelsPerUnit (a `call` at PPU_CALL_AT inside the cave). In the 1.4.0 DLL it is at
+# PPU_RVA (found by name in the owner's game, 2026-12-22); 1.0.0 called PPU_RVA_100 - off by the same 0x870 as its
+# startup hook.
 CAVE_SITES = (0x93f530, 0x93f5a0)
 PPU_CALL_AT = 0x21
-PPU_RVA = 0x3137880
+PPU_RVA = 0x3137010
+PPU_RVA_100 = 0x3137880
 PPU_ICALL = b"UnityEngine.Sprite::get_pixelsPerUnit"
 
 LABEL_IDS = (43502921075175444, 43502921075175445, 43502921075175446, 51060338918539264)
@@ -504,7 +508,7 @@ def superseded_bytes(rva, new):
         return new.replace(STARTUP_CALL, STARTUP_CALL_100)
     if rva in CAVE_SITES:
         hard = bytearray(new)
-        struct.pack_into("<i", hard, PPU_CALL_AT + 1, PPU_RVA - (rva + PPU_CALL_AT + 5))
+        struct.pack_into("<i", hard, PPU_CALL_AT + 1, PPU_RVA_100 - (rva + PPU_CALL_AT + 5))
         return bytes(hard)
     return new
 

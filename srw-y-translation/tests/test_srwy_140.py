@@ -117,8 +117,12 @@ def test_payload_calls_all_go_to_bestfit():
 
 def test_repairs_a_game_patched_by_release_1_0_0():
     good, _ = patcher.dll_apply(build_dll(), ALL)
-    broken = good.replace(patcher.STARTUP_CALL, patcher.STARTUP_CALL_100)
+    broken = bytearray(good.replace(patcher.STARTUP_CALL, patcher.STARTUP_CALL_100))
+    for rva in CAVE_CALLS:  # 1.0.0's battle caves: get_pixelsPerUnit off by 0x870 as well
+        struct.pack_into("<i", broken, patcher.PE(good).rva2off(rva) + 1, 0x3137880 - (rva + 5))
+    broken = bytes(broken)
     assert target(broken, CALLS["startup"]) == 0x93e820  # the crash
+    assert [target(broken, rva) for rva in CAVE_CALLS] == [0x3137880] * 2
     repaired, state = patcher.dll_apply(broken, ALL)
     assert repaired == good and state["resolution"] == "todo"
 
