@@ -13,6 +13,7 @@ dowodzi, że każdy wstrzyknięty `call` trafia tam, gdzie ma.
 import struct
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -173,3 +174,61 @@ def test_check_says_when_the_menu_text_lies_about_4k(tmp_path, monkeypatch):
     assert patcher.run(tmp_path, list(patcher.PARTS), check=True, langs=["en-US"], log=log.append)
     assert any("right now: 1920x1200, 1920x1080, 1280x800, 1280x720" in line for line in log)
     assert any("WARNING" in line and "really sets 1920x1200" in line for line in log)
+
+
+def fake_game(folder):
+    meta = folder / "SUPER ROBOT WARS Y_Data" / "il2cpp_data" / "Metadata" / "global-metadata.dat"
+    meta.parent.mkdir(parents=True)
+    meta.write_bytes(b"\0" * 64 + patcher.pack_table(patcher.OLD_TABLES[0]) + b"\0" * 64)
+    (folder / patcher.GAME_EXE).write_bytes(b"")
+    (folder / "GameAssembly.dll").write_bytes(build_dll())
+    return folder
+
+
+def test_the_game_is_found_from_a_nearby_folder(tmp_path):
+    game = fake_game(tmp_path / "steamapps" / "common" / "SRWY")
+    (tmp_path / "other").mkdir()
+    for picked in (game, tmp_path, game.parent, game / "SUPER ROBOT WARS Y_Data", game / patcher.GAME_EXE):
+        assert patcher.locate_game(picked) == game, picked
+    assert patcher.locate_game(tmp_path / "other") is None
+
+
+def test_folder_dialog_insists_on_a_game_folder(tmp_path, monkeypatch):
+    game = fake_game(tmp_path / "gry" / "SRWY")
+    (tmp_path / "other").mkdir()
+    answers = iter([str(tmp_path / "other"), str(game.parent), ""])
+    warnings = []
+    root = SimpleNamespace(withdraw=lambda: None, attributes=lambda *a: None, update=lambda: None,
+                           destroy=lambda: None)
+    monkeypatch.setitem(sys.modules, "tkinter", SimpleNamespace(
+        Tk=lambda: root,
+        filedialog=SimpleNamespace(askdirectory=lambda **kw: next(answers)),
+        messagebox=SimpleNamespace(showwarning=lambda *a, **kw: warnings.append(a))))
+    assert patcher.ask_game_dir() == game and len(warnings) == 1
+    assert patcher.ask_game_dir() is None  # the dialog was cancelled
+
+
+def test_without_a_window_the_path_is_typed(tmp_path, monkeypatch):
+    game = fake_game(tmp_path / "gry ze spacja" / "SRWY")
+    monkeypatch.setitem(sys.modules, "tkinter", None)
+    answers = iter([str(tmp_path / "nie ma"), '"%s"' % game, ""])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+    assert patcher.ask_game_dir() == game
+    assert patcher.ask_game_dir() is None
+
+
+def test_check_asks_for_the_folder_once(tmp_path, monkeypatch, capsys):
+    game = fake_game(tmp_path / "gry" / "SRWY")
+    monkeypatch.setattr(patcher, "saved_game_file", lambda: tmp_path / "sciezka_gry.txt")
+    monkeypatch.setattr(patcher, "find_steam_game", lambda: None)
+    monkeypatch.setattr(sys, "argv", ["srwy_140.py", "--check"])
+    monkeypatch.setattr(patcher, "ask_game_dir", lambda: None)
+    with pytest.raises(SystemExit) as stopped:
+        patcher.main()
+    assert stopped.value.code == 3  # the .bat files tell this case apart
+    monkeypatch.setattr(patcher, "ask_game_dir", lambda: game)
+    patcher.main()
+    assert "Folder gry: %s" % game in capsys.readouterr().out
+    monkeypatch.setattr(patcher, "ask_game_dir", lambda: pytest.fail("asked again"))
+    patcher.main()
+    assert "Folder gry: %s" % game in capsys.readouterr().out

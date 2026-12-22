@@ -1,6 +1,11 @@
 SRWY 4K Resolution Patcher - wersja dla gry 1.4.0 (Steam)
 ================================================================
 
+Co nowego w 1.0.2
+----------------------------------------------------------------
+  - Jesli gra nie zostanie znaleziona, otworzy sie okno wyboru folderu.
+    Wybor jest zapamietywany w pliku sciezka_gry.txt obok batow.
+
 Co nowego w 1.0.1
 ----------------------------------------------------------------
   - 1.0.0 wywalala gre przy starcie: jedno z miejsc latki skakalo pod
@@ -36,7 +41,8 @@ Kolejnosc
      Linia "game resolutions right now" pokazuje, co gra naprawde ustawia.
      Samo "3840x2160" w menu nic nie znaczy: mod graficzny podmienia tylko
      napisy. Wtedy SPRAWDZ.bat wypisze "WARNING" z prawdziwa rozdzielczoscia.
-  3. Dwuklik na INSTALUJ.bat. Na koncu ma pojawic sie "Done."
+  3. Dwuklik na INSTALUJ.bat. Otworzy sie okno: sprawdz folder gry
+     i kliknij Install. Na koncu ma pojawic sie "Done."
   4. Uruchom gre: Opcje / System / PC Settings / Screen Resolution -
      na liscie sa 3840x2160 / 2560x1440 / 1920x1080 / 1280x720.
      Wylacz BorderlessEverything - gra ma wlasny tryb borderless,
@@ -49,8 +55,10 @@ Cofniecie
 
 Inny folder gry
 ----------------------------------------------------------------
-  Jesli gra lezy poza standardowym Steamem, przeciagnij jej folder
-  na INSTALUJ.bat (albo na SPRAWDZ.bat / COFNIJ.bat).
+  Gdy gry nie da sie znalezc, otworzy sie okno wyboru folderu - wskaz
+  ten z plikiem SUPER ROBOT WARS Y.exe (moze byc tez folder wyzej).
+  Mozna tez przeciagnac folder gry na SPRAWDZ.bat / INSTALUJ.bat /
+  COFNIJ.bat. Zeby wybrac inny, usun plik sciezka_gry.txt.
 
 Uwagi
 ----------------------------------------------------------------
@@ -62,4 +70,4 @@ Uwagi
   - Mod Organizer 2: w oknie instalatora wybierz tryb MO2 - powstanie mod
     zamiast zmian w plikach gry. Na koncu odswiez liste modow w MO2
     i wlacz "SRWY 4K Resolution Patcher".
-  - Wersja instalatora: 1.0.1-140 (dla gry 1.4.0).
+  - Wersja instalatora: 1.0.2-140 (dla gry 1.4.0).

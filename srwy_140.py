@@ -23,6 +23,9 @@ Unity's Sprite.get_pixelsPerUnit by its internal-call name (the battle part is s
 
 1.0.1: the startup hook of the resolution part called 0x93E820 instead of the best-fit routine at 0x93F090 (game crashed
 at launch with 1.0.0). Running 1.0.1 over a 1.0.0-patched game repairs it.
+
+1.0.2: without --game-dir, when the Steam search finds nothing, a folder dialog asks for the game (the console takes a
+pasted path if no window can be opened). The folder is remembered in sciezka_gry.txt next to this script.
 """
 import argparse
 import hashlib
@@ -36,8 +39,9 @@ import sys
 import threading
 from pathlib import Path
 
-VERSION = "1.0.1-140"
+VERSION = "1.0.2-140"
 PARTS = ("resolution", "battle", "story", "labels")
+GAME_EXE = "SUPER ROBOT WARS Y.exe"
 
 OLD_TABLES = (
     (1920, 1200, 1920, 1080, 1280, 800, 1280, 720),
@@ -895,9 +899,90 @@ def find_steam_game():
         if not common.is_dir():
             continue
         for d in common.iterdir():
-            if (d / "SUPER ROBOT WARS Y.exe").exists():
+            if (d / GAME_EXE).exists():
                 return d
     return None
+
+
+def locate_game(path):
+    """The game folder at `path`, around it (a file or folder inside the game) or up to 3 levels below it, or None."""
+    p = Path(path)
+    for d in (p, *p.parents):
+        if os.path.isfile(d / GAME_EXE):
+            return d
+    level = [p]
+    for _ in range(3):
+        below = []
+        for d in level:
+            try:
+                with os.scandir(d) as entries:
+                    below += [Path(e.path) for e in entries if e.is_dir()]
+            except OSError:
+                pass
+        for d in below:
+            if os.path.isfile(d / GAME_EXE):
+                return d
+        level = below[:2000]
+    return None
+
+
+def saved_game_file():
+    return Path(__file__).resolve().with_name("sciezka_gry.txt")
+
+
+def load_saved_game():
+    """The folder remembered from an earlier run, if the game is still there."""
+    try:
+        raw = saved_game_file().read_text(encoding="utf-8-sig").strip().strip('"')
+    except (OSError, UnicodeDecodeError):
+        return None
+    return Path(raw) if raw and os.path.isfile(os.path.join(raw, GAME_EXE)) else None
+
+
+def save_game(game):
+    try:
+        saved_game_file().write_text("%s\n" % game, encoding="utf-8")
+    except OSError:
+        pass
+
+
+def ask_game_dir():
+    """Let the user point at the game: a folder dialog, or a typed path if no window can be opened. None = cancelled."""
+    title = "Wybierz folder gry SUPER ROBOT WARS Y (ten z plikiem %s)" % GAME_EXE
+    print("Nie znalazlem gry sam. %s." % title, flush=True)
+    try:
+        import tkinter as tk
+        from tkinter import filedialog, messagebox
+
+        root = tk.Tk()
+        try:
+            root.withdraw()
+            root.attributes("-topmost", True)
+            root.update()
+            while True:
+                chosen = filedialog.askdirectory(parent=root, title=title, mustexist=True)
+                if not chosen:
+                    return None
+                game = locate_game(chosen)
+                if game:
+                    return game
+                messagebox.showwarning("SRWY 4K", "W tym folderze nie ma pliku %s:\n%s" % (GAME_EXE, chosen),
+                                       parent=root)
+        finally:
+            root.destroy()
+    except Exception:
+        pass  # no tkinter / no window: ask in the console instead
+    while True:
+        try:
+            raw = input("Wklej sciezke folderu gry i nacisnij Enter (sam Enter = anuluj): ").strip().strip('"')
+        except EOFError:
+            return None
+        if not raw:
+            return None
+        game = locate_game(raw)
+        if game:
+            return game
+        print("W tym folderze nie ma pliku %s." % GAME_EXE)
 
 
 def detect_language(game):
@@ -1061,7 +1146,7 @@ def plugin_only(mo2_dir, log):
 
 def game_files(game):
     game = Path(game)
-    if not (game / "SUPER ROBOT WARS Y.exe").exists() or not (game / DLL_REL).exists():
+    if not (game / GAME_EXE).exists() or not (game / DLL_REL).exists():
         raise Problem("%s does not look like the SRWY folder (SUPER ROBOT WARS Y.exe / GameAssembly.dll missing)" % game)
     meta = list(game.glob("*_Data/il2cpp_data/Metadata/global-metadata.dat"))
     if len(meta) != 1:
@@ -1294,7 +1379,7 @@ def gui():
         for code, var in lang_v.items():
             var.set(code == (d or "en-US"))
 
-    g = find_steam_game()
+    g = load_saved_game() or find_steam_game()
     if g:
         game_v.set(os.path.normpath(str(g)))
     default_langs()
@@ -1312,8 +1397,9 @@ def gui():
 
     def browse_game():
         old = game_v.get()
-        game_v.set(pick("Select the SRWY folder (contains SUPER ROBOT WARS Y.exe)", game_v))
-        if game_v.get() != old:
+        d = pick("Select the SRWY folder (contains SUPER ROBOT WARS Y.exe)", game_v)
+        if d != old:
+            game_v.set(os.path.normpath(str(locate_game(d) or d)))
             default_langs()
 
     def row(parent, label, var, r, cmd, tip):
@@ -1453,6 +1539,10 @@ def gui():
         if not game_v.get():
             q.put("STOPPED: choose the SRWY folder")
             return
+        found = locate_game(game_v.get())
+        if found:
+            game_v.set(os.path.normpath(str(found)))
+            save_game(game_v.get())
         for bt in buttons:
             bt.config(state="disabled")
         mods = os.path.normpath(mods_v.get()) if mods_v.get() else None
@@ -1543,10 +1633,16 @@ def main():
         if len(sys.argv) == 1:
             gui()
             return
-        g = find_steam_game()
+        g = load_saved_game() or find_steam_game() or ask_game_dir()
         if not g:
-            ap.error("--game-dir is required (the Steam install could not be found)")
+            print("Nie wskazano folderu gry - nic nie zostalo zmienione.")
+            sys.exit(3)
+    else:
+        g = locate_game(a.game_dir)
+    if g:
         a.game_dir = str(g)
+        save_game(a.game_dir)
+    print("Folder gry: %s" % a.game_dir, flush=True)
     if not a.mo2_mods:
         m = detect_mo2(a.game_dir)
         if m is not None:
