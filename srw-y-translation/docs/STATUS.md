@@ -15,9 +15,8 @@
 > technicznych, które nie są tekstem do tłumaczenia.
 > `translations/current_release.json` wskazuje **PL10** dla
 > ZIP-a, metadanych i workflow; metadane odrzucają paczkę z innym planem.
-> GitHub Release nadal pokazuje PL9 ([`patch-y-pl9-2026-11-11`](https://github.com/szybkoiwyraznie-rgb/mtgcrawler/releases/tag/patch-y-pl9-2026-11-11),
-> `5c1e36ed…940f`); nowy ZIP trafi do Releases po scaleniu do `main`
-> (`publish_y_release.py` publikuje po sumie ZIP-a). Testy: **942 passed,
+> GitHub Release [`patch-y-pl10-2026-11-21`](https://github.com/szybkoiwyraznie-rgb/mtgcrawler/releases/tag/patch-y-pl10-2026-11-21)
+> ma PL10 od 2026-11-21 (ZIP o tej samej sumie SHA-256 co na Dysku). Testy: **942 passed,
 > 4 578 subtests, 0 skipped** (pełny zestaw, zweryfikowany 2026-11-15);
 > druga budowa PL10 bajtowo identyczna. Runtime potwierdzony
 > dotyczy PL8 do misji 1-1C i cofnięcia PL8, nie całej gry ani jeszcze PL10.
