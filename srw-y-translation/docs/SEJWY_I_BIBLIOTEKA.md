@@ -85,6 +85,6 @@ python tools/save_y.py remove SystemData.save --out nowy\SystemData.save ^
 usuwa wpis z listy i z jej kopii w `Dicts`, odmawia pracy, gdy nie umie
 odtworzyć tabeli bajt w bajt, i nigdy nie nadpisuje pliku wejściowego.
 
-**Niesprawdzone:** wczytanie zmienionego pliku przez grę (czekamy na raport
-właściciela). Obejrzenie skitu jeszcze raz (także z Library) najpewniej wpisze
-jego postacie z powrotem.
+**Potwierdzone w grze** (właściciel, 2026-12-22): po podmianie na zmieniony
+`SystemData.save` „działa”. **Niesprawdzone:** obejrzenie skitu jeszcze raz
+(także z Library) — najpewniej wpisze jego postacie z powrotem.

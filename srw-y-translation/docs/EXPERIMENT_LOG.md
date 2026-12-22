@@ -4134,4 +4134,5 @@ Git), oryginalne `GameAssembly.dll` i `global-metadata.dat` 1.4.0.
 * Nowe: `tools/save_y.py`, `tests/test_save_y.py` (7 testów, dane syntetyczne;
   pełny zestaw: 965 passed, 4 578 subtests, 0 skipped, 149 s),
   [`SEJWY_I_BIBLIOTEKA.md`](SEJWY_I_BIBLIOTEKA.md).
-* **Runtime niesprawdzony** — gra nie czytała jeszcze zmienionego pliku.
+* **Runtime (raport właściciela, 2026-12-22):** po podmianie pliku „Super,
+  działa”. Bez dalszych szczegółów; ponowne obejrzenie skitu niesprawdzone.
