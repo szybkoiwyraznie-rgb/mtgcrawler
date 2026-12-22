@@ -4113,3 +4113,25 @@ w zasadach), 0 formułek o brakach. Receipt `ccfb266da6bb…`
 `1mZxRG47e7szoBdrMqw-7t6g05V8O90DO` (folder `1NRzLJq9HFPO1in9ml4MbQBu1Sfnn03Lr`),
 odczyt metadanych po wysyłce zgodny (rozmiar i MD5). v20 zostaje na Dysku
 (`1Ou48VDuFztiOYzlFAXasbF0g_s6eLEhG`).
+
+## 2026-12-22 — sejwy PC i Library: usunięcie wpisów ze skitów „Suspend”
+
+Zlecenie właściciela: usunąć z Library postacie, których jeszcze nie poznał
+(wpisały je skity po „Suspend”). Wejście: jego archiwum sejwów (`local/`, poza
+Git), oryginalne `GameAssembly.dll` i `global-metadata.dat` 1.4.0.
+
+* Format `.save` ustalony z kodu gry: MemoryPack → Brotli q1/w22 → AES-256-CBC.
+  9/9 plików po rozpakowaniu i spakowaniu identycznych bajt w bajt.
+* Ślepe tropy: 87 360 prób haseł/KDF w stylu szyfru bundli (0 trafień);
+  `FileOperations.StrKey` (błędne dopełnienie PKCS7 na wszystkich 9).
+* `SystemData.save`: 7 189 B po rozpakowaniu, tabela Library od 197 do końca.
+  Usunięte piloty `KANAME MIKUMO FREIA SABINA SYADIK` i serie `MCRSDLPW GNWOM`,
+  z list i z kopii w `Dicts`; 7 189 → 6 993 B; poza tym bez różnic (kontrola
+  drugim, osobnym parserem). Plik wynikowy 1 120 B, SHA-256
+  `200ba5d7a5de281aca85189ec3e8808d97b50b5487eee14a71c75e026c44310a`.
+* Tabele w slotach są puste; usunięte ID nie występują w żadnym slocie ani w
+  `BgmData.save`.
+* Nowe: `tools/save_y.py`, `tests/test_save_y.py` (7 testów, dane syntetyczne;
+  pełny zestaw: 965 passed, 4 578 subtests, 0 skipped, 149 s),
+  [`SEJWY_I_BIBLIOTEKA.md`](SEJWY_I_BIBLIOTEKA.md).
+* **Runtime niesprawdzony** — gra nie czytała jeszcze zmienionego pliku.
