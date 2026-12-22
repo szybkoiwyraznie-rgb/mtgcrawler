@@ -18,6 +18,11 @@ Every patch site is verified against the expected original bytes before anything
 installer stops and changes nothing.  This edits copies of your own game files; nothing from the game is distributed.
 
 This build is the 1.4.0 variant: the addresses and expected original bytes are the ones from the 1.4.0 GameAssembly.dll.
+Code that the patches call is checked against your DLL too: the shared best-fit routine through the exception directory, and
+Unity's Sprite.get_pixelsPerUnit by its internal-call name (the battle part is skipped if it cannot be found).
+
+1.0.1: the startup hook of the resolution part called 0x93E820 instead of the best-fit routine at 0x93F090 (game crashed
+at launch with 1.0.0). Running 1.0.1 over a 1.0.0-patched game repairs it.
 """
 import argparse
 import hashlib
@@ -31,7 +36,7 @@ import sys
 import threading
 from pathlib import Path
 
-VERSION = "1.0.0-140"
+VERSION = "1.0.1-140"
 PARTS = ("resolution", "battle", "story", "labels")
 
 OLD_TABLES = (
@@ -93,7 +98,7 @@ RESOLUTION_PATCHES = (
             "481083f9017663488d04498b7c8724"
         ),
         (
-            "488974245048897c24584489f94489f2e82b46c8ff89c589d64489c7e902010000cccccccccccccccccccccccccc"
+            "488974245048897c24584489f94489f2e89b4ec8ff89c589d64489c7e902010000cccccccccccccccccccccccccc"
             "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
             "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
             "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
@@ -192,6 +197,21 @@ SCROLL_PATCHES = (
         ),
     ),
 )
+
+# The routine at BESTFIT_BODY is entered through its function start, BESTFIT_ENTRY (the three "best-fit row" sites call it).
+BESTFIT_BODY = 0x93f09a
+BESTFIT_ENTRY = 0x93f090
+
+# 1.0.0-140 wrote this call at the startup site (into unrelated code -> crash at launch); such a DLL is repaired in place.
+STARTUP_SITE = 0xcba1e0
+STARTUP_CALL = bytes.fromhex("e89b4ec8ff")
+STARTUP_CALL_100 = bytes.fromhex("e82b46c8ff")
+
+# Both scroll caves call Sprite.get_pixelsPerUnit (a `call` at PPU_CALL_AT inside the cave).
+CAVE_SITES = (0x93f530, 0x93f5a0)
+PPU_CALL_AT = 0x21
+PPU_RVA = 0x3137880
+PPU_ICALL = b"UnityEngine.Sprite::get_pixelsPerUnit"
 
 LABEL_IDS = (43502921075175444, 43502921075175445, 43502921075175446, 51060338918539264)
 LABEL_TEXT = tuple("%d%%s%d" % (NEW_TABLE[2 * i], NEW_TABLE[2 * i + 1]) for i in range(4))
@@ -354,7 +374,9 @@ class PE:
             o = base + 40 * i
             name = bytes(data[o:o + 8]).rstrip(b"\x00").decode("latin1")
             vsize, va, rsize, rptr = struct.unpack_from("<IIII", data, o + 8)
-            self.sections.append(dict(name=name, hdr=o, vsize=vsize, va=va, rsize=rsize, rptr=rptr))
+            (flags,) = struct.unpack_from("<I", data, o + 36)
+            self.sections.append(dict(name=name, hdr=o, vsize=vsize, va=va, rsize=rsize, rptr=rptr, flags=flags))
+        self.exc_rva, self.exc_size = struct.unpack_from("<II", data, pe + 24 + 112 + 3 * 8)
 
     def sec_of_off(self, off):
         for s in self.sections:
@@ -371,6 +393,31 @@ class PE:
             if s["va"] <= rva < s["va"] + max(s["vsize"], s["rsize"]):
                 return s["rptr"] + (rva - s["va"])
         raise SystemExit("RVA %#x not in any section" % rva)
+
+    def function_bounds(self, rva):
+        """(begin, end) of the function holding `rva`, from the exception directory (.pdata), or None."""
+        if not self.exc_size:
+            return None
+        table = self.rva2off(self.exc_rva)
+        lo, hi = 0, self.exc_size // 12
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if struct.unpack_from("<I", self.d, table + 12 * mid)[0] <= rva:
+                lo = mid + 1
+            else:
+                hi = mid
+        if not lo:
+            return None
+        begin, end, unwind = struct.unpack_from("<III", self.d, table + 12 * (lo - 1))
+        if rva >= end:
+            return None
+        for _ in range(32):  # chained entries (split functions) lead back to the real start
+            off = self.rva2off(unwind)
+            if not (self.d[off] >> 3) & 4:
+                return begin, end
+            count = self.d[off + 2]
+            begin, end, unwind = struct.unpack_from("<III", self.d, off + 4 + 2 * ((count + 1) & ~1))
+        return None
 
     def set_vsize(self, sec, value):
         struct.pack_into("<I", self.d, sec["hdr"] + 8, value)
@@ -404,31 +451,101 @@ def story_state(data):
     )
 
 
+def pixels_per_unit_functions(pe, data):
+    """Start RVAs of the small functions that load the internal-call name of Sprite.get_pixelsPerUnit (its C++ wrapper)."""
+    names = set()
+    i = data.find(PPU_ICALL)
+    while i >= 0:
+        if data[i + len(PPU_ICALL):i + len(PPU_ICALL) + 1] in (b"(", b"\x00") and pe.sec_of_off(i):
+            names.add(pe.off2rva(i))
+        i = data.find(PPU_ICALL, i + 1)
+    found = set()
+    for s in pe.sections:
+        if not names or not s["flags"] & 0x20000000:  # executable sections only
+            continue
+        code = bytes(data[s["rptr"]:s["rptr"] + s["rsize"]])
+        p = code.find(b"\x48\x8d\x0d")  # lea rcx, [rip + name]
+        while 0 <= p <= len(code) - 7:
+            rva = s["va"] + p
+            if rva + 7 + struct.unpack_from("<i", code, p + 3)[0] in names:
+                bounds = pe.function_bounds(rva)
+                if bounds and bounds[1] - bounds[0] <= 0x100:  # the wrapper is tiny; inlined copies are not
+                    found.add(bounds[0])
+            p = code.find(b"\x48\x8d\x0d", p + 1)
+    return found
+
+
+def scroll_patches(pe, data):
+    """(SCROLL_PATCHES with both caves calling this DLL's Sprite.get_pixelsPerUnit, its RVA), or (None, None)."""
+    found = pixels_per_unit_functions(pe, data)
+    if PPU_RVA in found:
+        target = PPU_RVA
+    elif len(found) == 1:
+        target = found.pop()
+    else:
+        return None, None
+    patches = []
+    for name, rva, old_hex, new_hex in SCROLL_PATCHES:
+        if rva in CAVE_SITES:
+            new = bytearray.fromhex(new_hex)
+            struct.pack_into("<i", new, PPU_CALL_AT + 1, target - (rva + PPU_CALL_AT + 5))
+            new_hex = new.hex()
+        patches.append((name, rva, old_hex, new_hex))
+    return patches, target
+
+
+def superseded_bytes(rva, new):
+    """What an earlier release (or a call to another address) may have left at this site."""
+    if rva == STARTUP_SITE:
+        return new.replace(STARTUP_CALL, STARTUP_CALL_100)
+    if rva in CAVE_SITES:
+        hard = bytearray(new)
+        struct.pack_into("<i", hard, PPU_CALL_AT + 1, PPU_RVA - (rva + PPU_CALL_AT + 5))
+        return bytes(hard)
+    return new
+
+
 def dll_plan(data, parts):
-    """Check every site; return ({part: 'todo'|'done'}, list of (offset, bytes)). Nothing is modified."""
+    """Check every site; return ({part: 'todo'|'done'|'skipped'}, list of (offset, bytes)). Nothing is modified."""
     pe = PE(data)
     state, writes = {}, []
     for g in ("resolution", "battle"):
         if g not in parts:
             continue
-        todo, done = [], 0
-        for name, rva, old_hex, new_hex in GROUPS[g]:
+        if g == "resolution":
+            bounds = pe.function_bounds(BESTFIT_BODY)
+            if not bounds or bounds[0] != BESTFIT_ENTRY:
+                raise Problem("[resolution] the best-fit routine does not start at RVA 0x%X in this GameAssembly.dll"
+                              % BESTFIT_ENTRY)
+            patches = GROUPS[g]
+        else:
+            patches, target = scroll_patches(pe, data)
+            if patches is None:
+                state[g] = "skipped"
+                continue
+            state["pixelsPerUnit"] = target
+        todo, stale, done = [], [], 0
+        for name, rva, old_hex, new_hex in patches:
             old, new = bytes.fromhex(old_hex), bytes.fromhex(new_hex)
             o = pe.rva2off(rva)
             cur = bytes(data[o:o + len(old)])
             if cur == new:
                 done += 1
-                continue
-            if cur == old:
+            elif cur == old:
                 todo.append((o, new))
-                continue
-            raise Problem(
-                "[%s] unexpected bytes at RVA 0x%X (%s): not the game build these patches were made for"
-                % (g, rva, name)
-            )
-        if done == len(GROUPS[g]):
+            elif cur == superseded_bytes(rva, new):
+                stale.append((o, new))
+            else:
+                raise Problem(
+                    "[%s] unexpected bytes at RVA 0x%X (%s): not the game build these patches were made for"
+                    % (g, rva, name)
+                )
+        if done == len(patches):
             state[g] = "done"
-        elif done:
+        elif stale and done + len(stale) == len(patches):
+            state[g] = "todo"  # repair of an earlier release
+            writes += stale
+        elif done or stale:
             raise Problem("[%s] is only partly applied - restore the .orig backup first" % g)
         else:
             state[g] = "todo"
@@ -1014,7 +1131,12 @@ def run(game, parts, mode="inplace", mods_dir=None, mod_name="SRWY 4K Resolution
         data = rd(dll)
         new, state = dll_apply(data, dll_parts)
         for g in dll_parts:
-            log("GameAssembly.dll    : %-10s %s" % (g, "already applied" if state[g] == "done" else "will be patched"))
+            if state[g] == "skipped":
+                log("GameAssembly.dll    : %-10s SKIPPED - Sprite.get_pixelsPerUnit was not found in this DLL "
+                    "(battle backgrounds keep the game's scroll speed)" % g)
+            else:
+                note = "  (get_pixelsPerUnit at 0x%X)" % state["pixelsPerUnit"] if g == "battle" else ""
+                log("GameAssembly.dll    : %-10s %s%s" % (g, "already applied" if state[g] == "done" else "will be patched", note))
         if new != data:
             jobs.append((dll, new, "GameAssembly.dll"))
     if "labels" in parts:
@@ -1032,7 +1154,9 @@ def run(game, parts, mode="inplace", mods_dir=None, mod_name="SRWY 4K Resolution
             jobs.append((b, new, b.name))
         log("language bundles    : %s - %d to update, %d already done" % (", ".join(langs), n_todo, n_done))
         if n_todo + n_done == 0:
-            raise Problem("none of the selected language bundles were found in StreamingAssets/aa/StandaloneWindows64 - different game build?")
+            if not dll_parts:
+                raise Problem("none of the selected language bundles were found in StreamingAssets/aa/StandaloneWindows64 - different game build?")
+            log("language bundles    : none could be read - menu labels stay as they are (the other parts are not affected)")
     if check:
         log("Check only - nothing written.")
         return True

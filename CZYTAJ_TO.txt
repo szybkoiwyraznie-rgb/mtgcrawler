@@ -1,6 +1,16 @@
 SRWY 4K Resolution Patcher - wersja dla gry 1.4.0 (Steam)
 ================================================================
 
+Co nowego w 1.0.1
+----------------------------------------------------------------
+  - 1.0.0 wywalala gre przy starcie: jedno z miejsc latki skakalo pod
+    zly adres. Poprawione. Zainstalowanie 1.0.1 na grze z latka 1.0.0
+    tez to naprawia.
+  - Patcher sam szuka w Twoim DLL funkcji Unity potrzebnej do tel bitew.
+    Jesli jej nie znajdzie, napisze SKIPPED i zrobi reszte.
+  - Nie bylo jeszcze sprawdzone w uruchomionej grze. Gdyby sie wywalala:
+    COFNIJ.bat i przeslij plik Player.log.
+
 Co jest w tym folderze
 ----------------------------------------------------------------
   SPRAWDZ.bat     kontrola: sprawdza, czy Twoja gra pasuje do latki.
@@ -26,6 +36,8 @@ Kolejnosc
   3. Dwuklik na INSTALUJ.bat. Na koncu ma pojawic sie "Done."
   4. Uruchom gre: Opcje / System / PC Settings / Screen Resolution -
      na liscie sa 3840x2160 / 2560x1440 / 1920x1080 / 1280x720.
+     Wylacz BorderlessEverything - gra ma wlasny tryb borderless,
+     a po latce sama bierze w nim rozdzielczosc ekranu.
 
 Cofniecie
 ----------------------------------------------------------------
@@ -47,4 +59,4 @@ Uwagi
   - Mod Organizer 2: w oknie instalatora wybierz tryb MO2 - powstanie mod
     zamiast zmian w plikach gry. Na koncu odswiez liste modow w MO2
     i wlacz "SRWY 4K Resolution Patcher".
-  - Wersja instalatora: 1.0.0-140 (dla gry 1.4.0).
+  - Wersja instalatora: 1.0.1-140 (dla gry 1.4.0).
