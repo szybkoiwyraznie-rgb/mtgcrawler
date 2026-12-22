@@ -33,6 +33,9 @@ Kolejnosc
        "will be patched"  -> gra pasuje, mozna instalowac,
        "already applied"  -> latka juz jest zalozona,
        "STOPPED"          -> inna wersja gry; nic nie zostalo zmienione.
+     Linia "game resolutions right now" pokazuje, co gra naprawde ustawia.
+     Samo "3840x2160" w menu nic nie znaczy: mod graficzny podmienia tylko
+     napisy. Wtedy SPRAWDZ.bat wypisze "WARNING" z prawdziwa rozdzielczoscia.
   3. Dwuklik na INSTALUJ.bat. Na koncu ma pojawic sie "Done."
   4. Uruchom gre: Opcje / System / PC Settings / Screen Resolution -
      na liscie sa 3840x2160 / 2560x1440 / 1920x1080 / 1280x720.

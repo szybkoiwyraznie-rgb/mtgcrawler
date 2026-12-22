@@ -258,10 +258,10 @@ def build_cave(cave_rva: int, back_rva: int) -> bytes:
     i_c = len(code)
     code += bytes.fromhex("F30F5F15") + b"\x00\x00\x00\x00"   # maxss xmm2, [rip + 1.0]
     code += bytes.fromhex("F30F5EC2")            # divss xmm0, xmm2
-    code += bytes.fromhex("F30F5ECA")            # mulss xmm1, xmm2
-    code += bytes.fromhex("F30F2DC0")            # cvttss2si eax, xmm0
+    code += bytes.fromhex("F30F5ECA")            # divss xmm1, xmm2
+    code += bytes.fromhex("F30F2DC0")            # cvtss2si eax, xmm0
     code += bytes.fromhex("F30F2AC0")            # cvtsi2ss xmm0, eax
-    code += bytes.fromhex("F30F2DC1")            # cvttss2si eax, xmm1
+    code += bytes.fromhex("F30F2DC1")            # cvtss2si eax, xmm1
     code += bytes.fromhex("F30F2AC8")            # cvtsi2ss xmm1, eax
     code += bytes.fromhex("F30F114728")          # movss [rdi + 0x28], xmm0
     code += bytes.fromhex("F30F114F2C")          # movss [rdi + 0x2c], xmm1
@@ -584,6 +584,14 @@ def dll_apply(data, parts):
 
 def pack_table(t):
     return struct.pack("<8i", *t)
+
+
+def table_in(data):
+    """The resolution table in global-metadata.dat right now, or None."""
+    for t in (NEW_TABLE,) + OLD_TABLES:
+        if data.count(pack_table(t)) == 1:
+            return t
+    return None
 
 
 def meta_apply(data):
@@ -1120,10 +1128,15 @@ def run(game, parts, mode="inplace", mods_dir=None, mod_name="SRWY 4K Resolution
         return Path(p).read_bytes()
 
     jobs = []
+    table = None
     dll_parts = [p for p in parts if p in GROUPS or p == "story"]
     if dll_parts or "resolution" in parts:
         if "resolution" in parts:
             data = rd(meta)
+            table = table_in(data)
+            if table:
+                log("global-metadata.dat : game resolutions right now: %s"
+                    % ", ".join("%dx%d" % table[i:i + 2] for i in (0, 2, 4, 6)))
             new, st = meta_apply(data)
             log("global-metadata.dat : resolution table %s" % ("already applied" if st == "done" else "will be patched"))
             if st == "todo":
@@ -1153,6 +1166,9 @@ def run(game, parts, mode="inplace", mods_dir=None, mod_name="SRWY 4K Resolution
             n_todo += 1
             jobs.append((b, new, b.name))
         log("language bundles    : %s - %d to update, %d already done" % (", ".join(langs), n_todo, n_done))
+        if check and n_done and table and table[:2] != NEW_TABLE[:2]:
+            log("WARNING: the menu already says 3840x2160, but picking it really sets %dx%d right now (the text comes "
+                "from a graphics mod; the game's resolution table is unchanged)." % table[:2])
         if n_todo + n_done == 0:
             if not dll_parts:
                 raise Problem("none of the selected language bundles were found in StreamingAssets/aa/StandaloneWindows64 - different game build?")

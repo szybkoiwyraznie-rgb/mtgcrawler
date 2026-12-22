@@ -157,3 +157,19 @@ def test_install_and_revert_on_a_game_folder(tmp_path):
     assert any("menu labels stay" in line for line in log)
     assert patcher.run(tmp_path, list(patcher.PARTS), revert=True, log=log.append)
     assert dll.read_bytes() == original_dll and meta.read_bytes() == original_meta
+
+
+def test_check_says_when_the_menu_text_lies_about_4k(tmp_path, monkeypatch):
+    meta = tmp_path / "SUPER ROBOT WARS Y_Data" / "il2cpp_data" / "Metadata" / "global-metadata.dat"
+    meta.parent.mkdir(parents=True)
+    meta.write_bytes(b"\0" * 64 + patcher.pack_table(patcher.OLD_TABLES[0]) + b"\0" * 64)
+    (tmp_path / "SUPER ROBOT WARS Y.exe").write_bytes(b"")
+    (tmp_path / "GameAssembly.dll").write_bytes(build_dll())
+    bundles = tmp_path / "SUPER ROBOT WARS Y_Data" / "StreamingAssets" / "aa" / "StandaloneWindows64"
+    bundles.mkdir(parents=True)
+    (bundles / (patcher.LANGS[0][2] + ".bundle")).write_bytes(b"mod file")
+    monkeypatch.setattr(patcher, "bundle_apply", lambda data, stem: (None, "done"))  # labels already say 4K
+    log = []
+    assert patcher.run(tmp_path, list(patcher.PARTS), check=True, langs=["en-US"], log=log.append)
+    assert any("right now: 1920x1200, 1920x1080, 1280x800, 1280x720" in line for line in log)
+    assert any("WARNING" in line and "really sets 1920x1200" in line for line in log)
