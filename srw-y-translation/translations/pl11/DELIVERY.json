@@ -2,9 +2,9 @@
   "schema": 1,
   "label": "PL11",
   "archive": "SRW_Y_PATCH_PL11.zip",
-  "bytes": 6114775,
+  "bytes": 6114910,
   "members": 21,
-  "sha256": "d002c732f7781c36ffe40aaf70cf3a6121cf9496146f0ddd2ae2dfe55d272d8f",
+  "sha256": "a4623f800bc4aa8ce0fa8a49ad08cb83df1cabd541248ed1bee78fc81e789bbb",
   "plan_sha256": "9743d779ace8382da738a4fd71dfe81e634f5afc34c1a98885ff3b11b85bb14f",
   "translation_changed_from_pl10": false,
   "layout_changed_from_pl10": {
@@ -25,6 +25,6 @@
   "runtime_tested": false,
   "runtime_note": "Układ policzony z szerokości czcionki i porównany z EN; gra nie była uruchomiona.",
   "drive_id": "1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq",
-  "drive_md5": "ef8e8e3d15cad24eff66aabc125b98e5",
+  "drive_md5": "796d15086b12e158e08710e30e03e952",
   "drive_size_and_md5_verified": true
 }

@@ -4156,13 +4156,15 @@ Zlecenie właściciela (zrzuty z gry z PL9/PL10): opisy w panelu „Efekt” i w
   reszta 519); sceny bez zmian poza 10 nowymi „「………」” (korekty z
   2026-11-15, których PL10 nie miał).
 * `PLAN_PL11.json` SHA-256 `9743d779ace8382da738a4fd71dfe81e634f5afc34c1a98885ff3b11b85bb14f`;
-  `SRW_Y_PATCH_PL11.zip` 6 114 775 B, SHA-256
-  `d002c732f7781c36ffe40aaf70cf3a6121cf9496146f0ddd2ae2dfe55d272d8f`, MD5
-  `ef8e8e3d15cad24eff66aabc125b98e5`, dwie budowy bajtowo identyczne. **Dysk**
+  `SRW_Y_PATCH_PL11.zip` 6 114 910 B, SHA-256
+  `a4623f800bc4aa8ce0fa8a49ad08cb83df1cabd541248ed1bee78fc81e789bbb`, MD5
+  `796d15086b12e158e08710e30e03e952`, dwie budowy bajtowo identyczne. **Dysk**
   `1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq` (folder wydań), rozmiar i MD5 po wysyłce
   zgodne.
-* Testy: **984 passed, 4 578 subtests, 0 skipped** (170 s); po zmianie samej
-  notatki w `CZYTAJ_TO.md` paczki testy budowy i wydania: 9 passed.
+* `CZYTAJ_TO.md` paczki (nowy rozdział w „Przywracanie”): kolejność cofania,
+  gdy po patchu PL uruchamiano patch rozdzielczości 4K — ustalona z kodu obu
+  narzędzi, niesprawdzona na plikach gry.
+* Testy: **985 passed, 4 578 subtests, 0 skipped** (164 s).
 * **W grze niesprawdzone** (szerokości z porównania z angielskim w czcionce
   Noto Sans, bez pomiaru pól gry).
 

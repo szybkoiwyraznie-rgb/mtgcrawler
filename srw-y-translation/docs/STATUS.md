@@ -5,10 +5,11 @@
 > za ramkę jako jedna linia; od PL11 łamie je importer (`tools/ui_wrap.py`,
 > [`LAMANIE_LINII_TABEL.md`](LAMANIE_LINII_TABEL.md)). Ta sama treść co PL10,
 > 2 289 wierszy tabel zmienionych tylko układem. `SRW_Y_PATCH_PL11.zip`
-> (6 114 775 B, SHA-256 `d002c732…2d8f`, Drive
+> (6 114 910 B, SHA-256 `a4623f80…9bbb`, Drive
 > `1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq`); `current_release.json` wskazuje PL11.
 > Na GitHubie PL11 pojawi się dopiero po scaleniu PR #44. **W grze
-> niesprawdzone.** Przed instalacją: `COFNIJ.bat` z folderu PL10.
+> niesprawdzone.** Przed instalacją: `COFNIJ.bat` z folderu PL10 (z patchem 4K:
+> [`MOD_4K_I_PATCH_PL.md`](MOD_4K_I_PATCH_PL.md)).
 
 > **Aktualny stan (2026-11-13): PL8 działa w grze do misji 1-1C i zostało pomyślnie
 > cofnięte po przeniesieniu gry; bieżąca paczka na Dysku to PL10.**

@@ -137,3 +137,12 @@ def test_released_plan_fits_every_box_it_wraps():
                     orphans.append((table, key, line))
     assert not too_wide, too_wide[:5]
     assert not orphans, orphans[:5]
+
+
+def test_released_mission_texts_stay_within_the_three_lines_english_uses():
+    tables = [table for table in CURRENT['tables']
+              if ui_wrap.family(table) in ui_wrap.KEEP_EN_LINE_COUNT]
+    assert tables
+    tall = [(table, key) for table in tables for key, value in CURRENT['tables'][table].items()
+            if len(value['pl'].strip('\r\n').split('\n')) > 3]
+    assert not tall, tall[:5]

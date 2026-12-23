@@ -15,8 +15,10 @@ sama.
   w której stało po japońsku (albo angielsku), akapity samouczków i prologu z
   japońskiego; 44 teksty, których nie da się tak dopasować, mają układ zapisany
   w `translations/layout_structure.json`.
-- **Misje** trzymają liczbę linii angielskiego. Wysokie pola (≥ 6 linii EN) mogą
-  być szersze o maks. 20%, żeby polski nie był wyższy od angielskiego.
+- **Misje** dostają co najmniej tyle linii, ile angielski; gdy polski się w nich
+  nie mieści (24 wiersze) — 3, czyli tyle, ile angielski najwięcej tam używa.
+- Wysokie pola (≥ 6 linii EN) mogą być szersze o maks. 20%, żeby polski nie był
+  wyższy od angielskiego.
 - **Nie łamiemy:** scen (okno dialogowe zawija samo, 2026-11-07), słownika
   `dic_text_*` (zawija sam), etykiet i nazw. Tekst mieszczący się w linii
   zostaje bajt w bajt.

@@ -104,9 +104,15 @@ własnym narzędziem cofania.
 
 ## Przywracanie
 
-Jeśli po tym patchu uruchamiałeś **patch rozdzielczości 4K** (`INSTALUJ.bat`),
-najpierw cofnij jego zmiany jego własnym `COFNIJ.bat` — zmienia te same pliki
-z tekstem i bez tego cofanie patcha PL odmówi.
+Jeśli po patchu PL uruchamiałeś **patch rozdzielczości 4K** (`INSTALUJ.bat`),
+cofanie patcha PL (także starszej wersji przy aktualizacji) odmówi przy pliku
+z tekstem: `inny plik gry; nie nadpisano`. Wtedy:
+
+1. uruchom `COFNIJ.bat` **patcha 4K**, a potem jeszcze raz `COFNIJ.bat` patcha PL,
+2. usuń pliki `*.bundle.orig` z folderu
+   `SUPER ROBOT WARS Y_Data\\StreamingAssets\\aa\\StandaloneWindows64`
+   (to kopie patcha 4K ze starym polskim tekstem),
+3. zainstaluj nowy patch PL, a dopiero potem uruchom `INSTALUJ.bat` patcha 4K.
 
 Zamknij grę i uruchom `COFNIJ.bat` z **tego samego folderu patchera**.
 Zachowaj `narzedzia/STAN_PATCHA.json` oraz kopie `.srwy-original.bak` przy plikach gry:

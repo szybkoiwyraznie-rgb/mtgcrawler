@@ -102,10 +102,12 @@ zapisem sprawdza, że każdy z nich nadal ma oczekiwaną nazwę i `path_id`.
   zmienionego bundla („inny plik gry; nie nadpisano”), a tabele w grze zostają
   ze starym polskim tekstem — nowa wersja PL go nie zastąpi (zapisuje tylko tam,
   gdzie stoi oryginał);
-* kolejność przy aktualizacji PL: `COFNIJ.bat` 4K → `COFNIJ.bat` PL → usunąć
-  `*.bundle.orig` w `StreamingAssets/aa/StandaloneWindows64` (kopie 4K sprzed
-  aktualizacji; `COFNIJ.bat` 4K ich nie kasuje) → `PATCH_PL.bat` →
-  `INSTALUJ.bat` 4K.
+* aktualizacja PL: najpierw `COFNIJ.bat` starego patcha PL. Jeśli przywróci
+  wszystko, wystarczy `PATCH_PL.bat` nowej wersji. Jeśli przy bundlu tekstowym
+  zgłosi „inny plik gry; nie nadpisano” (4K uruchomione po PL): `COFNIJ.bat` 4K →
+  jeszcze raz `COFNIJ.bat` PL → usunąć `*.bundle.orig` w
+  `StreamingAssets/aa/StandaloneWindows64` (kopie 4K ze starym tekstem PL;
+  `COFNIJ.bat` 4K ich nie kasuje) → `PATCH_PL.bat` → `INSTALUJ.bat` 4K.
 
 Ustalone z kodu obu narzędzi, **nie sprawdzone na plikach gry**.
 
