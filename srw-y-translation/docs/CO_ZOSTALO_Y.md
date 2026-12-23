@@ -1,21 +1,21 @@
 # SRW Y — co dokładnie zostało do tłumaczenia
 
-Raport wygenerowany z repozytorium (`tools/translator_gap_report.py`) dla wydania **PL10**, plan SHA-256 `d79a47452ff5e24619999e995617916fa9a05dacddf2ed0a0f2423f3a06a819e`. Pliki gry nie są do tego potrzebne; `--check` odtwarza dokument i dane.
+Raport wygenerowany z repozytorium (`tools/translator_gap_report.py`) dla wydania **PL11**, plan SHA-256 `9743d779ace8382da738a4fd71dfe81e634f5afc34c1a98885ff3b11b85bb14f`. Pliki gry nie są do tego potrzebne; `--check` odtwarza dokument i dane.
 
 ## W jednym akapicie
 
-- **Scenariusz:** 41 286 z 116 359 linii jest w planie, brakuje **75 073 linii** w 698 plikach gry (272 z 970 jest domkniętych w całości).
+- **Scenariusz:** 41 296 z 116 359 linii jest w planie, brakuje **75 063 linii** w 694 plikach gry (276 z 970 jest domkniętych w całości).
 - **Tabele:** 44 344 wierszy w korpusie, wszystkie przetłumaczone w planie (12 identyfikatorów technicznych poza mianownikiem).
 - **Pliki wzorca v8:** 16 z 45 plików ma wszystkie sloty `PL:` wypełnione; pustych slotów w całym wzorcu: 63 957.
-- **Bez nowego tekstu da się odzyskać 4 521 linii** (913 różnych zdań japońskich, każde z jednym polskim brzmieniem w planie). Pozostałe linie wymagają tłumacza: nie ma dla nich tekstu w repo i nie wolno go dopisywać.
+- **Bez nowego tekstu da się odzyskać 4 511 linii** (913 różnych zdań japońskich, każde z jednym polskim brzmieniem w planie). Pozostałe linie wymagają tłumacza: nie ma dla nich tekstu w repo i nie wolno go dopisywać.
 - **Wymagają tłumacza:** pozostałe 68 063 linii nie ma żadnego polskiego odpowiednika w repo. Osobno 2 489 linii (232 zdań) ma w planie **kilka** różnych polskich brzmień — to zależy od mówcy i kontekstu, więc nie jest „darmowe”.
-- **Misje:** 232 z 525 rozpoczęte, 128 domknięte w całości, 293 nietknięte.
+- **Misje:** 232 z 525 rozpoczęte, 132 domknięte w całości, 293 nietknięte.
 
 ## Paczki
 
 | paczka | pliki scenariusza | gotowe pliki | sceny | linie | przetłumaczone | % |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `base` | 27 | 4 | 437 | 78 033 | 36 058 | 46.21% |
+| `base` | 27 | 4 | 437 | 78 033 | 36 068 | 46.22% |
 | `AnniversaryExpansionPack` | 3 | 0 | 58 | 18 752 | 211 | 1.13% |
 | `ExpansionPack` | 1 | 0 | 46 | 7 918 | 1 549 | 19.56% |
 | `Dlc2` | 1 | 0 | 32 | 4 378 | 1 190 | 27.18% |
@@ -51,7 +51,7 @@ Tabele wszystkich paczek są przetłumaczone w 100% — wierszy tabel w planie: 
 | `sceny/odcinek-20.md` | 4 125 | 1 592 | 4 578 | 2 962 |
 | `sceny/odcinek-00_e.md` | 5 788 | 1 515 | 7 024 | 5 171 |
 | `sceny/dlc-FreePatch.md` | 1 421 | 1 188 | 1 514 | 273 |
-| `sceny/odcinek-09.md` | 1 367 | 846 | 1 475 | 586 |
+| `sceny/odcinek-09.md` | 1 367 | 846 | 1 475 | 596 |
 | `sceny/odcinek-02.md` | 773 | 773 | 1 053 | 0 |
 | `sceny/odcinek-03.md` | 702 | 702 | 1 812 | 0 |
 | `sceny/odcinek-04.md` | 659 | 659 | 718 | 0 |
@@ -370,7 +370,7 @@ Pierwsze 40 według liczby wystąpień. `odzyskiwalny` = to samo japońskie zdan
 
 | # | tekst japoński | EN z gry | wystąpień | odzyskiwalny | wieloznaczny |
 | ---: | --- | --- | ---: | --- | --- |
-| 1 | `「………」` | 「...」 | 1 025 | tak | nie |
+| 1 | `「………」` | 「...」 | 1 015 | tak | nie |
 | 2 | `「あ！」` | 「Ah!」 | 150 | tak | nie |
 | 3 | `「…！」` | 「...!」 | 126 | tak | nie |
 | 4 | `「うん…」` | 「Yeah...」 | 102 | nie | tak |

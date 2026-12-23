@@ -5,7 +5,10 @@ mając **tylko** to, co jest w gicie? Sprawdzamy cały łańcuch, nie jego konie
 surowa zwrotka tłumacza (`translations/pl3/surowe/PL.zip`) jest wyrównywana do
 wzorca v8, poprawki są na nią nakładane **raz** (`tools/normalize_return.py`),
 a wynik musi być **bajt w bajt** równy zwrotce, z której buduje się paczkę
-(`translations/pl3/PL`), i dawać plan identyczny z `translations/pl3/PLAN_PL3.json`.
+(`translations/pl3/PL`), i dawać plan z tą samą treścią co
+`translations/pl3/PLAN_PL3.json` — identyczną co do klucza, źródła i słowa.
+Przejścia wiersza mogą się różnić: od PL11 `tools/ui_wrap.py` łamie więcej pól
+niż wydanie PL3 (tego pilnuje `tests/test_ui_wrap.py`).
 
 Gdyby ktoś kiedyś „poprawił” zwrotkę wydania i zapomniał dopisać poprawki do
 `CORRECTIONS.json`, ten test padnie — i to jest cała jego rola.
@@ -31,6 +34,7 @@ import check_pl_template  # noqa: E402
 import normalize_return  # noqa: E402
 import pl_import  # noqa: E402
 import realign_return  # noqa: E402
+import ui_wrap  # noqa: E402
 
 RETURN = ROOT / 'translations' / 'pl3'
 RAW_ZIP = RETURN / 'surowe' / 'PL.zip'
@@ -104,6 +108,12 @@ def test_shipped_return_is_raw_return_plus_corrections(tmp_path, shipped, correc
     assert {name: result[name] for name in shipped} == shipped
 
 
+def unwrapped(tables: dict) -> dict:
+    """Treść tabel bez układu: przejścia wiersza i wcięcia to zwykła spacja."""
+    return {name: {key: {**row, 'pl': ui_wrap.collapse(row['pl'])} for key, row in rows.items()}
+            for name, rows in tables.items()}
+
+
 def test_plan_from_repository_return_matches_the_shipped_plan(shipped, manifest):
     """Plan z repo = plan wydania. Wiersze dodatku dochodzą z **jego** manifestu.
 
@@ -114,7 +124,7 @@ def test_plan_from_repository_return_matches_the_shipped_plan(shipped, manifest)
     """
     plan = pl_import.import_batch(manifest, shipped, source_dir=SOURCE)
     expected = json.loads((RETURN / 'PLAN_PL3.json').read_text(encoding='utf-8'))
-    assert plan['tables'] == expected['tables']
+    assert unwrapped(plan['tables']) == unwrapped(expected['tables'])
     assert plan['accepted'] == 85_321
 
     appendix_manifest = json.loads(
@@ -127,7 +137,7 @@ def test_plan_from_repository_return_matches_the_shipped_plan(shipped, manifest)
     for name, rows in appendix['scenes'].items():
         scenes.setdefault(name, {}).update(
             {key: row for key, row in rows.items() if key not in scenes.get(name, {})})
-    assert scenes == expected['scenes']
+    assert scenes == expected['scenes']          # sceny nigdy nie są łamane
     assert expected['accepted'] == 85_620
     # cała warstwa korekt jest już w tekście: nic nie jest „stosowane” przy budowie
     assert plan['overrides_applied'] == 0

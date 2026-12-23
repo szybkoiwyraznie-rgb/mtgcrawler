@@ -24,7 +24,7 @@ def _rows() -> list[dict]:
             if line.strip()]
 
 
-def _plan(label: str = 'PL10') -> dict:
+def _plan(label: str = 'PL11') -> dict:
     return json.loads((HERE / f'translations/{label.lower()}/PLAN_{label}.json').read_text(
         encoding='utf-8'))
 
@@ -37,12 +37,12 @@ def _zip_with_plan(path: Path, plan_path: Path) -> None:
 def test_current_release_points_at_one_plan_everywhere():
     """Wskaźnik wydania, ZIP w CI i metadane muszą mówić o **tej samej** paczce.
 
-    Etykieta jest tu zmienną (PL10 od 2026-11-13), ale nie może rozjechać się
+    Etykieta jest tu zmienną (PL11 od 2026-12-22), ale nie może rozjechać się
     z plikami: plan i audyt wskazywane przez `current_release.json` muszą
     istnieć, a workflow ma brać paczkę wyłącznie z tego wskaźnika.
     """
     current = release_y.load_release()
-    assert current['label'] in ('PL9', 'PL10')
+    assert current['label'] in ('PL10', 'PL11')
     assert current['plan'].name == f"PLAN_{current['label']}.json"
     assert current['report'].name == f"AUDIT_{current['label']}.json"
     assert current['plan'].is_file() and current['report'].is_file()
@@ -109,13 +109,13 @@ def test_metadata_uses_current_plan_version_counts_and_coverage(tmp_path):
     info = json.loads((out / 'RELEASE_INFO.json').read_text(encoding='utf-8'))
     coverage = json.loads((out / 'PL_COVERAGE.json').read_text(encoding='utf-8'))
     assert info['patch'] == current['label']
-    assert info['plan_records'] == 85610
+    assert info['plan_records'] == 85620
     assert info['bundles'] == 488
     assert coverage['tables']['rows_translated'] == 44184
     assert coverage['tables']['rows_total'] == 44184
     assert coverage['tables']['technical_rows_excluded'] == 12
     assert coverage['tables']['percent_rows'] == 100.0
-    assert coverage['scenes']['lines_translated'] == 41286
+    assert coverage['scenes']['lines_translated'] == 41296
     assert coverage['scenes']['translated_files'] == 470
 
 
