@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "label": "PL11",
+  "archive": "SRW_Y_PATCH_PL11.zip",
+  "bytes": 6114775,
+  "members": 21,
+  "sha256": "d002c732f7781c36ffe40aaf70cf3a6121cf9496146f0ddd2ae2dfe55d272d8f",
+  "plan_sha256": "9743d779ace8382da738a4fd71dfe81e634f5afc34c1a98885ff3b11b85bb14f",
+  "translation_changed_from_pl10": false,
+  "layout_changed_from_pl10": {
+    "table_rows": 2289,
+    "new_scene_rows_from_2026-11-15_corrections": 10
+  },
+  "previous_label": "PL10",
+  "previous_drive_id": "1ZXP59leWpwu9oCfuDD7AnEVmeW7ZqlTk",
+  "bundles": 488,
+  "accepted_records_including_repeats": 85620,
+  "verification": {
+    "meta_coverage": {
+      "tables": "44184/44184 (100.0%)",
+      "scenes": "41296/116359 lines (35.49%), 470/615 scenes"
+    },
+    "second_build_byte_identical": true
+  },
+  "runtime_tested": false,
+  "runtime_note": "Układ policzony z szerokości czcionki i porównany z EN; gra nie była uruchomiona.",
+  "drive_id": "1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq",
+  "drive_md5": "ef8e8e3d15cad24eff66aabc125b98e5",
+  "drive_size_and_md5_verified": true
+}

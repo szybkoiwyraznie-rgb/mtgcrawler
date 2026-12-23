@@ -4136,3 +4136,33 @@ Git), oryginalne `GameAssembly.dll` i `global-metadata.dat` 1.4.0.
   [`SEJWY_I_BIBLIOTEKA.md`](SEJWY_I_BIBLIOTEKA.md).
 * **Runtime (raport właściciela, 2026-12-22):** po podmianie pliku „Super,
   działa”. Bez dalszych szczegółów; ponowne obejrzenie skitu niesprawdzone.
+
+## 2026-12-22 — PL11: łamanie linii w opisach
+
+Zlecenie właściciela (zrzuty z gry z PL9/PL10): opisy w panelu „Efekt” i w okienku
+„Słownik pojęć” to jedna linia wychodząca za ramkę. **Potwierdzone** w
+`PLAN_PL10.json`: wiersze ze zrzutów nie mają ani jednego `\n`; łamanie z PL4
+(`apply_breaks_to_plan.py`) nie było częścią importu zwrotki.
+
+* Nowe `tools/ui_wrap.py` wywoływane z `pl_import.layout`; układ niemożliwy do
+  wyliczenia z JP/EN w `translations/layout_structure.json` (44 teksty).
+  Stare łamanie „pod linie EN” dla NG+ i tabel misji zastąpione nowym;
+  widgety z `UI_EN_WRAP_KEYS` bez zmian.
+* PL11 przebudowany z tej samej zwrotki (`one_click_patch.py`, 85 620
+  rekordów, 488 bundli, tabele 44 184/44 184). Wobec PL10: 2 289 wierszy tabel
+  innych, treść po zwinięciu białych znaków identyczna (mission_detail 427,
+  skill_active 268, mission_outline 261, custom_bonus 165, ICE_operation 157,
+  active_ability 128, ace_bonus 128, strategypart_pilotmess 127, tutorial 109,
+  reszta 519); sceny bez zmian poza 10 nowymi „「………」” (korekty z
+  2026-11-15, których PL10 nie miał).
+* `PLAN_PL11.json` SHA-256 `9743d779ace8382da738a4fd71dfe81e634f5afc34c1a98885ff3b11b85bb14f`;
+  `SRW_Y_PATCH_PL11.zip` 6 114 775 B, SHA-256
+  `d002c732f7781c36ffe40aaf70cf3a6121cf9496146f0ddd2ae2dfe55d272d8f`, MD5
+  `ef8e8e3d15cad24eff66aabc125b98e5`, dwie budowy bajtowo identyczne. **Dysk**
+  `1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq` (folder wydań), rozmiar i MD5 po wysyłce
+  zgodne.
+* Testy: **984 passed, 4 578 subtests, 0 skipped** (170 s); po zmianie samej
+  notatki w `CZYTAJ_TO.md` paczki testy budowy i wydania: 9 passed.
+* **W grze niesprawdzone** (szerokości z porównania z angielskim w czcionce
+  Noto Sans, bez pomiaru pól gry).
+

@@ -104,6 +104,10 @@ własnym narzędziem cofania.
 
 ## Przywracanie
 
+Jeśli po tym patchu uruchamiałeś **patch rozdzielczości 4K** (`INSTALUJ.bat`),
+najpierw cofnij jego zmiany jego własnym `COFNIJ.bat` — zmienia te same pliki
+z tekstem i bez tego cofanie patcha PL odmówi.
+
 Zamknij grę i uruchom `COFNIJ.bat` z **tego samego folderu patchera**.
 Zachowaj `narzedzia/STAN_PATCHA.json` oraz kopie `.srwy-original.bak` przy plikach gry:
 bez nich bezpieczne cofnięcie nie jest możliwe. Kopia zapasowa to **plik, który był
@@ -124,8 +128,9 @@ Szczegóły operacji są w `narzedzia/RAPORT_PATCHA.txt`.
   japońskie; nic nie jest podstawiane „na oko”.
 - **Nazwy Rozkazów ducha** — pełne słowa w polu o szerokości 10 znaków:
   „Dusza” zamiast „Dus.”, „Zawziętość” zamiast „Zawz.”, „Pewny cel” zamiast „Cel.str.”.
-- **Zawijanie tekstu** — dialogi i narracja bez naszych przełamań (okno gry zawija je
-  samo), opisy misji i interfejs łamane tak jak wersja angielska.
+- **Zawijanie tekstu** — dialogi bez naszych przełamań (okno gry zawija je samo);
+  opisy zdolności, umiejętności i Duchów, misje, samouczki i prolog są łamane
+  w liniach jak w wersji angielskiej.
 
 ## Zakres i ograniczenia
 

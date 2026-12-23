@@ -45,6 +45,10 @@ Narzędzie samo:
    przez własny manifest dodatku (`translations/patch-v8-1/import_manifest.json`),
 5. importuje wszystko przez tę samą bramkę co zawsze: tokeny, limity, układ
    (`tools/pl_import.py`),
+   — układ to m.in. łamanie linii w polach, których gra nie zawija
+   (`tools/ui_wrap.py`); gdy tłumacz zmieni tekst wpisany w
+   `translations/layout_structure.json`, test `tests/test_ui_wrap.py` wskaże
+   wpis do poprawienia,
 6. składa **jeden** plan (baza + dodatek) i przerywa przy kolizji wiersza,
 7. sprawdza, że **każda** scena z planu ma adres w indeksie bundli
    (`still_missing`), a potem buduje paczkę (`tools/build_y_release.py`),

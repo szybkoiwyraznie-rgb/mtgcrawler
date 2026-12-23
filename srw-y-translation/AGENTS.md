@@ -1,15 +1,14 @@
 # SRW Y project — agent instructions
 
-**BIEŻĄCY PUNKT WZNOWIENIA:** `docs/HANDOFF_2026-11-11.md` (z aktualizacjami
-z 2026-11-13 i 2026-11-15) — PL8 działa w grze do misji 1-1C i zostało cofnięte;
-PL9 i PL10 nie były testowane w grze. Decyzją właściciela z 2026-11-15 nie
-czekamy na `RAPORT_ROZJAZDOW.json` i nie robimy PL11 — wątek wraca tylko, gdy
-właściciel zgłosi angielski w grze. Paczka na Dysku to **PL10**
-(`SRW_Y_PATCH_PL10.zip`, 6 113 177 B, SHA-256 `68a5d732…6f6c`) — ten sam tekst
-co PL9, patcher z domyślną nakładką na pliki moda 4K; szczegóły w
-`docs/EXPERIMENT_LOG.md` (wpisy z 2026-11-13). Aktualny plan dla GitHub Release
-wskazuje `translations/current_release.json` (**PL10**), a na GitHubie jest
-**PL10** (`patch-y-pl10-2026-11-21`, ZIP o tej samej sumie co na Dysku).
+**BIEŻĄCY PUNKT WZNOWIENIA:** `docs/HANDOFF_2026-11-11.md` (z aktualizacjami,
+ostatnia z 2026-12-22). Paczka na Dysku to **PL11** (`SRW_Y_PATCH_PL11.zip`,
+6 114 775 B, SHA-256 `d002c732…2d8f`) — treść jak PL10, opisy łamane w liniach
+przez `tools/ui_wrap.py`; w grze niesprawdzona. PL8 działało w grze do misji
+1-1C; PL9/PL10 właściciel używał (stąd zrzuty z 2026-12-22). Wątek
+`RAPORT_ROZJAZDOW.json` z 2026-11-15 wraca tylko, gdy właściciel zgłosi
+angielski w grze. Aktualny plan dla GitHub Release wskazuje
+`translations/current_release.json` (**PL11**); na GitHubie jest nadal **PL10**
+(`patch-y-pl10-2026-11-21`) do czasu scalenia PR #44.
 Nie wpisuj numeru PL na stałe do workflow ani metadanych. Pokrycie tabel liczy
 `tools/coverage_y.py`: 44 184/44 184 = 100%; 12 identyfikatorów `font` i
 `OptionParts_Name_*` to dane techniczne, nie brakujące tłumaczenia.
