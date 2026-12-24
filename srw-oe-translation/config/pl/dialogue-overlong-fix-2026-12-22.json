@@ -1,0 +1,70 @@
+{
+ "schema": 1,
+ "episode": "6+",
+ "changes": [
+  {
+   "file": "00_dialogue.jsonl",
+   "id": "dlg:eventP02.EDAT/DL206_50.bin:3064",
+   "source_sha256": "699f7ef130abc221586eed1fd1a2df4fb6b7d232d6e85d8f3dc33272260eeb6c",
+   "before": "Wyglądają podobnie, ale w środku są zupełnie inne.\nZoidy to metaliczne formy życia. Dopóki ich serce,\nrdzeń Zoida, jest cały, mogą się odradzać bez końca.\n",
+   "after": "Wyglądają podobnie, ale w środku są inne.\nZoidy to metaliczne formy życia. Dopóki serce,\nrdzeń Zoida, jest cały, mogą się odradzać.\n",
+   "reason": "rekord dialogowy 155 B po kodowaniu (najdłuższy w paczce; JP 125 B, EN 131 B) — crash PPSSPP przy tej kwestii (raport właściciela 2026-12-22); skrócenie do linii <=46 bez zmiany sensu"
+  },
+  {
+   "file": "00_dialogue.jsonl",
+   "id": "dlg:eventP02.EDAT/DL207_11.bin:19468",
+   "source_sha256": "33f89f922ca9e9cdb90aff5f0440cecaf8920937784c3df08f69570aae81da77",
+   "before": "Wolałbym jednak, żeby atakowali z większym namysłem.\nNawet Zoidy nie regenerują się z dnia na dzień.\nOby tylko nie roztrwonili wszystkich naszych sił...",
+   "after": "Wolałbym jednak, żeby atakowali z namysłem.\nNawet Zoidy nie odradzają się z dnia na dzień.\nOby nie roztrwonili wszystkich naszych sił...",
+   "reason": "rekord dialogowy 152 B po kodowaniu, powyżej najdłuższego sprawdzonego w grze (148 B, odc. 5) — to samo zabezpieczenie co DL206_50"
+  },
+  {
+   "file": "00_dialogue.jsonl",
+   "id": "dlg:evept106.EDAT/DL207_11G.bin:19656",
+   "source_sha256": "7586a47bfa83c69a83e74a603405f96c67bc752dd026cd957ddf8798a3b93f09",
+   "before": "Wolałbym jednak, żeby atakowali z większym namysłem.\nNawet Zoidy nie regenerują się z dnia na dzień.\nOby tylko nie roztrwonili wszystkich naszych sił...",
+   "after": "Wolałbym jednak, żeby atakowali z namysłem.\nNawet Zoidy nie odradzają się z dnia na dzień.\nOby nie roztrwonili wszystkich naszych sił...",
+   "reason": "jawna kopia tej samej kwestii co dlg:eventP02.EDAT/DL207_11.bin:19468"
+  },
+  {
+   "file": "00_dialogue.jsonl",
+   "id": "dlg:eventP02.EDAT/DL207_12.bin:19800",
+   "source_sha256": "c5fb6ca47e74e5c1f2b8a63a5f0a479e64c81bc32055ba617909f99ca5c37805",
+   "before": "Broń bezzałogowa rozstawiona z myślą o naszym szyku,\nnaloty na zaopatrzenie po wysadzeniu twierdzy...\nOto co znaczy zostać kompletnie przechytrzonym.\r\n",
+   "after": "Broń bezzałogowa rozstawiona pod nasz szyk,\nnaloty na zapasy po wysadzeniu twierdzy...\nOto co znaczy być kompletnie przechytrzonym.\r\n",
+   "reason": "rekord dialogowy 151 B po kodowaniu, powyżej najdłuższego sprawdzonego w grze (148 B, odc. 5) — to samo zabezpieczenie co DL206_50"
+  },
+  {
+   "file": "00_dialogue.jsonl",
+   "id": "dlg:eventP26.EDAT/DL415_60.bin:4252",
+   "source_sha256": "f6b5f58ae68b55ca84fa02f0e2fa3e0bfb1eb4905c2a06d21322867a12575485",
+   "before": "He, he, he... Dzięki klejnotowi, który otrzymałem\nod Wielkiego Czarnoksiężnika, pana Dona Harumage,\nte stwory stały się sługami wiernymi moim rozkazom.",
+   "after": "He, he, he... Dzięki klejnotowi otrzymanemu\nod Wielkiego Czarnoksiężnika, Dona Harumage,\nte stwory są sługami wiernymi moim rozkazom.",
+   "reason": "rekord dialogowy 151 B po kodowaniu, powyżej najdłuższego sprawdzonego w grze (148 B, odc. 5) — to samo zabezpieczenie co DL206_50"
+  },
+  {
+   "file": "00_dialogue.jsonl",
+   "id": "dlg:evept105.EDAT/DL415_60F.bin:4252",
+   "source_sha256": "cc21ac77aec6eb31d5536030be27036e8365198e82581762575c916b5869ae4d",
+   "before": "He, he, he... Dzięki klejnotowi, który otrzymałem\nod Wielkiego Czarnoksiężnika, pana Dona Harumage,\nte stwory stały się sługami wiernymi moim rozkazom.",
+   "after": "He, he, he... Dzięki klejnotowi otrzymanemu\nod Wielkiego Czarnoksiężnika, Dona Harumage,\nte stwory są sługami wiernymi moim rozkazom.",
+   "reason": "jawna kopia tej samej kwestii co dlg:eventP26.EDAT/DL415_60.bin:4252"
+  },
+  {
+   "file": "00_dialogue.jsonl",
+   "id": "dlg:eventP08.EDAT/DL830_13.bin:31804",
+   "source_sha256": "123eea4065e22d7712e774c6fa40822c67360dac39340708134417566491100f",
+   "before": "Zobaczycie, co czeka tych, co mi się sprzeciwiają...\nGdy oczyszczę Zi, przyjdzie kolej na wasze planety.\nHe, he, he, możecie się już na to cieszyć...!",
+   "after": "Zobaczcie los tych, co mi się sprzeciwiają...\nGdy oczyszczę Zi, następne będą wasze planety.\nHe, he, he, możecie się już na to cieszyć...!",
+   "reason": "rekord dialogowy 150 B po kodowaniu, powyżej najdłuższego sprawdzonego w grze (148 B, odc. 5) — to samo zabezpieczenie co DL206_50"
+  },
+  {
+   "file": "00_dialogue.jsonl",
+   "id": "dlg:evept104.EDAT/DL830_13E.bin:31816",
+   "source_sha256": "1063ad3295745e2fc1df671e77baa74560a58baff0b74d482e7c361f3a27277a",
+   "before": "Zobaczycie, co czeka tych, co mi się sprzeciwiają...\nGdy oczyszczę Zi, przyjdzie kolej na wasze planety.\nHe, he, he, możecie się już na to cieszyć...!",
+   "after": "Zobaczcie los tych, co mi się sprzeciwiają...\nGdy oczyszczę Zi, następne będą wasze planety.\nHe, he, he, możecie się już na to cieszyć...!",
+   "reason": "jawna kopia tej samej kwestii co dlg:eventP08.EDAT/DL830_13.bin:31804"
+  }
+ ]
+}

@@ -6,7 +6,7 @@
     "sha256": "2f4a4d9e23ae3e1fa8f39f84cc582966ec925fe61e3be0b797fd5097bee6da7a"
   },
   "entries": 108929,
-  "data_sha256": "642ad41e734697ffc0c2c2906684203f70b98206ecfa499506ba9a6718288495",
+  "data_sha256": "9d745d713af4a4aebd9796e6b7fc77688ee33a331c03d73d5fb958ceac1fe84a",
   "bindings": "file + all non-language row metadata; excludes en/pl/internal fields",
   "game_binaries_included": false,
   "owner_ui_corrections": [
@@ -1035,6 +1035,15 @@
       "previous_data_sha256": "e54562d803f8e011987b801c5439c2ee02dbe21d77775b9fe93c82386bc69262",
       "entries": 22,
       "episode": "extra",
+      "operation": "source-bound PL story-language edits",
+      "runtime_tested": false
+    },
+    {
+      "plan": "dialogue-overlong-fix-2026-12-22.json",
+      "sha256": "2071aa1f96a6178a9889504d3fee7320e5203f39f719f8818b82e71f763477b9",
+      "previous_data_sha256": "642ad41e734697ffc0c2c2906684203f70b98206ecfa499506ba9a6718288495",
+      "entries": 8,
+      "episode": "6+",
       "operation": "source-bound PL story-language edits",
       "runtime_tested": false
     }

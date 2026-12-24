@@ -31,9 +31,13 @@ ADDITION_PLANS = (
 #: `04_config_text.jsonl` (2026-11-22, PL v4.14) — bez niego testy
 #: `test_gai_pilot_label` i `test_missing_charalist_full_names` porównywały
 #: odtworzony stan sprzed swoich migracji z błędnym skrótem (CI run 45065968021).
+#: Trzeci: skrócenie pięciu nadmiarowo długich kwestii dialogowych
+#: (`dialogue-overlong-fix-2026-12-22.json`, 8 wpisów z aliasami DLC;
+#: crash PPSSPP na rekordzie 155 B w `DL206_50`, raport właściciela).
 REWIND_EDITS = (
     ROOT / 'config/pl/robodict-twin-unify-2026-11-20.json',
     ROOT / 'config/pl/ui-skill-effect-label-2026-11-22.json',
+    ROOT / 'config/pl/dialogue-overlong-fix-2026-12-22.json',
 )
 
 
