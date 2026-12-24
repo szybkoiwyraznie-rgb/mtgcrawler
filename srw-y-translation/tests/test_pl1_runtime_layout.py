@@ -9,6 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from pl_import import ELEMENT, SLOT, layout, token_counts, wrap_like_english
+import ui_wrap
 
 
 def record(filename, ordinal, table, key):
@@ -48,9 +49,7 @@ def test_reported_ui_and_narration_use_english_line_width(filename, ordinal, tab
 @pytest.mark.parametrize('filename,ordinal,table,key', [
     ('05_interfejs.md', 371, 'system_text', '009a8dad:1e20b00b'),
     ('05_interfejs.md', 982, 'dialog_text', '001232a9:8da0b002'),
-    ('05_interfejs.md', 1097, 'tutorial_text', '002bd864:65e0b000'),
     ('00_postacie.md', 1326, 'dic_text_pilot', '01fdb9ba:93a0b016'),
-    ('08_pokrewne.md', 2, 'prologue', '00000472:0760b000'),
     ('05_interfejs.md', 979, 'dialog_text', '001232a9:8c60b000'),
 ])
 def test_auto_wrapping_descriptions_and_short_confirmations_are_unchanged(filename, ordinal, table, key):
@@ -59,6 +58,22 @@ def test_auto_wrapping_descriptions_and_short_confirmations_are_unchanged(filena
     # Only the source's structural edge separators may be added; no inner breaks.
     assert out.strip('\r\n') == value.strip('\r\n')
     assert '\n' not in out.strip('\r\n')
+
+
+@pytest.mark.parametrize('filename,ordinal,table,key', [
+    ('05_interfejs.md', 1097, 'tutorial_text', '002bd864:65e0b000'),
+    ('08_pokrewne.md', 2, 'prologue', '00000472:0760b000'),
+])
+def test_tutorial_and_narration_lines_fit_their_box(filename, ordinal, table, key):
+    # v4 (bez łamania) wyszło w prologu poza ekran; łamanie z 2026-11-07 usunięto
+    # razem z dialogami, choć zrzuty dotyczyły tylko okna dialogowego. Linie nie
+    # szersze od angielskich nie mogą zostawić sierotek nawet przy autozawijaniu.
+    value, row = record(filename, ordinal, table, key)
+    out = layout(value, row).strip('\r\n')
+    assert '\n' in out
+    assert re.sub(r'\s+', ' ', out) == value
+    assert token_counts(out) == token_counts(value)
+    assert all(ui_wrap.width(line) <= ui_wrap.BUDGET[table] for line in out.split('\n'))
 
 
 def test_en_wrap_protects_tokens_and_does_not_guess_when_english_missing():

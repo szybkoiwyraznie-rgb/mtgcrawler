@@ -104,6 +104,16 @@ własnym narzędziem cofania.
 
 ## Przywracanie
 
+Jeśli po patchu PL uruchamiałeś **patch rozdzielczości 4K** (`INSTALUJ.bat`),
+cofanie patcha PL (także starszej wersji przy aktualizacji) odmówi przy pliku
+z tekstem: `inny plik gry; nie nadpisano`. Wtedy:
+
+1. uruchom `COFNIJ.bat` **patcha 4K**, a potem jeszcze raz `COFNIJ.bat` patcha PL,
+2. usuń pliki `*.bundle.orig` z folderu
+   `SUPER ROBOT WARS Y_Data\\StreamingAssets\\aa\\StandaloneWindows64`
+   (to kopie patcha 4K ze starym polskim tekstem),
+3. zainstaluj nowy patch PL, a dopiero potem uruchom `INSTALUJ.bat` patcha 4K.
+
 Zamknij grę i uruchom `COFNIJ.bat` z **tego samego folderu patchera**.
 Zachowaj `narzedzia/STAN_PATCHA.json` oraz kopie `.srwy-original.bak` przy plikach gry:
 bez nich bezpieczne cofnięcie nie jest możliwe. Kopia zapasowa to **plik, który był
@@ -124,8 +134,9 @@ Szczegóły operacji są w `narzedzia/RAPORT_PATCHA.txt`.
   japońskie; nic nie jest podstawiane „na oko”.
 - **Nazwy Rozkazów ducha** — pełne słowa w polu o szerokości 10 znaków:
   „Dusza” zamiast „Dus.”, „Zawziętość” zamiast „Zawz.”, „Pewny cel” zamiast „Cel.str.”.
-- **Zawijanie tekstu** — dialogi i narracja bez naszych przełamań (okno gry zawija je
-  samo), opisy misji i interfejs łamane tak jak wersja angielska.
+- **Zawijanie tekstu** — dialogi bez naszych przełamań (okno gry zawija je samo);
+  opisy zdolności, umiejętności i Duchów, misje, samouczki i prolog są łamane
+  w liniach jak w wersji angielskiej.
 
 ## Zakres i ograniczenia
 

@@ -3,7 +3,8 @@ rem ============================================================================
 rem  SRWY 4K Resolution Patcher - KONTROLA (nic nie zmienia, tylko czyta pliki)
 rem
 rem  Dwuklik = instalator w trybie Check dla CALEJ gry:
-rem     - folder gry szuka sam po Steamie (moze byc na innym dysku),
+rem     - folder gry szuka sam po Steamie; jak nie znajdzie, otworzy okno
+rem       wyboru i zapamieta wybor w sciezka_gry.txt,
 rem     - kazda latka sprawdza sie na ORYGINALNYCH bajtach gry 1.4.0,
 rem     - jesli gra jest innej wersji, instalator napisze STOPPED i nic nie zapisze.
 rem
@@ -70,7 +71,7 @@ if defined NEEDDEPS (
 )
 
 rem ===== Kontrola =====
-rem Bez argumentu instalator sam szuka folderu gry po Steamie.
+rem Bez argumentu: folder zapamietany, potem Steam, potem okno wyboru.
 set "GAMEARG="
 if not "%~1"=="" set GAMEARG=--game-dir "%~1"
 echo.
@@ -82,11 +83,13 @@ set "RESULT=%ERRORLEVEL%"
 echo.
 if "%RESULT%"=="0" (
   echo Kontrola zakonczona. Nic nie zostalo zmienione.
+) else if "%RESULT%"=="3" (
+  echo Nie wybrano folderu gry. Uruchom ponownie i wskaz folder
+  echo z plikiem SUPER ROBOT WARS Y.exe.
 ) else (
   echo Cos odmowilo albo przerwano - komunikat powyzej mowi co i dlaczego.
-  echo Przy STOPPED nic nie zostalo zmienione: ta wersja gry nie pasuje
-  echo do latki 1.4.0 - zaktualizuj gre do 1.4.0 albo poczekaj na latke
-  echo dla swojej wersji.
+  echo Nic nie zostalo zmienione. Jesli to STOPPED o innej wersji gry:
+  echo latka pasuje tylko do 1.4.0.
 )
 echo.
 pause

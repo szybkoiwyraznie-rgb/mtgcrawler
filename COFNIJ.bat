@@ -46,7 +46,7 @@ if not defined PY (
 )
 
 rem ===== Cofniecie =====
-rem Bez argumentu instalator sam szuka folderu gry po Steamie.
+rem Bez argumentu: folder zapamietany, potem Steam, potem okno wyboru.
 set "GAMEARG="
 if not "%~1"=="" set GAMEARG=--game-dir "%~1"
 echo.
@@ -58,6 +58,8 @@ set "RESULT=%ERRORLEVEL%"
 echo.
 if "%RESULT%"=="0" (
   echo Gotowe. Pliki gry wrocily do stanu 1.4.0 sprzed latki.
+) else if "%RESULT%"=="3" (
+  echo Nie wybrano folderu gry - nic nie zostalo zmienione.
 ) else (
   echo Cos odmowilo albo przerwano - komunikat powyzej mowi co i dlaczego.
 )

@@ -7,7 +7,8 @@ import json
 from pathlib import Path
 
 from compare_pl_layout import compare
-from pl_import import english_wrap_width, uses_en_wrap
+from pl_import import UI_EN_WRAP_KEYS, english_wrap_width, uses_en_wrap
+import ui_wrap
 
 
 def audit(before, after):
@@ -21,20 +22,25 @@ def audit(before, after):
             if not uses_en_wrap({'table': table, 'key': key}):
                 raise ValueError(f'poza zakresem UI: {table}:{key}')
             en = row.get('en') or ''
-            width = english_wrap_width(en)
-            if width is None:
-                raise ValueError(f'brak wiarygodnej referencji EN: {table}:{key}')
+            if (table, key) in UI_EN_WRAP_KEYS:
+                # stare widgety systemowe: budżet w znakach z linii EN
+                width, measure = english_wrap_width(en), len
+                if width is None:
+                    raise ValueError(f'brak wiarygodnej referencji EN: {table}:{key}')
+            else:
+                # opisy i okienka: budżet rodziny w jednostkach Noto (ui_wrap)
+                width, measure = ui_wrap.budget_for({'table': table, 'key': key}), ui_wrap.width
             en_lines = [line for line in en.splitlines() if line.strip()]
             pl_lines = [line for line in row['pl'].splitlines() if line.strip()]
             problems = []
             if len(pl_lines) > len(en_lines):
                 problems.append('więcej niepustych linii PL niż EN')
-            if any(len(line) > width for line in pl_lines):
+            if any(measure(line) > width for line in pl_lines):
                 problems.append('nierozdzielny wyraz lub token dłuższy niż budżet EN')
             warnings.update(problems)
             entries.append({'table': table, 'key': key, 'en_width_estimate': width,
                             'en_lines': len(en_lines), 'pl_lines': len(pl_lines),
-                            'pl_line_lengths': [len(line) for line in pl_lines],
+                            'pl_line_lengths': [measure(line) for line in pl_lines],
                             'warnings': problems})
     if len(entries) != summary['changed_table_records']:
         raise ValueError('inny rozmiar listy zmian niż porównania')

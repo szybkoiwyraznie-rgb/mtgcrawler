@@ -92,3 +92,22 @@ nadpisuje cały bundel razem z tekstem. Kolejność ma być **mod, potem patch**
 
 Ryzyko jest ograniczone: patch podmienia tylko obiekty tekstowe i przed
 zapisem sprawdza, że każdy z nich nadal ma oczekiwaną nazwę i `path_id`.
+
+## Patch rozdzielczości `srwy_140` (korzeń repo) a patch PL — 2026-12-22
+
+`srwy_140.py` (część „labels”) zmienia etykiety w bundlu tekstowym języka gry
+(`ja-JP` = `1cc7e02e…`, `en-US` = `2d69c099…`), a patch PL pisze do obu. Skutek:
+
+* jeśli 4K uruchomiono **po** patchu PL, `COFNIJ.bat` patcha PL nie nadpisze
+  zmienionego bundla („inny plik gry; nie nadpisano”), a tabele w grze zostają
+  ze starym polskim tekstem — nowa wersja PL go nie zastąpi (zapisuje tylko tam,
+  gdzie stoi oryginał);
+* aktualizacja PL: najpierw `COFNIJ.bat` starego patcha PL. Jeśli przywróci
+  wszystko, wystarczy `PATCH_PL.bat` nowej wersji. Jeśli przy bundlu tekstowym
+  zgłosi „inny plik gry; nie nadpisano” (4K uruchomione po PL): `COFNIJ.bat` 4K →
+  jeszcze raz `COFNIJ.bat` PL → usunąć `*.bundle.orig` w
+  `StreamingAssets/aa/StandaloneWindows64` (kopie 4K ze starym tekstem PL;
+  `COFNIJ.bat` 4K ich nie kasuje) → `PATCH_PL.bat` → `INSTALUJ.bat` 4K.
+
+Ustalone z kodu obu narzędzi, **nie sprawdzone na plikach gry**.
+

@@ -1,5 +1,36 @@
 # SRW Y — łamanie linii w opisach umiejętności
 
+## 2026-12-22 — PL11: łamanie weszło do importera (`tools/ui_wrap.py`)
+
+Zrzuty właściciela: panel „Efekt” i okienko „Słownik pojęć” pokazują opisy jako
+jedną linię wychodzącą za ramkę. Łamanie z PL4 (niżej) żyło poza importerem,
+więc paczki budowane później `one_click_patch.py` ze zwrotki (w tym PL10) go nie
+miały. Teraz łamie `pl_import.layout`, więc każda następna zwrotka dostaje układ
+sama.
+
+- **Budżet** — szerokość linii w jednostkach czcionki Noto Sans (1000 = 1 em) na
+  rodzinę tabel (`ui_wrap.BUDGET`), dobrany do najszerszych linii, które
+  angielski łamie ręcznie w tym samym polu; `system_text` po przedrostku klucza.
+- **Struktura** — punkty z japońskiego „・”, w opisach każde zdanie wraca do linii,
+  w której stało po japońsku (albo angielsku), akapity samouczków i prologu z
+  japońskiego; 44 teksty, których nie da się tak dopasować, mają układ zapisany
+  w `translations/layout_structure.json`.
+- **Misje** dostają co najmniej tyle linii, ile angielski; gdy polski się w nich
+  nie mieści (24 wiersze) — 3, czyli tyle, ile angielski najwięcej tam używa.
+- Wysokie pola (≥ 6 linii EN) mogą być szersze o maks. 20%, żeby polski nie był
+  wyższy od angielskiego.
+- **Nie łamiemy:** scen (okno dialogowe zawija samo, 2026-11-07), słownika
+  `dic_text_*` (zawija sam), etykiet i nazw. Tekst mieszczący się w linii
+  zostaje bajt w bajt.
+- **Treść** bez zmian: spacja staje się `\n` (w punktach z wcięciem U+3000).
+  PL11 = 2 289 wierszy tabel innych niż w PL10, wszystkie różnią się tylko
+  układem.
+- **Sprawdzone** przez `tests/test_ui_wrap.py` (wiersze ze zrzutów, szerokości,
+  brak sierotek „a/i/o/u/w/z” na końcu linii). **W grze niesprawdzone.**
+
+Gdy coś nadal wystaje: zmniejsz budżet rodziny w `ui_wrap.BUDGET` (albo dopisz
+brakującą rodzinę) i przebuduj paczkę.
+
 ## O co chodzi
 
 Właściciel przysłał zrzut ekranu z **Data Help**: polski opis umiejętności leci

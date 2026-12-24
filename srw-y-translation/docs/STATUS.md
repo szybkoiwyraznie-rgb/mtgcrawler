@@ -1,5 +1,16 @@
 # SRW Y (Polish) — status
 
+> **Aktualny stan (2026-12-22): PL11 — opisy łamią się w liniach.**
+> Zgłoszone przez właściciela opisy zdolności, umiejętności i Duchów wychodziły
+> za ramkę jako jedna linia; od PL11 łamie je importer (`tools/ui_wrap.py`,
+> [`LAMANIE_LINII_TABEL.md`](LAMANIE_LINII_TABEL.md)). Ta sama treść co PL10,
+> 2 289 wierszy tabel zmienionych tylko układem. `SRW_Y_PATCH_PL11.zip`
+> (6 114 910 B, SHA-256 `a4623f80…9bbb`, Drive
+> `1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq`); `current_release.json` wskazuje PL11.
+> Na GitHubie PL11 pojawi się dopiero po scaleniu PR #44. **W grze
+> niesprawdzone.** Przed instalacją: `COFNIJ.bat` z folderu PL10 (z patchem 4K:
+> [`MOD_4K_I_PATCH_PL.md`](MOD_4K_I_PATCH_PL.md)).
+
 > **Aktualny stan (2026-11-13): PL8 działa w grze do misji 1-1C i zostało pomyślnie
 > cofnięte po przeniesieniu gry; bieżąca paczka na Dysku to PL10.**
 > Bieżący punkt wznowienia: [`HANDOFF_2026-11-11.md`](HANDOFF_2026-11-11.md)
@@ -15,9 +26,8 @@
 > technicznych, które nie są tekstem do tłumaczenia.
 > `translations/current_release.json` wskazuje **PL10** dla
 > ZIP-a, metadanych i workflow; metadane odrzucają paczkę z innym planem.
-> GitHub Release nadal pokazuje PL9 ([`patch-y-pl9-2026-11-11`](https://github.com/szybkoiwyraznie-rgb/mtgcrawler/releases/tag/patch-y-pl9-2026-11-11),
-> `5c1e36ed…940f`); nowy ZIP trafi do Releases po scaleniu do `main`
-> (`publish_y_release.py` publikuje po sumie ZIP-a). Testy: **942 passed,
+> GitHub Release [`patch-y-pl10-2026-11-21`](https://github.com/szybkoiwyraznie-rgb/mtgcrawler/releases/tag/patch-y-pl10-2026-11-21)
+> ma PL10 od 2026-11-21 (ZIP o tej samej sumie SHA-256 co na Dysku). Testy: **942 passed,
 > 4 578 subtests, 0 skipped** (pełny zestaw, zweryfikowany 2026-11-15);
 > druga budowa PL10 bajtowo identyczna. Runtime potwierdzony
 > dotyczy PL8 do misji 1-1C i cofnięcia PL8, nie całej gry ani jeszcze PL10.

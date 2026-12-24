@@ -1,5 +1,25 @@
 # Super Robot Wars OE — polski patcher v4.11
 
+## Naprawa zawieszenia dialogu w odc. 6 — v4.15 (2026-12-22)
+
+Wydanie naprawia zawieszenie PPSSPP (niebieski ekran „Invalid Memory
+Access”, tryb JIT) przy kwestii Seishira zaraz po linijce Himari
+o zwierzętach w scenie `DL206_50` (misja 6-3, odc. 6). Przyczyna: polski
+rekord tej kwestii koduje się do 155 B — to najdłuższy rekord dialogowy
+w paczce (oryginał JP 125 B, EN 131 B) i jedyny z trzema liniami powyżej
+50 komórek. Skrócono go oraz pozostałe rekordy dialogowe powyżej
+najdłuższego wcześniej sprawdzonego w grze (148 B): łącznie pięć kwestii
+(odc. 6, 7, 15 i 30; osiem wpisów wraz z kopiami DLC), wszystkie linie
+poniżej 46 komórek, bez zmiany sensu dialogów. Zakres tłumaczenia,
+zapisy i pozostałe pliki bez zmian.
+
+Instalacja jak przy poprzednich wydaniach: zbuduj patch z czystego ISO
+i własnego DLC (`PATCH.bat`), zapisy zostają. Po wgraniu można wyłączyć
+w PPSSPP opcję „Ignore bad memory accesses” (doraźne obejście awarii
+w v4.14); „Fast memory” zalecane jest wyłączone. Poprawka nie była jeszcze
+potwierdzona w uruchomionej grze — pierwsze sprawdzenie to ta sama scena
+w odc. 6.
+
 ## Piloci — v4.11
 
 Wersja zawiera sprawdzoną przez właściciela jednoczesną poprawkę podpisów

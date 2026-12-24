@@ -10,7 +10,8 @@ import json
 from pathlib import Path
 import re
 
-BREAK = re.compile(r'(?:\r\n|\r|\n)+')
+# Przejścia wiersza razem z wcięciem kontynuacji punktu (tools/ui_wrap.py).
+BREAK = re.compile(r'(?:(?:\r\n|\r|\n)\u3000*)+')
 
 
 def compare(before: dict, after: dict) -> dict:

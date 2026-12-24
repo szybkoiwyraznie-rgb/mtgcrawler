@@ -18,6 +18,15 @@ Every patch site is verified against the expected original bytes before anything
 installer stops and changes nothing.  This edits copies of your own game files; nothing from the game is distributed.
 
 This build is the 1.4.0 variant: the addresses and expected original bytes are the ones from the 1.4.0 GameAssembly.dll.
+Code that the patches call is checked against your DLL too: the shared best-fit routine through the exception directory, and
+Unity's Sprite.get_pixelsPerUnit by its internal-call name (the battle part is skipped if it cannot be found).
+
+1.0.1: the startup hook of the resolution part called 0x93E820 instead of the best-fit routine at 0x93F090 (game crashed
+at launch with 1.0.0), and the battle caves called 0x3137880 instead of get_pixelsPerUnit at 0x3137010 (would crash in
+battle). Running 1.0.1 or later over a 1.0.0-patched game repairs both.
+
+1.0.2: without --game-dir, when the Steam search finds nothing, a folder dialog asks for the game (the console takes a
+pasted path if no window can be opened). The folder is remembered in sciezka_gry.txt next to this script.
 """
 import argparse
 import hashlib
@@ -31,8 +40,9 @@ import sys
 import threading
 from pathlib import Path
 
-VERSION = "1.0.0-140"
+VERSION = "1.0.2-140"
 PARTS = ("resolution", "battle", "story", "labels")
+GAME_EXE = "SUPER ROBOT WARS Y.exe"
 
 OLD_TABLES = (
     (1920, 1200, 1920, 1080, 1280, 800, 1280, 720),
@@ -93,7 +103,7 @@ RESOLUTION_PATCHES = (
             "481083f9017663488d04498b7c8724"
         ),
         (
-            "488974245048897c24584489f94489f2e82b46c8ff89c589d64489c7e902010000cccccccccccccccccccccccccc"
+            "488974245048897c24584489f94489f2e89b4ec8ff89c589d64489c7e902010000cccccccccccccccccccccccccc"
             "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
             "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
             "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
@@ -155,7 +165,7 @@ SCROLL_PATCHES = (
             "0d75ed8203e868b8a6ff488d0d69947e03e85cb8a6ff488d0d2de98703e850b8a6ffc6059d"
         ),
         (
-            "4889442430f30f109318010000488b8be00000004885c97429f30f1154243831d2e82a837f02f30f10542438b800"
+            "4889442430f30f109318010000488b8be00000004885c97429f30f1154243831d2e8ba7a7f02f30f10542438b800"
             "00c842660f6ec80f2ec17608f30f59d1f30f5ed0488b44243080bb2001000000e9d80bdfff"
         ),
     ),
@@ -177,7 +187,7 @@ SCROLL_PATCHES = (
             "85c07418488b13488bc8488b5240e83faca6ff4885c00f84bd000000837b18000f86c30000"
         ),
         (
-            "4889442420f30f109618010000488b8ee00000004885c97429f30f1154242831d2e8ba827f02f30f10542428b800"
+            "4889442420f30f109618010000488b8ee00000004885c97429f30f1154242831d2e84a7a7f02f30f10542428b800"
             "00c842660f6ec80f2ec17608f30f59d1f30f5ed0488b44242080be2001000000e9b10fdfff"
         ),
     ),
@@ -192,6 +202,24 @@ SCROLL_PATCHES = (
         ),
     ),
 )
+
+# The routine at BESTFIT_BODY is entered through its function start, BESTFIT_ENTRY (the three "best-fit row" sites call it).
+BESTFIT_BODY = 0x93f09a
+BESTFIT_ENTRY = 0x93f090
+
+# 1.0.0-140 wrote this call at the startup site (into unrelated code -> crash at launch); such a DLL is repaired in place.
+STARTUP_SITE = 0xcba1e0
+STARTUP_CALL = bytes.fromhex("e89b4ec8ff")
+STARTUP_CALL_100 = bytes.fromhex("e82b46c8ff")
+
+# Both scroll caves call Sprite.get_pixelsPerUnit (a `call` at PPU_CALL_AT inside the cave). In the 1.4.0 DLL it is at
+# PPU_RVA (found by name in the owner's game, 2026-12-22); 1.0.0 called PPU_RVA_100 - off by the same 0x870 as its
+# startup hook.
+CAVE_SITES = (0x93f530, 0x93f5a0)
+PPU_CALL_AT = 0x21
+PPU_RVA = 0x3137010
+PPU_RVA_100 = 0x3137880
+PPU_ICALL = b"UnityEngine.Sprite::get_pixelsPerUnit"
 
 LABEL_IDS = (43502921075175444, 43502921075175445, 43502921075175446, 51060338918539264)
 LABEL_TEXT = tuple("%d%%s%d" % (NEW_TABLE[2 * i], NEW_TABLE[2 * i + 1]) for i in range(4))
@@ -238,10 +266,10 @@ def build_cave(cave_rva: int, back_rva: int) -> bytes:
     i_c = len(code)
     code += bytes.fromhex("F30F5F15") + b"\x00\x00\x00\x00"   # maxss xmm2, [rip + 1.0]
     code += bytes.fromhex("F30F5EC2")            # divss xmm0, xmm2
-    code += bytes.fromhex("F30F5ECA")            # mulss xmm1, xmm2
-    code += bytes.fromhex("F30F2DC0")            # cvttss2si eax, xmm0
+    code += bytes.fromhex("F30F5ECA")            # divss xmm1, xmm2
+    code += bytes.fromhex("F30F2DC0")            # cvtss2si eax, xmm0
     code += bytes.fromhex("F30F2AC0")            # cvtsi2ss xmm0, eax
-    code += bytes.fromhex("F30F2DC1")            # cvttss2si eax, xmm1
+    code += bytes.fromhex("F30F2DC1")            # cvtss2si eax, xmm1
     code += bytes.fromhex("F30F2AC8")            # cvtsi2ss xmm1, eax
     code += bytes.fromhex("F30F114728")          # movss [rdi + 0x28], xmm0
     code += bytes.fromhex("F30F114F2C")          # movss [rdi + 0x2c], xmm1
@@ -354,7 +382,9 @@ class PE:
             o = base + 40 * i
             name = bytes(data[o:o + 8]).rstrip(b"\x00").decode("latin1")
             vsize, va, rsize, rptr = struct.unpack_from("<IIII", data, o + 8)
-            self.sections.append(dict(name=name, hdr=o, vsize=vsize, va=va, rsize=rsize, rptr=rptr))
+            (flags,) = struct.unpack_from("<I", data, o + 36)
+            self.sections.append(dict(name=name, hdr=o, vsize=vsize, va=va, rsize=rsize, rptr=rptr, flags=flags))
+        self.exc_rva, self.exc_size = struct.unpack_from("<II", data, pe + 24 + 112 + 3 * 8)
 
     def sec_of_off(self, off):
         for s in self.sections:
@@ -371,6 +401,31 @@ class PE:
             if s["va"] <= rva < s["va"] + max(s["vsize"], s["rsize"]):
                 return s["rptr"] + (rva - s["va"])
         raise SystemExit("RVA %#x not in any section" % rva)
+
+    def function_bounds(self, rva):
+        """(begin, end) of the function holding `rva`, from the exception directory (.pdata), or None."""
+        if not self.exc_size:
+            return None
+        table = self.rva2off(self.exc_rva)
+        lo, hi = 0, self.exc_size // 12
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if struct.unpack_from("<I", self.d, table + 12 * mid)[0] <= rva:
+                lo = mid + 1
+            else:
+                hi = mid
+        if not lo:
+            return None
+        begin, end, unwind = struct.unpack_from("<III", self.d, table + 12 * (lo - 1))
+        if rva >= end:
+            return None
+        for _ in range(32):  # chained entries (split functions) lead back to the real start
+            off = self.rva2off(unwind)
+            if not (self.d[off] >> 3) & 4:
+                return begin, end
+            count = self.d[off + 2]
+            begin, end, unwind = struct.unpack_from("<III", self.d, off + 4 + 2 * ((count + 1) & ~1))
+        return None
 
     def set_vsize(self, sec, value):
         struct.pack_into("<I", self.d, sec["hdr"] + 8, value)
@@ -404,31 +459,101 @@ def story_state(data):
     )
 
 
+def pixels_per_unit_functions(pe, data):
+    """Start RVAs of the small functions that load the internal-call name of Sprite.get_pixelsPerUnit (its C++ wrapper)."""
+    names = set()
+    i = data.find(PPU_ICALL)
+    while i >= 0:
+        if data[i + len(PPU_ICALL):i + len(PPU_ICALL) + 1] in (b"(", b"\x00") and pe.sec_of_off(i):
+            names.add(pe.off2rva(i))
+        i = data.find(PPU_ICALL, i + 1)
+    found = set()
+    for s in pe.sections:
+        if not names or not s["flags"] & 0x20000000:  # executable sections only
+            continue
+        code = bytes(data[s["rptr"]:s["rptr"] + s["rsize"]])
+        p = code.find(b"\x48\x8d\x0d")  # lea rcx, [rip + name]
+        while 0 <= p <= len(code) - 7:
+            rva = s["va"] + p
+            if rva + 7 + struct.unpack_from("<i", code, p + 3)[0] in names:
+                bounds = pe.function_bounds(rva)
+                if bounds and bounds[1] - bounds[0] <= 0x100:  # the wrapper is tiny; inlined copies are not
+                    found.add(bounds[0])
+            p = code.find(b"\x48\x8d\x0d", p + 1)
+    return found
+
+
+def scroll_patches(pe, data):
+    """(SCROLL_PATCHES with both caves calling this DLL's Sprite.get_pixelsPerUnit, its RVA), or (None, None)."""
+    found = pixels_per_unit_functions(pe, data)
+    if PPU_RVA in found:
+        target = PPU_RVA
+    elif len(found) == 1:
+        target = found.pop()
+    else:
+        return None, None
+    patches = []
+    for name, rva, old_hex, new_hex in SCROLL_PATCHES:
+        if rva in CAVE_SITES:
+            new = bytearray.fromhex(new_hex)
+            struct.pack_into("<i", new, PPU_CALL_AT + 1, target - (rva + PPU_CALL_AT + 5))
+            new_hex = new.hex()
+        patches.append((name, rva, old_hex, new_hex))
+    return patches, target
+
+
+def superseded_bytes(rva, new):
+    """What an earlier release (or a call to another address) may have left at this site."""
+    if rva == STARTUP_SITE:
+        return new.replace(STARTUP_CALL, STARTUP_CALL_100)
+    if rva in CAVE_SITES:
+        hard = bytearray(new)
+        struct.pack_into("<i", hard, PPU_CALL_AT + 1, PPU_RVA_100 - (rva + PPU_CALL_AT + 5))
+        return bytes(hard)
+    return new
+
+
 def dll_plan(data, parts):
-    """Check every site; return ({part: 'todo'|'done'}, list of (offset, bytes)). Nothing is modified."""
+    """Check every site; return ({part: 'todo'|'done'|'skipped'}, list of (offset, bytes)). Nothing is modified."""
     pe = PE(data)
     state, writes = {}, []
     for g in ("resolution", "battle"):
         if g not in parts:
             continue
-        todo, done = [], 0
-        for name, rva, old_hex, new_hex in GROUPS[g]:
+        if g == "resolution":
+            bounds = pe.function_bounds(BESTFIT_BODY)
+            if not bounds or bounds[0] != BESTFIT_ENTRY:
+                raise Problem("[resolution] the best-fit routine does not start at RVA 0x%X in this GameAssembly.dll"
+                              % BESTFIT_ENTRY)
+            patches = GROUPS[g]
+        else:
+            patches, target = scroll_patches(pe, data)
+            if patches is None:
+                state[g] = "skipped"
+                continue
+            state["pixelsPerUnit"] = target
+        todo, stale, done = [], [], 0
+        for name, rva, old_hex, new_hex in patches:
             old, new = bytes.fromhex(old_hex), bytes.fromhex(new_hex)
             o = pe.rva2off(rva)
             cur = bytes(data[o:o + len(old)])
             if cur == new:
                 done += 1
-                continue
-            if cur == old:
+            elif cur == old:
                 todo.append((o, new))
-                continue
-            raise Problem(
-                "[%s] unexpected bytes at RVA 0x%X (%s): not the game build these patches were made for"
-                % (g, rva, name)
-            )
-        if done == len(GROUPS[g]):
+            elif cur == superseded_bytes(rva, new):
+                stale.append((o, new))
+            else:
+                raise Problem(
+                    "[%s] unexpected bytes at RVA 0x%X (%s): not the game build these patches were made for"
+                    % (g, rva, name)
+                )
+        if done == len(patches):
             state[g] = "done"
-        elif done:
+        elif stale and done + len(stale) == len(patches):
+            state[g] = "todo"  # repair of an earlier release
+            writes += stale
+        elif done or stale:
             raise Problem("[%s] is only partly applied - restore the .orig backup first" % g)
         else:
             state[g] = "todo"
@@ -467,6 +592,14 @@ def dll_apply(data, parts):
 
 def pack_table(t):
     return struct.pack("<8i", *t)
+
+
+def table_in(data):
+    """The resolution table in global-metadata.dat right now, or None."""
+    for t in (NEW_TABLE,) + OLD_TABLES:
+        if data.count(pack_table(t)) == 1:
+            return t
+    return None
 
 
 def meta_apply(data):
@@ -770,9 +903,90 @@ def find_steam_game():
         if not common.is_dir():
             continue
         for d in common.iterdir():
-            if (d / "SUPER ROBOT WARS Y.exe").exists():
+            if (d / GAME_EXE).exists():
                 return d
     return None
+
+
+def locate_game(path):
+    """The game folder at `path`, around it (a file or folder inside the game) or up to 3 levels below it, or None."""
+    p = Path(path)
+    for d in (p, *p.parents):
+        if os.path.isfile(d / GAME_EXE):
+            return d
+    level = [p]
+    for _ in range(3):
+        below = []
+        for d in level:
+            try:
+                with os.scandir(d) as entries:
+                    below += [Path(e.path) for e in entries if e.is_dir()]
+            except OSError:
+                pass
+        for d in below:
+            if os.path.isfile(d / GAME_EXE):
+                return d
+        level = below[:2000]
+    return None
+
+
+def saved_game_file():
+    return Path(__file__).resolve().with_name("sciezka_gry.txt")
+
+
+def load_saved_game():
+    """The folder remembered from an earlier run, if the game is still there."""
+    try:
+        raw = saved_game_file().read_text(encoding="utf-8-sig").strip().strip('"')
+    except (OSError, UnicodeDecodeError):
+        return None
+    return Path(raw) if raw and os.path.isfile(os.path.join(raw, GAME_EXE)) else None
+
+
+def save_game(game):
+    try:
+        saved_game_file().write_text("%s\n" % game, encoding="utf-8")
+    except OSError:
+        pass
+
+
+def ask_game_dir():
+    """Let the user point at the game: a folder dialog, or a typed path if no window can be opened. None = cancelled."""
+    title = "Wybierz folder gry SUPER ROBOT WARS Y (ten z plikiem %s)" % GAME_EXE
+    print("Nie znalazlem gry sam. %s." % title, flush=True)
+    try:
+        import tkinter as tk
+        from tkinter import filedialog, messagebox
+
+        root = tk.Tk()
+        try:
+            root.withdraw()
+            root.attributes("-topmost", True)
+            root.update()
+            while True:
+                chosen = filedialog.askdirectory(parent=root, title=title, mustexist=True)
+                if not chosen:
+                    return None
+                game = locate_game(chosen)
+                if game:
+                    return game
+                messagebox.showwarning("SRWY 4K", "W tym folderze nie ma pliku %s:\n%s" % (GAME_EXE, chosen),
+                                       parent=root)
+        finally:
+            root.destroy()
+    except Exception:
+        pass  # no tkinter / no window: ask in the console instead
+    while True:
+        try:
+            raw = input("Wklej sciezke folderu gry i nacisnij Enter (sam Enter = anuluj): ").strip().strip('"')
+        except EOFError:
+            return None
+        if not raw:
+            return None
+        game = locate_game(raw)
+        if game:
+            return game
+        print("W tym folderze nie ma pliku %s." % GAME_EXE)
 
 
 def detect_language(game):
@@ -936,7 +1150,7 @@ def plugin_only(mo2_dir, log):
 
 def game_files(game):
     game = Path(game)
-    if not (game / "SUPER ROBOT WARS Y.exe").exists() or not (game / DLL_REL).exists():
+    if not (game / GAME_EXE).exists() or not (game / DLL_REL).exists():
         raise Problem("%s does not look like the SRWY folder (SUPER ROBOT WARS Y.exe / GameAssembly.dll missing)" % game)
     meta = list(game.glob("*_Data/il2cpp_data/Metadata/global-metadata.dat"))
     if len(meta) != 1:
@@ -1003,10 +1217,15 @@ def run(game, parts, mode="inplace", mods_dir=None, mod_name="SRWY 4K Resolution
         return Path(p).read_bytes()
 
     jobs = []
+    table = None
     dll_parts = [p for p in parts if p in GROUPS or p == "story"]
     if dll_parts or "resolution" in parts:
         if "resolution" in parts:
             data = rd(meta)
+            table = table_in(data)
+            if table:
+                log("global-metadata.dat : game resolutions right now: %s"
+                    % ", ".join("%dx%d" % table[i:i + 2] for i in (0, 2, 4, 6)))
             new, st = meta_apply(data)
             log("global-metadata.dat : resolution table %s" % ("already applied" if st == "done" else "will be patched"))
             if st == "todo":
@@ -1014,7 +1233,12 @@ def run(game, parts, mode="inplace", mods_dir=None, mod_name="SRWY 4K Resolution
         data = rd(dll)
         new, state = dll_apply(data, dll_parts)
         for g in dll_parts:
-            log("GameAssembly.dll    : %-10s %s" % (g, "already applied" if state[g] == "done" else "will be patched"))
+            if state[g] == "skipped":
+                log("GameAssembly.dll    : %-10s SKIPPED - Sprite.get_pixelsPerUnit was not found in this DLL "
+                    "(battle backgrounds keep the game's scroll speed)" % g)
+            else:
+                note = "  (get_pixelsPerUnit at 0x%X)" % state["pixelsPerUnit"] if g == "battle" else ""
+                log("GameAssembly.dll    : %-10s %s%s" % (g, "already applied" if state[g] == "done" else "will be patched", note))
         if new != data:
             jobs.append((dll, new, "GameAssembly.dll"))
     if "labels" in parts:
@@ -1031,8 +1255,13 @@ def run(game, parts, mode="inplace", mods_dir=None, mod_name="SRWY 4K Resolution
             n_todo += 1
             jobs.append((b, new, b.name))
         log("language bundles    : %s - %d to update, %d already done" % (", ".join(langs), n_todo, n_done))
+        if check and n_done and table and table[:2] != NEW_TABLE[:2]:
+            log("WARNING: the menu already says 3840x2160, but picking it really sets %dx%d right now (the text comes "
+                "from a graphics mod; the game's resolution table is unchanged)." % table[:2])
         if n_todo + n_done == 0:
-            raise Problem("none of the selected language bundles were found in StreamingAssets/aa/StandaloneWindows64 - different game build?")
+            if not dll_parts:
+                raise Problem("none of the selected language bundles were found in StreamingAssets/aa/StandaloneWindows64 - different game build?")
+            log("language bundles    : none could be read - menu labels stay as they are (the other parts are not affected)")
     if check:
         log("Check only - nothing written.")
         return True
@@ -1154,7 +1383,7 @@ def gui():
         for code, var in lang_v.items():
             var.set(code == (d or "en-US"))
 
-    g = find_steam_game()
+    g = load_saved_game() or find_steam_game()
     if g:
         game_v.set(os.path.normpath(str(g)))
     default_langs()
@@ -1172,8 +1401,9 @@ def gui():
 
     def browse_game():
         old = game_v.get()
-        game_v.set(pick("Select the SRWY folder (contains SUPER ROBOT WARS Y.exe)", game_v))
-        if game_v.get() != old:
+        d = pick("Select the SRWY folder (contains SUPER ROBOT WARS Y.exe)", game_v)
+        if d != old:
+            game_v.set(os.path.normpath(str(locate_game(d) or d)))
             default_langs()
 
     def row(parent, label, var, r, cmd, tip):
@@ -1313,6 +1543,10 @@ def gui():
         if not game_v.get():
             q.put("STOPPED: choose the SRWY folder")
             return
+        found = locate_game(game_v.get())
+        if found:
+            game_v.set(os.path.normpath(str(found)))
+            save_game(game_v.get())
         for bt in buttons:
             bt.config(state="disabled")
         mods = os.path.normpath(mods_v.get()) if mods_v.get() else None
@@ -1403,10 +1637,16 @@ def main():
         if len(sys.argv) == 1:
             gui()
             return
-        g = find_steam_game()
+        g = load_saved_game() or find_steam_game() or ask_game_dir()
         if not g:
-            ap.error("--game-dir is required (the Steam install could not be found)")
+            print("Nie wskazano folderu gry - nic nie zostalo zmienione.")
+            sys.exit(3)
+    else:
+        g = locate_game(a.game_dir)
+    if g:
         a.game_dir = str(g)
+        save_game(a.game_dir)
+    print("Folder gry: %s" % a.game_dir, flush=True)
     if not a.mo2_mods:
         m = detect_mo2(a.game_dir)
         if m is not None:

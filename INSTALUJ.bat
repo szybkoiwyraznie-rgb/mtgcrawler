@@ -2,8 +2,9 @@
 rem ============================================================================
 rem  SRWY 4K Resolution Patcher - INSTALACJA latki dla gry 1.4.0 (Steam)
 rem
-rem  Dwuklik = paczy gre w miejscu:
-rem     - folder gry szuka sam po Steamie (moze byc na innym dysku),
+rem  Dwuklik = otwiera okno instalatora (przycisk Install paczy gre w miejscu):
+rem     - folder gry bierze zapamietany albo szuka po Steamie; inny wskazesz
+rem       przyciskiem Browse,
 rem     - przed zapisem KAZDA latka sprawdza oryginalne bajty gry 1.4.0,
 rem     - kazdy zmieniany plik dostaje kopie <nazwa>.orig (do cofniecia),
 rem     - etykiety menu: poprawiane sa paczki jezyka wykrytego ze Steama.
@@ -70,7 +71,7 @@ if defined NEEDDEPS (
 )
 
 rem ===== Instalacja =====
-rem Bez argumentu instalator sam szuka folderu gry po Steamie.
+rem Bez argumentu otwiera sie okno instalatora; z folderem - instaluje od razu.
 set "GAMEARG="
 if not "%~1"=="" set GAMEARG=--game-dir "%~1"
 echo.
@@ -82,8 +83,11 @@ set "RESULT=%ERRORLEVEL%"
 :finish
 echo.
 if "%RESULT%"=="0" (
-  echo Gotowe. Uruchom gre: Opcje / System / PC Settings / Screen Resolution
-  echo - na liscie sa 3840x2160 / 2560x1440 / 1920x1080 / 1280x720.
+  echo Instalator zakonczyl prace. Jesli pojawil sie w nim napis "Done.",
+  echo uruchom gre: Opcje / System / PC Settings / Screen Resolution
+  echo - na liscie beda 3840x2160 / 2560x1440 / 1920x1080 / 1280x720.
+) else if "%RESULT%"=="3" (
+  echo Nie wybrano folderu gry - nic nie zostalo zmienione.
 ) else (
   echo Cos odmowilo albo przerwano - komunikat powyzej mowi co i dlaczego.
   echo Przy STOPPED nic nie zostalo zmienione: ta wersja gry nie pasuje

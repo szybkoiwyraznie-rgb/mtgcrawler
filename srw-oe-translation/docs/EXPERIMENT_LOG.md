@@ -9218,3 +9218,83 @@ odbudowa z repozytorium (`build_polish_reading_editions.py`, 71 s). v4.14 na Dys
 pozostawione. Kwit `docs/reading-script/polish/czytanki-v4.15.delivery.json`,
 karta `docs/reading-script/polish/CZYTANKI_V4_15.md`. Pakiet PL, snapshot i plany
 bez zmian; `runtime_tested` = `false`.
+
+## 2026-12-22 — crash dialogu w odc. 6 (DL206_50): skrócenie pięciu nadmiarowo długich rekordów dialogowych (PL v4.15 / Czytanka v4.16)
+
+**Zgłoszenie właściciela (z gry, PPSSPP).** W misji 6-3, w środku sceny
+dialogowej `eventP02.EDAT/DL206_50.bin`, zaraz po kwestii Himari
+„W materiałach piszą, że Zoidy wyglądają / bardzo podobnie do ziemskich
+zwierząt.” (order 29, offset 2976) gra zawiesza się przy następnej
+kwestii: niebieski ekran PPSSPP „Game crashed — Invalid Memory Access”,
+CPU JIT, odczyt w `strcmp`. Ta sama scena w wersji japońskiej (bez
+spolszczenia) przechodziła. W właścicielowym PPSSPP nie ma wyboru
+JIT/interpreter (nowe buildy oferują tylko JIT); właściciel wyłączył
+„Fast memory”, włączył „Ignore bad memory accesses” i „Force real
+clock sync”: crash zniknął, ale jedna strona rysuje się błędnie (puste
+pudełko u góry ekranu, po czym dialogi wracają na dół i gra działa
+dalej). Wniosek: emulator tylko maskuje nieprawidłowy odczyt —
+uszkodzona jest ta jedna strona, nie cała scena.
+
+**Diagnoza (pomiary z repo).** Następna kwestia (order 30, Seishiro,
+offset 3064) ma po polsku linie 50/50/52 komórek i **155 B po kodowaniu
+PL — najdłuższy rekord dialogowy w całej paczce** (JP 125 B, EN 131 B;
+jedyny rekord z trzema liniami ≥50). Samo przekroczenie zalecanych
+46 komórek nie jest przyczyną: 5 804 rekordów dialogowych ma linie
+47–52 (limit pisarzy 52, `export_strings.GAME_WIDEST`) i właściciel
+prze­grał je w odc. 0–5 bez awarii; najdłuższy z faktycznie prze­granych
+rekordów dialogowych (`DL105_70`, odc. 5) koduje się do 148 B.
+W `DL206_50` żadnej innej pułapki nie ma: w całej scenie brak znaków
+spoza ASCII/polskich liter/`\n` (zero znaków sterujących poza `\n`,
+zero glifów 2-bajtowych CP932). Kryterium naprawy: żaden rekord
+dialogowy powyżej udowodnionego w grze sufitu 148 B.
+
+**Naprawa.** Plan `config/pl/dialogue-overlong-fix-2026-12-22.json`
+(SHA-256 `2071aa1f96a6178a9889504d3fee7320e5203f39f719f8818b82e71f763477b9`),
+5 tekstów / 8 wpisów snapshotu (z aliasami DLC `evept104–106`), naniesiony
+narzędziem `pl_story_corrections.apply` (kontrola tokenów, liczby
+łamania linii i znaków sterujących — zachowane, w tym końcowe `\r\n`
+w `DL207_12`): `DL206_50:3064` 155→132 B (linie 41/46/42),
+`DL207_11:19468`+`DL207_11G:19656` 152→136 B (odc. 7),
+`DL207_12:19800` 151→133 B (odc. 7), `DL415_60:4252`+`DL415_60F:4252`
+151→133 B (odc. 15), `DL830_13:31804`+`DL830_13E:31816` 150→138 B
+(odc. 30). Wszystkie linie ≤46 komórek; sens kwestii bez zmian
+(usunięte tylko dopowiedzenia: „zupełnie”, „ich”, „bez końca”,
+„większym”, „tylko” itd.). Snapshot `642ad41e…` → `9d745d71…`
+(32. wpis `owner_story_language_corrections`), `entries` bez zmian
+(108 929); plan dopisany do `REWIND_EDITS` w `tests/pl_history.py`.
+
+**Weryfikacja.** Nowy `tests/test_pl_dialogue_overlong_fix.py` (3 testy:
+łańcuch ledgera, powiązanie/szerokości każdej edycji, inwariant paczki
+„żaden dialog >148 B”) + `test_pl_story_extra`, `test_pl_story_corrections`,
+`test_gai_pilot_label`, `test_missing_charalist_full_names` — 17/17 OK;
+osobno `test_pl_reading_series`, `test_reading_owner_edits_2026_11_11`,
+`test_pl_v4_0_consistency`, `test_pl_release_package`,
+`test_pl_package_build` — 31/31 OK. `materialize` + `translation_check
+--field pl`: 109 178 wierszy, filled 108 940, 0 błędów (bez zmian
+pokrycia). Czytanki odbudowane z repo (`build_polish_reading_editions`,
+grep potwierdza nowe brzmienie w odc. 6); plany odcinków
+`docs/reading-script/polish/episode_*.json` nie zawierają tekstu PL,
+więc bez zmian. Pełny `discover` zostawiono CI PR.
+
+**Wydania.** Patch kit `srw-oe-translation-pl-v4.15.zip` — **8 788 259 B**,
+SHA-256 `1926ddc1718cc4192bd5f6e478a72a321a8f676b9416a6225a9df5229d047d60`,
+MD5 `98d4aba5389682f04a06dc43934fc4a9`, 97 członków; spot-check nowego
+tekstu w `translation/00_dialogue.jsonl` wewnątrz ZIP, stare brzmienie
+nieobecne. Czytanka `srwoe_czytanki_PL_v4.16.zip` — **1 569 327 B**,
+SHA-256 `4350433650dff9dc1224d872d14285ded1057ab3018fa846039f75640d2044b6`,
+MD5 `e63b02482f2fc2e54464c5c00722b19a`, 5 członków; względem v4.15 inny
+hash pakietu ma wyłącznie `00_dialogue.jsonl`, a dodatki (katalog mechów
+`07f11deb…`, pilotów `a22f5a9a…`, deployments `135f8328…`) spakowano
+bajt w bajt te same co w v4.15 (`--extra`, reguła właściciela).
+Oba ZIP-y na Drive w folderze `1zBVlAv_Nu-2hynN86f-vml7Yy823q22H`
+(kit `1r3p90jm1l9F5c40FBwzqHodOlqmiy8if`, czytanka
+`1TG8MoPDnLmv3pu1O9LwuAkAzd9T_sFGA`); odczyt metadanych `get_file`
+zgodny co do rozmiaru/MD5/SHA-256 (bez pobrania zwrotnego bajt w bajt).
+Kwity: `docs/pl/pl-v4.15-kit-delivery.json`,
+`docs/reading-script/polish/czytanki-v4.16.delivery.json`.
+Nota w `README_DIST_PL.md` (sekcja v4.15). `runtime_tested` nadal
+`false`: potwierdzenie wymaga ponownego przejścia sceny z odc. 6 na
+patchu v4.15 (wtedy „Ignore bad memory accesses” można wyłączyć;
+„Fast memory” zostawić OFF). Sandbox nie ma plików gry, więc fizycznej
+budowy kontenerów na ISO/DLC nie wykonano — robi ją właściciel
+`PATCH.bat`em jak przy v4.14; zapisy bez zmian.

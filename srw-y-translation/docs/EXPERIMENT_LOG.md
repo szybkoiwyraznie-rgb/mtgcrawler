@@ -4113,3 +4113,58 @@ w zasadach), 0 formułek o brakach. Receipt `ccfb266da6bb…`
 `1mZxRG47e7szoBdrMqw-7t6g05V8O90DO` (folder `1NRzLJq9HFPO1in9ml4MbQBu1Sfnn03Lr`),
 odczyt metadanych po wysyłce zgodny (rozmiar i MD5). v20 zostaje na Dysku
 (`1Ou48VDuFztiOYzlFAXasbF0g_s6eLEhG`).
+
+## 2026-12-22 — sejwy PC i Library: usunięcie wpisów ze skitów „Suspend”
+
+Zlecenie właściciela: usunąć z Library postacie, których jeszcze nie poznał
+(wpisały je skity po „Suspend”). Wejście: jego archiwum sejwów (`local/`, poza
+Git), oryginalne `GameAssembly.dll` i `global-metadata.dat` 1.4.0.
+
+* Format `.save` ustalony z kodu gry: MemoryPack → Brotli q1/w22 → AES-256-CBC.
+  9/9 plików po rozpakowaniu i spakowaniu identycznych bajt w bajt.
+* Ślepe tropy: 87 360 prób haseł/KDF w stylu szyfru bundli (0 trafień);
+  `FileOperations.StrKey` (błędne dopełnienie PKCS7 na wszystkich 9).
+* `SystemData.save`: 7 189 B po rozpakowaniu, tabela Library od 197 do końca.
+  Usunięte piloty `KANAME MIKUMO FREIA SABINA SYADIK` i serie `MCRSDLPW GNWOM`,
+  z list i z kopii w `Dicts`; 7 189 → 6 993 B; poza tym bez różnic (kontrola
+  drugim, osobnym parserem). Plik wynikowy 1 120 B, SHA-256
+  `200ba5d7a5de281aca85189ec3e8808d97b50b5487eee14a71c75e026c44310a`.
+* Tabele w slotach są puste; usunięte ID nie występują w żadnym slocie ani w
+  `BgmData.save`.
+* Nowe: `tools/save_y.py`, `tests/test_save_y.py` (7 testów, dane syntetyczne;
+  pełny zestaw: 965 passed, 4 578 subtests, 0 skipped, 149 s),
+  [`SEJWY_I_BIBLIOTEKA.md`](SEJWY_I_BIBLIOTEKA.md).
+* **Runtime (raport właściciela, 2026-12-22):** po podmianie pliku „Super,
+  działa”. Bez dalszych szczegółów; ponowne obejrzenie skitu niesprawdzone.
+
+## 2026-12-22 — PL11: łamanie linii w opisach
+
+Zlecenie właściciela (zrzuty z gry z PL9/PL10): opisy w panelu „Efekt” i w okienku
+„Słownik pojęć” to jedna linia wychodząca za ramkę. **Potwierdzone** w
+`PLAN_PL10.json`: wiersze ze zrzutów nie mają ani jednego `\n`; łamanie z PL4
+(`apply_breaks_to_plan.py`) nie było częścią importu zwrotki.
+
+* Nowe `tools/ui_wrap.py` wywoływane z `pl_import.layout`; układ niemożliwy do
+  wyliczenia z JP/EN w `translations/layout_structure.json` (44 teksty).
+  Stare łamanie „pod linie EN” dla NG+ i tabel misji zastąpione nowym;
+  widgety z `UI_EN_WRAP_KEYS` bez zmian.
+* PL11 przebudowany z tej samej zwrotki (`one_click_patch.py`, 85 620
+  rekordów, 488 bundli, tabele 44 184/44 184). Wobec PL10: 2 289 wierszy tabel
+  innych, treść po zwinięciu białych znaków identyczna (mission_detail 427,
+  skill_active 268, mission_outline 261, custom_bonus 165, ICE_operation 157,
+  active_ability 128, ace_bonus 128, strategypart_pilotmess 127, tutorial 109,
+  reszta 519); sceny bez zmian poza 10 nowymi „「………」” (korekty z
+  2026-11-15, których PL10 nie miał).
+* `PLAN_PL11.json` SHA-256 `9743d779ace8382da738a4fd71dfe81e634f5afc34c1a98885ff3b11b85bb14f`;
+  `SRW_Y_PATCH_PL11.zip` 6 114 910 B, SHA-256
+  `a4623f800bc4aa8ce0fa8a49ad08cb83df1cabd541248ed1bee78fc81e789bbb`, MD5
+  `796d15086b12e158e08710e30e03e952`, dwie budowy bajtowo identyczne. **Dysk**
+  `1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq` (folder wydań), rozmiar i MD5 po wysyłce
+  zgodne.
+* `CZYTAJ_TO.md` paczki (nowy rozdział w „Przywracanie”): kolejność cofania,
+  gdy po patchu PL uruchamiano patch rozdzielczości 4K — ustalona z kodu obu
+  narzędzi, niesprawdzona na plikach gry.
+* Testy: **985 passed, 4 578 subtests, 0 skipped** (164 s).
+* **W grze niesprawdzone** (szerokości z porównania z angielskim w czcionce
+  Noto Sans, bez pomiaru pól gry).
+
