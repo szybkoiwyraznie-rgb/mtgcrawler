@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "version": "4.15",
+  "date": "2026-12-22",
+  "scope": "Owner PSP/PPSSPP crash report (2026-12-22): JIT 'Invalid Memory Access' at the Seishiro dialogue page right after Himari's line in DL206_50 (episode 6, mission 6-3); with PPSSPP 'Ignore bad memory accesses' ON the page drew garbled instead of crashing. The Polish record encodes to 155 B - the longest dialogue record in the package (JP 125 B, EN 131 B, the only one with three lines >= 50 cells). Shortened that record and every other dialogue record above the longest record proven in the owner's episode 0-5 playthrough (148 B): 152/151/151/150 B in episodes 7, 15 and 30. Five texts, eight snapshot entries including DLC copies; every line <= 46 cells, break/control shape preserved, meaning unchanged. Coverage unchanged (108940/109178, 0 errors), saves untouched.",
+  "artifact": {
+    "name": "srw-oe-translation-pl-v4.15.zip",
+    "drive_id": "1r3p90jm1l9F5c40FBwzqHodOlqmiy8if",
+    "parent_folder_id": "1zBVlAv_Nu-2hynN86f-vml7Yy823q22H",
+    "url": "https://drive.google.com/file/d/1r3p90jm1l9F5c40FBwzqHodOlqmiy8if/view",
+    "bytes": 8788259,
+    "sha256": "1926ddc1718cc4192bd5f6e478a72a321a8f676b9416a6225a9df5229d047d60",
+    "md5": "98d4aba5389682f04a06dc43934fc4a9",
+    "zip_members": 97,
+    "readme_inside_archive": "CZYTAJ_TO.txt (Polish end-user README)",
+    "drive_checksum_verified": {
+      "size_match": true,
+      "sha256_match": true,
+      "md5_match": true
+    },
+    "download_back_byte_identical": false,
+    "download_back_note": "Drive get_file read-back: size/md5/sha256 identical to the local build; no byte download-back.",
+    "superseded_drive_file_id": null,
+    "contains_game_binaries_or_full_translation_exports": false
+  },
+  "english_pair": {
+    "name": null,
+    "note": "PL-only delivery (snapshot edit is Polish-only; pakiet_EN unchanged)."
+  },
+  "package": {
+    "entries": 108929,
+    "rows": 109178,
+    "filled": 108940,
+    "empty": 238,
+    "errors": 0,
+    "warnings": 4047,
+    "partial": false,
+    "snapshot_sha256": "9d745d713af4a4aebd9796e6b7fc77688ee33a331c03d73d5fb958ceac1fe84a",
+    "previous_snapshot_sha256": "642ad41e734697ffc0c2c2906684203f70b98206ecfa499506ba9a6718288495",
+    "changed_entries": 8,
+    "plan": "config/pl/dialogue-overlong-fix-2026-12-22.json",
+    "plan_sha256": "2071aa1f96a6178a9889504d3fee7320e5203f39f719f8818b82e71f763477b9",
+    "plan_rows": 8,
+    "ledger_index_in_story_plan_series": 32,
+    "changed_artifacts_vs_v4_14": [
+      "translation/00_dialogue.jsonl",
+      "README_DIST_PL.md (v4.15 release note)"
+    ]
+  },
+  "reading_archive_follow_up": {
+    "name": "srwoe_czytanki_PL_v4.16.zip",
+    "bytes": 1569327,
+    "sha256": "4350433650dff9dc1224d872d14285ded1057ab3018fa846039f75640d2044b6",
+    "md5": "e63b02482f2fc2e54464c5c00722b19a",
+    "drive_id": "1TG8MoPDnLmv3pu1O9LwuAkAzd9T_sFGA",
+    "note": "Rebuilt from the same snapshot: only 00_dialogue.jsonl changed vs the v4.15 czytanka package hashes; mech catalogue (07f11deb...), pilot catalogue (a22f5a9a...) and mission deployments (135f8328...) byte-identical with v4.15, bundled via --extra per the owner rule. Receipt docs/reading-script/polish/czytanki-v4.16.delivery.json."
+  },
+  "tests": "tests/test_pl_dialogue_overlong_fix.py (3/3 OK) plus test_pl_story_extra, test_pl_story_corrections, test_gai_pilot_label, test_missing_charalist_full_names (17/17 OK together) and test_pl_reading_series + test_reading_owner_edits_2026_11_11 + test_pl_v4_0_consistency + test_pl_release_package + test_pl_package_build (31/31 OK). Materialize + translation_check --field pl: 0 errors. Full OE discover left to PR CI.",
+  "runtime": {
+    "runtime_ppsspp_verified": false,
+    "runtime_ppsspp_runtime_tested": false,
+    "note": "No game files or emulator in the sandbox. Owner retest: the DL206_50 cafeteria dialogue in episode 6 (the Seishiro page after Himari's 'W materiałach piszą...' line), with 'Ignore bad memory accesses' turned OFF again; 'Fast memory' stays OFF.",
+    "owner_retest_needed": "Episode 6 dialogue crash scene; spot-check episodes 7/15/30 shortened lines; continue playthrough (saves preserved)."
+  },
+  "distribution": {
+    "note": "Install exactly like v4.14: run PATCH.bat from a clean copy of the owner's ISO + DLC. Saves are not touched by the patcher."
+  }
+}

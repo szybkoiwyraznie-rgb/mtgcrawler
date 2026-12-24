@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "release": "v4.16",
+  "episodes": "00-34",
+  "episode_count": 35,
+  "text_source": "v4.15",
+  "prose_summary": {
+    "prose_total": 47056,
+    "shown_unique": 32977,
+    "aliased": 14079,
+    "verified_text_spans": 33608,
+    "markdown_bytes_total": 2436779
+  },
+  "archive": {
+    "name": "srwoe_czytanki_PL_v4.16.zip",
+    "bytes": 1569327,
+    "sha256": "4350433650dff9dc1224d872d14285ded1057ab3018fa846039f75640d2044b6",
+    "md5": "e63b02482f2fc2e54464c5c00722b19a",
+    "member_count": 5,
+    "roundtrip_cmp_verified": true,
+    "drive_folder_id": "1zBVlAv_Nu-2hynN86f-vml7Yy823q22H",
+    "drive_file_id": "1TG8MoPDnLmv3pu1O9LwuAkAzd9T_sFGA",
+    "web_view_link": "https://drive.google.com/file/d/1TG8MoPDnLmv3pu1O9LwuAkAzd9T_sFGA/view",
+    "drive_readback": "size+md5+sha256 zgodne po odczycie metadanych (get_file); brak pobrania zwrotnego bajt w bajt"
+  },
+  "polish_package_sha256": {
+    "00_dialogue.jsonl": "c187f9c667d3aee83935a04892f75a342b571e5e069bbae5f440a43ace499ec2",
+    "03_skills.jsonl": "7b799a3e84e5d9ff39ef6ba80cce03731cb06dbb8a4b725bcb3231e93d170f02",
+    "04_config_text.jsonl": "e9edbd45b1a10dabc2cd2ef65bd27cdc22949f5c1402059868e4a34711619381",
+    "05_mission_text.jsonl": "21f2537630469a6a89bd0c1c00ccc4dfcceb3055c1d7f3a1578cdf4b203dd7ae",
+    "06_scenes.jsonl": "519e439581a16587216a21e6ce4d525fd987063ee9a0d964f0f8e06e4d059786",
+    "07_names_characters.jsonl": "091993eae2f0ca1e953f2ab348efcdbe19ccf32d8319ba6281d515b8862626d6",
+    "08_names_units_weapons.jsonl": "05b5ce2762e9fc5efcbff30477e3ddd2ffc72c204277a2737153ebd63246e3bd",
+    "09_executable.jsonl": "ff6607ba94b1d31ad25800d355cd5285174ed7d99d784701dc5e2c4a3c87ab1d"
+  },
+  "supplementary_members": [
+    "srwoe_mech_catalog_v4_PL.md",
+    "srwoe_pilot_catalog_PL.md",
+    "srwoe_mission_deployments.md"
+  ],
+  "carried_members": [],
+  "members": [
+    {
+      "name": "README.md",
+      "bytes": 5492,
+      "sha256": "50f81a3ce1b5ba7fda739073df30b5ef24f91a6194c5e183c5ad7ea79bd35a28",
+      "crc32": "e7702caf"
+    },
+    {
+      "name": "srwoe_scenariusz_PL.md",
+      "bytes": 2391085,
+      "sha256": "cea5e52e5762b89d14e16ef433530bbf4dd2391e55ecd75c8bcd73b6068c1867",
+      "crc32": "55d2b821"
+    },
+    {
+      "name": "srwoe_mech_catalog_v4_PL.md",
+      "bytes": 873130,
+      "sha256": "07f11deb03c4533c35594d2f60a858b20687f5a1da21d27bc19a2e57392bb031",
+      "crc32": "9728e719"
+    },
+    {
+      "name": "srwoe_pilot_catalog_PL.md",
+      "bytes": 303453,
+      "sha256": "a22f5a9ac5fa87eaf6f8510b79bdb39717bf970183817e9c3c864c34cb0d214d",
+      "crc32": "dc5be635"
+    },
+    {
+      "name": "srwoe_mission_deployments.md",
+      "bytes": 6800904,
+      "sha256": "135f8328d179ddcae8dcc6bec466b01769004d9885e47aa51be717b7ac1e49a7",
+      "crc32": "90fb92df"
+    }
+  ]
+}
