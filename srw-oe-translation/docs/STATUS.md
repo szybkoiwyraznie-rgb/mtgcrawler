@@ -1,3 +1,6 @@
+**Potwierdzenie właściciela (2026-12-24): PL v4.15 — zawieszenie dialogu w odc. 6 sprawdzone w grze,
+błąd naprawiony, bez zastrzeżeń.**
+
 # Project status
 
 **PL v4.15 + Czytanka OE v4.16 — naprawa zawieszenia dialogu w odc. 6 (2026-12-22).**

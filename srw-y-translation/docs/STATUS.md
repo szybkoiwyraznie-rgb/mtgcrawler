@@ -1,3 +1,7 @@
+> **Potwierdzenie właściciela (2026-12-24): PL11 — łamanie opisów w liniach sprawdzone w grze,
+> błąd naprawiony, bez zastrzeżeń.** Zapis w tym dokumencie dotyczy wyłącznie łamania wierszy
+> (`tools/ui_wrap.py`); pozostałe elementy PL11 nie były w tym zgłoszeniu.
+
 # SRW Y (Polish) — status
 
 > **Aktualny stan (2026-12-22): PL11 — opisy łamią się w liniach.**
