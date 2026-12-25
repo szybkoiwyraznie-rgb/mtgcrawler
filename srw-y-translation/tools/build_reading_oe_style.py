@@ -146,6 +146,10 @@ def mission_prefix(reader, mission, number):
         return f'Samouczek {number}'
     row = raw_mission_title(reader, mission)
     title_en = (row or {}).get('en')
+    # Wiki Akurasu pisze „Iron Goddess' Challenge” (Side Mission 6-4), gra — „Goddess's”.
+    # Ten sam tytuł, inny apostrof: wyjątek przypięty do dokładnego ID misji.
+    if mission.get('id') == 'm0088_0104100' and title_en == "The Iron Goddess's Challenge":
+        title_en = "The Iron Goddess' Challenge"
     prefix = akurasu_entries().get(title_en.strip().lower().rstrip('.')) if title_en else None
     if not prefix:
         raise ValueError(f'misja {mission["id"]} ({title_en!r}) bez kodu wiki Akurasu')
