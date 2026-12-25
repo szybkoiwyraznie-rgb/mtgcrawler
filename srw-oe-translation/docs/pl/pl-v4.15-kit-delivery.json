@@ -57,10 +57,10 @@
   },
   "tests": "tests/test_pl_dialogue_overlong_fix.py (3/3 OK) plus test_pl_story_extra, test_pl_story_corrections, test_gai_pilot_label, test_missing_charalist_full_names (17/17 OK together) and test_pl_reading_series + test_reading_owner_edits_2026_11_11 + test_pl_v4_0_consistency + test_pl_release_package + test_pl_package_build (31/31 OK). Materialize + translation_check --field pl: 0 errors. Full OE discover left to PR CI.",
   "runtime": {
-    "runtime_ppsspp_verified": false,
-    "runtime_ppsspp_runtime_tested": false,
-    "note": "No game files or emulator in the sandbox. Owner retest: the DL206_50 cafeteria dialogue in episode 6 (the Seishiro page after Himari's 'W materiałach piszą...' line), with 'Ignore bad memory accesses' turned OFF again; 'Fast memory' stays OFF.",
-    "owner_retest_needed": "Episode 6 dialogue crash scene; spot-check episodes 7/15/30 shortened lines; continue playthrough (saves preserved)."
+    "runtime_ppsspp_verified": true,
+    "runtime_ppsspp_runtime_tested": true,
+    "note": "Owner confirmed in game on 2026-12-24: episode 6 dialogue crash (DL206_50, Seishiro line) fixed, no reservations. Sandbox had no game files or emulator.",
+    "owner_retest_needed": "none for the crash; spot-check of the shortened lines in episodes 7/15/30 is optional."
   },
   "distribution": {
     "note": "Install exactly like v4.14: run PATCH.bat from a clean copy of the owner's ISO + DLC. Saves are not touched by the patcher."

@@ -133,6 +133,31 @@ def raw_mission_title(reader, mission):
     return None
 
 
+def _loose(text: str) -> str:
+    """Klucz do dopasowania podobnych tytułów: bez wielkości liter, apostrofów i interpunkcji."""
+    return re.sub(r'[^a-z0-9]', '', re.sub(r"['’]s\b", '', text.lower()))
+
+
+def akurasu_code(title_en: str) -> str | None:
+    """Kod z wiki Akurasu dla tytułu EN: dokładny, a gdy go brak — podobny (apostrof, znaki).
+
+    Podobny to taki, którego klucz `_loose` jest identyczny i jednoznaczny (jeden kod).
+    Inne różnice nazwy nie są dopasowywane.
+    """
+    entries = akurasu_entries()
+    key = title_en.strip().lower().rstrip('.')
+    if key in entries:
+        return entries[key]
+    loose = _loose(key)
+    hits = {code for name, code in entries.items() if _loose(name) == loose}
+    return hits.pop() if len(hits) == 1 else None
+
+
+def mission_head(prefix, title):
+    """Nagłówek misji: „kod: nazwa”, a bez kodu sama nazwa."""
+    return title if prefix is None else f'{prefix}: {title}'
+
+
 def mission_prefix(reader, mission, number):
     """Nagłówek misji bez nazwy gry: kod wiki Akurasu albo etykieta danych gry.
 
@@ -146,10 +171,8 @@ def mission_prefix(reader, mission, number):
         return f'Samouczek {number}'
     row = raw_mission_title(reader, mission)
     title_en = (row or {}).get('en')
-    prefix = akurasu_entries().get(title_en.strip().lower().rstrip('.')) if title_en else None
-    if not prefix:
-        raise ValueError(f'misja {mission["id"]} ({title_en!r}) bez kodu wiki Akurasu')
-    return prefix
+    # Brak kodu: None — nagłówek ma samą nazwę z tłumaczenia (właściciel, 2026-12-25).
+    return akurasu_code(title_en) if title_en else None
 
 
 def mission_title(reader, mission):
@@ -192,7 +215,7 @@ def episode(reader, mission, number, *, edition='PL1', phases=None, label=None, 
         head = 'Prolog'
     else:
         prefix = mission_prefix(reader, mission, number) if wiki_active else f'Misja {number}'
-        head = f'{prefix}: {md(title)}'
+        head = mission_head(prefix, md(title))
     chunks = [('header', '\n\n'.join([
         (f'# {head}' if wiki_active else f'# Super Robot Wars Y — {head}'),
         f'*Polski scenariusz do czytania · {subtitle}*',
@@ -1518,7 +1541,7 @@ def deployment_document(reader, missions, *, edition='PL1', numbers=None, label=
     # variant per name, no placeholders for missing data and no unnamed entities.
     # PL1/PL2 keep their published shape byte for byte.
     compact = label not in ('PL1', 'PL2')
-    heroine_only = [mission_prefix(reader, mission, number)
+    heroine_only = [mission_prefix(reader, mission, number) or cleaned(mission_title(reader, mission))
                     for number, mission in zip(numbers, missions)
                     if compact and choice(reader, mission) == 'F']
     intro = ('Zestawienie siedmiu misji pierwszej zwrotki PL1' if edition == 'PL1'
@@ -1616,7 +1639,8 @@ def deployment_document(reader, missions, *, edition='PL1', numbers=None, label=
             continue
         title = mission_title(reader, mission)
         prefix = mission_prefix(reader, mission, i) if wiki_active else f'Misja {i}'
-        out += [f'### {prefix} — {display(cleaned(title))}', '']
+        label = display(cleaned(title)) if prefix is None else f'{prefix} — {display(cleaned(title))}'
+        out += [f'### {label}', '']
         results, participants = deployments_for_mission(
             reader, mission, alternatives=(edition == 'PL2'),
             hero=(choice(reader, mission) if compact else None))

@@ -32,7 +32,7 @@ commity EN na PR #33 (y `cb3cbed` – zapora w generatorze opisów, `dffa764` +
    --package pakiet_EN --field en --strict` (0 błędów), `python3
    tools/label_fit.py --package pakiet_EN --check`, oraz zestawienie
    komórek EN vs limit z planu (wypis wyjątków w tym ledgerze).
-6. **Brak testu PPSSPP** — `runtime_tested` wszędzie `false`.
+6. **Test PPSSPP** — `runtime_tested` pozostaje `false` dla wydań poza v4.15; naprawa zawieszenia odc. 6 (v4.15) potwierdzona przez właściciela 2026-12-24.
 
 ## Decyzje właściciela / wyłączenia
 
