@@ -1,5 +1,6 @@
-> **Potwierdzenie właściciela (2026-12-24): PL11 — łamanie opisów w liniach sprawdzone w grze,
-> błąd naprawiony, bez zastrzeżeń.** Dotyczy wyłącznie łamania wierszy (`tools/ui_wrap.py`).
+> **Potwierdzenie właściciela (2026-12-24): PL11 i patch 4K 1.0.2 sprawdzone w grze, bez zastrzeżeń.**
+> Obejmuje łamanie opisów w liniach (`tools/ui_wrap.py`), pozostałe elementy PL11 oraz patch
+> rozdzielczości 4K 1.0.2 (`srwy_140.py`, naprawa crasha przy starcie i Library w `save_y.py`).
 > PR #44 scalono 2026-12-24; Release `patch-y-pl11-2026-12-24` jest opublikowany.
 
 # SRW Y (Polish) — status

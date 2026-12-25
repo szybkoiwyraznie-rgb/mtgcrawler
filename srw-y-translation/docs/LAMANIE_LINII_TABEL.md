@@ -2,7 +2,7 @@
 
 ## 2026-12-22 — PL11: łamanie weszło do importera (`tools/ui_wrap.py`)
 
-**Potwierdzenie właściciela (2026-12-24): w grze naprawione, bez zastrzeżeń.**
+**Potwierdzenie właściciela (2026-12-24): w grze naprawione, bez zastrzeżeń (łamanie opisów i pozostałe elementy PL11).**
 
 Zrzuty właściciela: panel „Efekt” i okienko „Słownik pojęć” pokazują opisy jako
 jedną linię wychodzącą za ramkę. Łamanie z PL4 (niżej) żyło poza importerem,
