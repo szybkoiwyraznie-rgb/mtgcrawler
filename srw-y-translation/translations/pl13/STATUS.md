@@ -17,3 +17,8 @@
 na wiki Akurasu (`data/akurasu_missions_list.txt`). Generator wymaga kodu dla misji głównych.
 Poprawka w `tools/build_reading_oe_style.py`: wyjątek apostrofu dla „The Iron Goddess's Challenge” (m0088, Side Mission 6-4).
 Do decyzji: jak nazywać te misje w czytance (np. „Misja N” z numerem gry albo etykieta z danych gry).
+
+## Dysk
+
+- `SRW_Y_PATCH_PL13.zip` — Drive id `1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W` (folder `1NRzLJq9HFPO1in9ml4MbQBu1Sfnn03Lr`), md5 `64ee6d86…`, 11 292 778 B.
+- Czytanki PL13: niewysłane (patrz wyżej).
