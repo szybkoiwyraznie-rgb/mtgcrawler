@@ -307,8 +307,8 @@ def build(source_dir, index, plan, links, out, audit, phases_path=None, version=
     if label not in ('PL1', 'PL2'):
         by_number = {number(m): m for m in selected}
         if 1 in by_number and 2 in by_number:
-            alternatives = (f'{mission_prefix(reader, by_number[1], 1)} i '
-                            f'{mission_prefix(reader, by_number[2], 2)} to alternatywne '
+            alternatives = (f'{mission_prefix(reader, by_number[1], 1) or cleaned(mission_title(reader, by_number[1]))} i '
+                            f'{mission_prefix(reader, by_number[2], 2) or cleaned(mission_title(reader, by_number[2]))} to alternatywne '
                             'warianty początku dla różnych protagonistów.')
     episodes, counts, moved_tables = {}, {}, 0
     for mission in selected + appendix_selected:
