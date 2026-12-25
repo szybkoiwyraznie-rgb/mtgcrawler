@@ -22,8 +22,8 @@
     },
     "second_build_byte_identical": true
   },
-  "runtime_tested": false,
-  "runtime_note": "Układ policzony z szerokości czcionki i porównany z EN; gra nie była uruchomiona.",
+  "runtime_tested": true,
+  "runtime_note": "Łamanie opisów (panel „Efekt”, „Słownik pojęć”) potwierdzone w grze przez właściciela 2026-12-24, bez zastrzeżeń. Zakres: łamanie wierszy; pozostałe elementy paczki nie były w tym zgłoszeniu.",
   "drive_id": "1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq",
   "drive_md5": "796d15086b12e158e08710e30e03e952",
   "drive_size_and_md5_verified": true

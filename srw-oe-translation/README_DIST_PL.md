@@ -2,6 +2,8 @@
 
 ## Naprawa zawieszenia dialogu w odc. 6 — v4.15 (2026-12-22)
 
+**Potwierdzone w grze przez właściciela (2026-12-24), bez zastrzeżeń.**
+
 Wydanie naprawia zawieszenie PPSSPP (niebieski ekran „Invalid Memory
 Access”, tryb JIT) przy kwestii Seishira zaraz po linijce Himari
 o zwierzętach w scenie `DL206_50` (misja 6-3, odc. 6). Przyczyna: polski

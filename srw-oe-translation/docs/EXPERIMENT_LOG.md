@@ -9298,3 +9298,11 @@ patchu v4.15 (wtedy „Ignore bad memory accesses” można wyłączyć;
 „Fast memory” zostawić OFF). Sandbox nie ma plików gry, więc fizycznej
 budowy kontenerów na ISO/DLC nie wykonano — robi ją właściciel
 `PATCH.bat`em jak przy v4.14; zapisy bez zmian.
+
+
+## 2026-12-24 — potwierdzenie właściciela: PL v4.15 (zawieszenie w odc. 6)
+
+- **Wynik:** właściciel sprawdził PL v4.15 w grze: zawieszenie PPSSPP przy kwestii Seishira w `DL206_50` naprawione, **bez zastrzeżeń**.
+- **Zakres:** naprawa zawieszenia dialogu. Skrócone linie w odcinkach 7/15/30 nie były osobno zgłaszane.
+- **Dokumenty zaktualizowane:** `docs/STATUS.md`, `README_DIST_PL.md`, `docs/pl/pl-v4.15-kit-delivery.json` (`runtime_ppsspp_runtime_tested: true`), `docs/EN_PL_PARITY_LEDGER.md`.
+- **Testy:** brak nowych; potwierdzenie pochodzi z gry właściciela.

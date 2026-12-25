@@ -1,6 +1,6 @@
 > **Potwierdzenie właściciela (2026-12-24): PL11 — łamanie opisów w liniach sprawdzone w grze,
-> błąd naprawiony, bez zastrzeżeń.** Zapis w tym dokumencie dotyczy wyłącznie łamania wierszy
-> (`tools/ui_wrap.py`); pozostałe elementy PL11 nie były w tym zgłoszeniu.
+> błąd naprawiony, bez zastrzeżeń.** Dotyczy wyłącznie łamania wierszy (`tools/ui_wrap.py`).
+> PR #44 scalono 2026-12-24; Release `patch-y-pl11-2026-12-24` jest opublikowany.
 
 # SRW Y (Polish) — status
 
@@ -11,9 +11,8 @@
 > 2 289 wierszy tabel zmienionych tylko układem. `SRW_Y_PATCH_PL11.zip`
 > (6 114 910 B, SHA-256 `a4623f80…9bbb`, Drive
 > `1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq`); `current_release.json` wskazuje PL11.
-> Na GitHubie PL11 pojawi się dopiero po scaleniu PR #44. **W grze
-> niesprawdzone.** Przed instalacją: `COFNIJ.bat` z folderu PL10 (z patchem 4K:
-> [`MOD_4K_I_PATCH_PL.md`](MOD_4K_I_PATCH_PL.md)).
+> **Łamanie w grze potwierdzone przez właściciela (2026-12-24).** Przed instalacją
+> z patchem 4K: [`MOD_4K_I_PATCH_PL.md`](MOD_4K_I_PATCH_PL.md).
 
 > **Aktualny stan (2026-11-13): PL8 działa w grze do misji 1-1C i zostało pomyślnie
 > cofnięte po przeniesieniu gry; bieżąca paczka na Dysku to PL10.**

@@ -4168,3 +4168,11 @@ Zlecenie właściciela (zrzuty z gry z PL9/PL10): opisy w panelu „Efekt” i w
 * **W grze niesprawdzone** (szerokości z porównania z angielskim w czcionce
   Noto Sans, bez pomiaru pól gry).
 
+
+## 2026-12-24 — potwierdzenie właściciela: PL11 (łamanie opisów w liniach)
+
+- **Wynik:** właściciel sprawdził PL11 w grze: opisy w panelu „Efekt” i w okienku „Słownik pojęć” łamią się w liniach, błąd z 2026-12-22 naprawiony, **bez zastrzeżeń**.
+- **Zakres potwierdzenia:** łamanie wierszy (`tools/ui_wrap.py`, pola opisów). Nie obejmuje innych elementów PL11.
+- **Repozytorium:** PR #44 scalono do `main` (`92e9f27`) 2026-12-24; Release `patch-y-pl11-2026-12-24` opublikowany przez workflow.
+- **Dokumenty zaktualizowane:** `AGENTS.md`, `docs/STATUS.md`, `docs/HANDOFF_2026-11-11.md`, `docs/LAMANIE_LINII_TABEL.md`, `translations/pl11/DELIVERY.json` (`runtime_tested: true`, z notą o zakresie).
+- **Testy:** brak nowych; wynik zależy od gry właściciela, nie od sandboxa.
