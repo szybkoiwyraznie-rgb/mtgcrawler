@@ -1,5 +1,7 @@
 # Mod 4K + patch PL: jak to teraz działa
 
+**Potwierdzenie właściciela (2026-12-24): patch 4K 1.0.2 sprawdzony w grze, bez zastrzeżeń.**
+
 Data: 2026-11-13. Status: **zrobione i przetestowane na prawdziwym pliku z moda**.
 
 ## Co było problemem

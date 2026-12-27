@@ -229,3 +229,62 @@ artefakty sandboxa (`local/`: wejścia z hashami, obrazy wirtualne, dist)
 są jednorazowe i odtwarzalne z Drive + repo wg `docs/STATUS.md`
 (sekcja wznowienia) i `docs/FONT_RESEARCH.md`. Nie kontynuować prac nad
 SRW Z bez nowej decyzji właściciela.
+
+## 2026-12-24 — wznowienie na potrzeby HD tekstur (receipt, bez twierdzeń runtime)
+
+Decyzja właściciela: wznowić SRW Z wyłącznie w zakresie tekstur (mod 4K
+dla PCSX2 2.9.144). Zasady: ISO nie pobierane, pliki tylko z Dysku do
+`local/inputs/data/`.
+
+Pobrane z Drive (folder SRWZ/rozpakowane ISO, SHA-256 policzony lokalnie):
+
+| plik | id Drive | bajty | SHA-256 | kontener |
+|---|---|---|---|---|
+| jtim.bin | 1WYGY8BpKCOhmp-dKmDePA_9jlmlTcrfg | 7 539 728 | c02f0b01a20024243c6fce96ffaa423feba7239dacf19309583ee97ac2c24b56 | TIM2 (24 bloki) |
+| KvMData.bin | 19-AaPGhtAM6enhruDdufqC42aelg9TIW | 3 335 408 | cd469075dd56c5fe1ba0c03ad4b5878b1684e7b0d22a7129c1b71cb14087f9a8 | TIM2 (20) |
+| NisVData.bin | 1fDB5UVbfEoSDY83FY1P3bzJICltswNOh | 555 056 | 63afc46aeb19b41cf7332c7c298ab8bb1c7089f306d4eb4e77bce72e8dbece9c | TIM2 (3) |
+| MtV_ProP.BIN | 1QsJfoimgokg1bWLX8pvY6dmNPM-raL5H | 2 232 448 | 3bb30842097353b75da9d4a89bddef1392336d5cf325644aa2059d3fd6ce9ed3 | TIM2 (23 trafienia, nieparsowane) |
+| op0.bin | 1PiKXjPqPBmIHmn4W7ZsD7tS9WfV_H1fJ | 266 224 | 27f5a051ef406385f826764455b9bbedcdd999b87233c2ee21843898b29fc970 | TIM2 (1) |
+
+Ustalenia:
+- Nagłówek TIM2 (wersja 4) potwierdzony w 5 z 5 plików; nagłówki
+  picture (48 B) i CLUT parsują się poprawnie dla jtim.bin, KvMData.bin,
+  op0.bin.
+- Tekstury 24-bit i 32-bit dekodują się poprawnie (podgląd: logo tytułowe,
+  tła ulic). Tekstury indeksowane 4/8-bit dają zniekształcony obraz:
+  brak jeszcze obsługi swizzle palety PS2 / kolejności nibbli. Do zrobienia.
+- Nazewnictwo podmian w PCSX2 (`GSTextureReplacements.cpp`): plik
+  `<TEX0Hash>[-<CLUTHash>]-<bits>.png` w `textures/<serial>/replacements/`.
+  Hash = XXH3-64 liczony po blokach danych w pamięci GS (`GSTextureCache.cpp`,
+  `HashTextureLevel`), nie po pliku TIM2. Zrzut z PCSX2 nie jest potrzebny do
+  dekodowania, ale podmiana wymaga poprawnej nazwy z hashem GS. Wymaga to
+  osobnego etapu (odtworzenie adresowania GS + XXH3 w Pythonie).
+- Pliki PNG podglądu są w `local/work/` (poza repo), nie commitowane.
+
+Następny krok: dekodowanie indeksowane (PSMT8/PSMT4 + swizzle palety) i
+decyzja, czy podmiana ma iść przez hash GS, czy przez dump z emulatora.
+Brak twierdzeń runtime; wymagany dowód od właściciela (zrzut z gry).
+
+## 2026-12-27 — wznowienie: dekodowanie TIM2, hashe GS i dopasowanie treści (wyniki i unieważnienia)
+
+Pliki pobrane z Dysku (folder SRWZ); SHA-256 policzone lokalnie; nie są w repo (`local/`):
+- `twp.bin` złożony z `twp.bin.part1`–`part5` (4 × 84 910 986 B + 84 910 984 B = 424 554 928 B), SHA-256 `3a602fdc…`.
+- `dumps.zip` (1 846 326 B, SHA-256 `9b3a6a8d…`): 37 PNG RGBA (256², 512×256, 512², 1024×512), nazwy zgodne z `lista_dump.txt` (1759 B, SHA-256 `5070efa4…`).
+- `1ac866a6f07aa832-f19592c3c61ef60f-00006253.zip` (2 405 612 B, SHA-256 `c4e05f4c…`): jeden PNG 2048×1024 RGBA (SHA-256 `2f8eca4f…`), 349 132 kolorów, alfa do 157. To przerobiona wersja koreańska (prawdopodobnie 4× 512×256), nie surowy zrzut z palety.
+
+Ustalenia:
+1. Z 37 nazw zrzutu tylko jedna (`348abb38caf4d4b0-d39dce73c5a902d4-00006693`) jest w `lista.txt`/`keys.json`. Zrzut nie pokrywa się z listą koreańską.
+2. Dekompresja `banlz` (vendor, bez edycji) działa sekwencyjnie dla tbg, trb, tci, tici, twp, mapmodel, stage, tba, MtVZknPt.
+3. Typy tekstur w archiwach: 8-bit (typ 5): 512×256 — 4450, 512×512 — 340, 256×256 — 217; 4-bit (typ 4): 512×256 — 3808, 512×512 — 153. Brak tekstur 16/32-bit o rozmiarach z zrzutu.
+4. Błędy dekodera wykryte w tej sesji:
+   - offset: w TIM2 dane obrazu są przed paletą (nagłówek 48 B, potem obraz, potem CLUT 1024 B). Wcześniejsze skrypty liczyły CLUT przed obrazem.
+   - odczyt palety jako `u4` z `reshape(-1,4)` mieszał kolory (poprawione w `pixscore*.py`, `fourbit.py`, `diag.py`).
+   - strona PSMT8 to 128×64 (8192 B), nie 64×32.
+   - po poprawkach obraz nadal jest zniekształcony (wariant liniowy i `gsdec.unswizzle8`). Przyczyna nieustalona: kolejność wpisów palety (swizzle CLUT) albo inny układ danych.
+5. UNIEWAŻNIONE wcześniejsze wyniki: „0 trafień” dla hashy XXH3 po blokach GS (`hash_match.py`, `hash_test.py`, `full_match.py`, `dump_match.py`) oraz dla dopasowania treści (`content_match.py`, `pixscore*.py`, `fourbit.py`, `findref.py`). Wszystkie opierają się na błędnym offsecie i/lub odczycie palety. Nie dowodzą braku tekstur w plikach ani błędu metody hashowania.
+6. Dopasowanie do wzorca `1ac866a6…` (4× w dół do 512×256, średnia różnica kolorów 0–255): najlepszy kandydat ok. 40 (`trb.bin` rekord 78, offset 0x103b0). Brak dopasowania przy obecnym dekoderze.
+7. Brak pozytywnej kontroli: dekoder nie jest jeszcze zweryfikowany.
+
+Następny krok: poprawny dekoder (kolejność palety, swizzle, nibble) zweryfikowany na jednej teksturze, wzorcem zrzut PNG albo `1ac866a6…` po przeskalowaniu. Dopiero potem hashe GS i eksport. Dane i zrzuty nie trafiają do repo.
+
+Skrypty eksperymentalne: `srw-z-translation/tools/experiments/` (bez danych gry; ścieżki do `local/` są zapisane w kodzie).
