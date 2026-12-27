@@ -1,34 +1,22 @@
 #!/usr/bin/env python3
 """Build the translator handoff for SRW Z — same shape as the SRW Y package.
 
-Extracts ALL text from the SRW Z game files (banlz-compressed), groups them
-into scenes (stage.bin records) and view tables (compdata.bn, HSFC.BIN,
-MtV_ProS.BIN), and renders markdown files with Japanese text + empty PL: slots
-for the translator to fill.
+Extracts ALL text from the SRW Z game files (banlz-compressed and plain SJIS),
+groups them into scenes (stage.bin records), battle quotes (srvc.bin), and
+view tables (compdata.bn, HSFC.BIN, mapname.bin), and renders markdown files
+with Japanese text + empty PL: slots for the translator to fill.
 
 Output:
     build/plik_dla_tlumacza/README.md      the instruction (Polish)
     build/plik_dla_tlumacza/sceny.zip      one .md per group of scenes
-    build/plik_dla_tlumacza/widoki.zip     names, bios, UI, synopses
+    build/plik_dla_tlumacza/widoki.zip     names, bios, UI, synopses, maps
     build/plik_dla_tlumacza.zip            the single file the owner downloads
 
-Every element is rendered like the SRW Y package:
-
-    14. [Dialog - ヘンケン] 「ん…？」
-       limit: do 270 znaków
-       EN: (brak wersji angielskiej w grze)
-       PL:
-
-The Japanese text is shown the way a translator can read it: one game line per
-file line, no escapes, no ideographic spaces. Layout is restored by our own
-tools, so the PL: slot is always a single line of text.
-
 Usage:
-    python3 tools/build_translator_package.py [--zip-only]
+    python3 tools/build_translator_package.py
 """
 from __future__ import annotations
 
-import argparse
 import collections
 import json
 import os
@@ -49,7 +37,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 1
+VERSION = 2
 
 #: SRW Z has no English text in the game (Japanese original only).
 NO_EN = '(brak wersji angielskiej w grze)'
@@ -58,20 +46,34 @@ KAGI = u'「'
 PAREN = u'（'
 JP = re.compile(u'[぀-ゟ゠-ヿ一-鿿]')
 
-# Display width: fullwidth = 2, halfwidth = 1
 SCENE_LINES = 3
 SCENE_CHARS_PER_LINE = 90
 SCENE_CHARS = SCENE_LINES * SCENE_CHARS_PER_LINE
 
-# Token patterns (same as SRW Y)
 TOKEN_RE = re.compile(r'%[sd]|＠\d|％|＃|\{[^}]*\}|＜[^＞]+＞|\$[A-Za-z][A-Za-z0-9]*'
                       r'|\[[A-Za-z]+\d*:?\]|《[^》]*》')
 
-# Whitespace the game uses for layout
 SPACE_RUN = re.compile(r'[ \t\u00a0\u2000-\u200a\u202f\u205f\u3000]+')
 
 
-def extract_rows(path: Path) -> list[dict]:
+# ─── Extraction helpers ───
+
+def is_clean_text(s: str) -> bool:
+    """Skip binary garbage that happens to decode as JP."""
+    if not s or len(s) < 2:
+        return False
+    if any(ord(c) < 0x20 and c != '\n' for c in s):
+        return False
+    jp_chars = sum(1 for c in s if JP.match(c))
+    ascii_chars = sum(1 for c in s if 0x20 <= ord(c) < 0x7F)
+    total = len(s)
+    if total < 5:
+        return jp_chars >= total * 0.7
+    real = jp_chars + ascii_chars
+    return real >= total * 0.6
+
+
+def extract_banlz_rows(path: Path) -> list[dict]:
     """Decompress all banlz records from a file and extract text rows."""
     with open(path, 'rb') as f:
         raw = f.read()
@@ -90,9 +92,7 @@ def extract_rows(path: Path) -> list[dict]:
             if len(seg) > 1:
                 try:
                     s = seg.decode('cp932')
-                    # Round-trip check: must re-encode to exact bytes
                     if s.encode('cp932') == seg and JP.search(s):
-                        # Skip rows with control chars (except \n)
                         if any(ord(c) < 0x20 and c != '\n' for c in s):
                             i = j + 1
                             continue
@@ -108,6 +108,65 @@ def extract_rows(path: Path) -> list[dict]:
                 except Exception:
                     pass
             i = j + 1
+    return rows
+
+
+def extract_plain_sjis_rows(path: Path) -> list[dict]:
+    """Extract text rows from a plain (uncompressed) SJIS file."""
+    with open(path, 'rb') as f:
+        raw = f.read()
+    rows = []
+    i = 0
+    while i < len(raw):
+        j = i
+        seg_bytes = b''
+        while j < len(raw) and raw[j] != 0 and len(seg_bytes) < 500:
+            seg_bytes += bytes([raw[j]])
+            j += 1
+        if len(seg_bytes) > 1:
+            try:
+                s = seg_bytes.decode('cp932')
+                if s.encode('cp932') == seg_bytes and JP.search(s):
+                    if is_clean_text(s):
+                        rows.append({
+                            'rec': 0,
+                            'off': i,
+                            'slot': j - i,
+                            'text': s,
+                        })
+            except Exception:
+                pass
+        i = j + 1
+    return rows
+
+
+def extract_elf_text_rows(path: Path) -> list[dict]:
+    """Extract text rows from a boot ELF (SLPS_258.87) — high JP ratio filter."""
+    with open(path, 'rb') as f:
+        raw = f.read()
+    rows = []
+    i = 0
+    while i < len(raw):
+        j = i
+        seg_bytes = b''
+        while j < len(raw) and raw[j] != 0 and len(seg_bytes) < 300:
+            seg_bytes += bytes([raw[j]])
+            j += 1
+        if len(seg_bytes) >= 10:
+            try:
+                s = seg_bytes.decode('cp932')
+                if s.encode('cp932') == seg_bytes:
+                    jp_count = sum(1 for c in s if JP.match(c))
+                    if jp_count >= len(s) * 0.7:
+                        rows.append({
+                            'rec': 0,
+                            'off': i,
+                            'slot': j - i,
+                            'text': s,
+                        })
+            except Exception:
+                pass
+        i = j + 1
     return rows
 
 
@@ -128,8 +187,9 @@ def get_record_names(path: Path) -> list[str]:
     return names
 
 
+# ─── Rendering helpers ───
+
 def present(text: str | None) -> list[str]:
-    """The text as the translator should see it: one string per line the game draws."""
     if not text:
         return []
     text = text.replace('\r\n', '\n').replace('\r', '\n').replace('\t', ' ')
@@ -143,7 +203,6 @@ def present(text: str | None) -> list[str]:
 
 
 def render_text(first_prefix: str, text: str | None) -> list[str]:
-    """A multi-line game text: the first line after first_prefix, the rest indented."""
     lines = present(text)
     if not lines:
         return [first_prefix.rstrip()]
@@ -160,31 +219,22 @@ def tokens(text: str) -> list[str]:
 
 
 def parse_dialogue(text: str) -> tuple[str, str] | None:
-    """Parse a dialogue row: 'speaker\n「body」' → (speaker, body)."""
     lines = text.split('\n')
     if len(lines) < 2:
         return None
     speaker = lines[0].strip()
-    # Body starts with 「
-    body_lines = []
-    for line in lines[1:]:
-        body_lines.append(line)
-    body = '\n'.join(body_lines)
+    body = '\n'.join(lines[1:])
     if not body.startswith(KAGI):
         return None
     return speaker, body
 
 
 def parse_narrative(text: str) -> tuple[str, str] | None:
-    """Parse a narrative row: 'speaker\n（body）' → (speaker, body)."""
     lines = text.split('\n')
     if len(lines) < 2:
         return None
     speaker = lines[0].strip()
-    body_lines = []
-    for line in lines[1:]:
-        body_lines.append(line)
-    body = '\n'.join(body_lines)
+    body = '\n'.join(lines[1:])
     if not body.startswith(PAREN):
         return None
     return speaker, body
@@ -194,15 +244,25 @@ def scene_limit() -> str:
     return f'do {SCENE_CHARS} znaków'
 
 
+# ─── Scene extraction (stage.bin) ───
+
+def is_speaker_name(name: str) -> bool:
+    """Filter out non-name speaker lines ($n, descriptions with punctuation)."""
+    if not name or len(name) > 20:
+        return False
+    if name.startswith('$') or name.startswith('％'):
+        return False
+    if any(c in name for c in ['、', '。', '，', '「', '」', '（', '）', '《', '》', '\n']):
+        return False
+    return True
+
+
 def load_scenes() -> list[dict]:
-    """Load all scenes from stage.bin."""
     path = D / 'stage.bin'
     if not path.is_file():
-        raise SystemExit(f'brak {path} — pobierz plik z gry')
-
+        raise SystemExit(f'brak {path}')
     rec_names = get_record_names(path)
-    rows = extract_rows(path)
-
+    rows = extract_banlz_rows(path)
     scenes: dict[str, dict] = {}
     for row in rows:
         rec_idx = row['rec']
@@ -211,17 +271,24 @@ def load_scenes() -> list[dict]:
             'key': name, 'rows': [], 'rec': rec_idx,
         })
         scene['rows'].append(row)
-
-    # Sort rows within each scene by offset
     for scene in scenes.values():
         scene['rows'].sort(key=lambda r: r['off'])
         scene['lines'] = len(scene['rows'])
-
+        # Extract participants (unique speakers, filtered)
+        speakers = set()
+        for row in scene['rows']:
+            parsed = parse_dialogue(row['text'])
+            if parsed and is_speaker_name(parsed[0]):
+                speakers.add(parsed[0])
+            else:
+                parsed_n = parse_narrative(row['text'])
+                if parsed_n and is_speaker_name(parsed_n[0]):
+                    speakers.add(parsed_n[0])
+        scene['participants'] = sorted(speakers)
     return sorted(scenes.values(), key=lambda s: s['key'])
 
 
 def group_name(scene_key: str) -> str:
-    """Group scenes into files: odcinek-XX based on the stg number."""
     m = re.search(r'stg_(\d+)', scene_key)
     if m:
         number = m.group(1)
@@ -233,7 +300,12 @@ def render_scene_block(seq: int, total: int, scene: dict,
                        seen_lines: dict) -> list[str]:
     lines = [f'## Scena {seq}/{total} — {scene["key"]}',
              f'- odcinek: {scene["key"]}',
-             f'- linii: {scene["lines"]}', '']
+             f'- linii: {scene["lines"]}']
+    if scene.get('participants'):
+        lines.append('- uczestnicy:')
+        for name in scene['participants']:
+            lines.append(f'  - {name}')
+    lines.append('')
 
     for index, row in enumerate(scene['rows'], start=1):
         text = row['text']
@@ -249,7 +321,6 @@ def render_scene_block(seq: int, total: int, scene: dict,
             label_text = f'Narracja - {speaker}'
             jp = body
         else:
-            # Skip non-dialogue/non-narrative rows
             continue
 
         if not jp:
@@ -261,7 +332,6 @@ def render_scene_block(seq: int, total: int, scene: dict,
         if found:
             lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
 
-        # Check for repeats
         repeat = seen_lines.get(jp)
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -320,86 +390,175 @@ def render_index(scenes: list[dict]) -> str:
     for name, group in groups.items():
         lines.append(f'| {name} | {len(group)} | {sum(s["lines"] for s in group)} |')
     lines += ['', '## Sceny', '',
-              '| # | grupa | scena | linii |', '|---|-------|-------|-------|']
+              '| # | grupa | scena | linii | uczestnicy |',
+              '|---|-------|-------|-------|-----------|']
     for index, scene in enumerate(scenes, start=1):
+        parts = ', '.join(scene.get('participants', [])[:5])
+        if len(scene.get('participants', [])) > 5:
+            parts += '…'
         lines.append(f'| {index} | {group_name(scene["key"])} | {scene["key"]} '
-                     f'| {scene["lines"]} |')
+                     f'| {scene["lines"]} | {parts} |')
     return '\n'.join(lines) + '\n'
 
 
-# ─── View files (compdata.bn, HSFC.BIN, MtV_ProS.BIN) ───
+# ─── Battle quotes (srvc.bin) ───
+
+def load_battle_quotes() -> list[dict]:
+    """Extract battle quotes from srvc.bin (plain SJIS, uncompressed)."""
+    path = D / 'srvc.bin'
+    if not path.is_file():
+        return []
+    rows = extract_plain_sjis_rows(path)
+    # Filter: keep only rows with 「 (battle quotes)
+    quotes = []
+    for row in rows:
+        text = row['text']
+        if KAGI in text:
+            # Strip the 「」 brackets for display
+            quotes.append({
+                'rec': 0,
+                'off': row['off'],
+                'text': text,
+            })
+    return quotes
+
+
+# ─── Map names (mapname.bin) ───
+
+def load_map_names() -> list[dict]:
+    path = D / 'mapname.bin'
+    if not path.is_file():
+        return []
+    with open(path, 'rb') as f:
+        raw = f.read()
+    names = []
+    for i in range(0, len(raw), 256):
+        seg = raw[i:i+256].rstrip(b'\x00')
+        try:
+            s = seg.decode('cp932')
+            if JP.search(s) and not re.match(r'^■\d+', s):
+                names.append({
+                    'rec': 0,
+                    'off': i,
+                    'text': s,
+                })
+        except Exception:
+            pass
+    return names
+
+
+# ─── View files (compdata.bn, HSFC.BIN) ───
 
 VIEW_FILES = [
     ('00_postacie.md', 'Postacie', 'names_short'),
     ('01_biosy.md', 'Biosy i opisy', 'bios'),
-    ('02_cytaty_bitewne.md', 'Cytaty bitewne', 'quotes'),
-    ('03_interfejs.md', 'Interfejs i UI', 'ui'),
-    ('04_synopsy.md', 'Synopsy etapów', 'synopses'),
+    ('02_cytaty_bitewne.md', 'Cytaty bitewne', 'battle_quotes'),
+    ('03_roboty_i_bronie.md', 'Roboty i bronie', 'units_weapons'),
+    ('04_umiejetnosci.md', 'Umiejętności', 'skills'),
+    ('05_przedmioty.md', 'Przedmioty i słowa', 'items'),
+    ('06_interfejs.md', 'Interfejs i UI', 'ui'),
+    ('07_synopsy.md', 'Synopsy etapów', 'synopses'),
+    ('08_nazwy_map.md', 'Nazwy map', 'map_names'),
 ]
 
 
-def is_clean_text(s: str) -> bool:
-    """Skip binary garbage that happens to decode as JP: reject control chars,
-    very short rows with mixed halfwidth garbage, or rows that are mostly
-    non-printable."""
-    if not s or len(s) < 2:
-        return False
-    # Reject rows with control characters (except \n)
-    if any(ord(c) < 0x20 and c != '\n' for c in s):
-        return False
-    # Reject rows that are mostly halfwidth garbage (e.g. ｱ-逗, 烝s)
-    # Count "real" characters: JP kanji/kana, or printable ASCII letters/digits
-    jp_chars = sum(1 for c in s if JP.match(c))
-    ascii_chars = sum(1 for c in s if 0x20 <= ord(c) < 0x7F)
-    total = len(s)
-    if total < 5:
-        # Very short: must be mostly JP
-        return jp_chars >= total * 0.7
-    # Longer: must have a reasonable share of real text
-    real = jp_chars + ascii_chars
-    return real >= total * 0.6
-
-
 def categorize_view_rows(rows: list[dict], source: str) -> dict[str, list[dict]]:
-    """Categorize view rows by content type."""
     cats: dict[str, list[dict]] = collections.defaultdict(list)
     for row in rows:
         text = row['text']
         if not is_clean_text(text):
             continue
-        if KAGI in text and '\n' in text:
-            # Battle quote: 「text」
-            cats['quotes'].append(row)
-        elif source == 'compdata' and '\n' in text and len(text) > 30:
-            # Bio: multi-line description
-            cats['bios'].append(row)
-        elif source == 'compdata' and '\n' in text and len(text) <= 30:
-            # Short name with description
-            cats['names_short'].append(row)
-        elif source == 'compdata' and len(text) < 20 and '\n' not in text:
-            # Short name
-            cats['names_short'].append(row)
-        elif source == 'compdata':
-            # Other UI text
-            cats['ui'].append(row)
-        elif source == 'HSFC':
+        if source == 'HSFC':
             cats['synopses'].append(row)
+            continue
+        if source == 'mapname':
+            cats['map_names'].append(row)
+            continue
+        if source == 'srvc':
+            if KAGI in text:
+                cats['battle_quotes'].append(row)
+            continue
+        if source == 'SLPS':
+            # ELF text: skill descriptions, UI text, unit names
+            has_newline = '\n' in text
+            length = len(text)
+            # Skill descriptions contain keywords
+            if any(kw in text for kw in ['移動力', '命中率', '回避率', '気力',
+                                          '精神', 'ダメージ', '補正', '無効化',
+                                          'クリティカル', '援護', 'ヒット',
+                                          'サイズ差', 'レベル']):
+                cats['skills'].append(row)
+            elif any(kw in text for kw in ['選択', '確認', 'キャンセル', '決定', '戻る',
+                                          'メニュー', '一覧', '表示', '設定']):
+                cats['ui'].append(row)
+            elif has_newline and length > 20:
+                cats['bios'].append(row)
+            elif length < 30:
+                # Short name from ELF (series titles, unit names)
+                cats['names_short'].append(row)
+            else:
+                cats['ui'].append(row)
+            continue
+        # compdata.bn — deeper classification
+        has_kagi = KAGI in text
+        has_paren = PAREN in text
+        has_newline = '\n' in text
+        length = len(text)
+
+        if has_kagi and has_newline:
+            cats['battle_quotes'].append(row)
+        elif has_kagi:
+            cats['battle_quotes'].append(row)
+        elif has_newline and length > 30:
+            # Multi-line description: check if it's a skill/ability description
+            # Skill descriptions typically contain 移動力, 攻撃, 防御, ＥＮ, etc.
+            if any(kw in text for kw in ['移動力', '攻撃', '防御', 'ＥＮ', 'コスト',
+                                          '装備', 'バリア', '回復', '軽減', '追加']):
+                cats['skills'].append(row)
+            else:
+                cats['bios'].append(row)
+        elif has_newline and length <= 30:
+            # Short multi-line: unit/weapon name with description
+            if any(kw in text for kw in ['＋', '＋２', '＋１', '－', '／']):
+                cats['units_weapons'].append(row)
+            else:
+                cats['names_short'].append(row)
+        elif length < 20 and not has_newline:
+            # Short name
+            if any(kw in text for kw in ['＋', '－', '／']):
+                cats['units_weapons'].append(row)
+            else:
+                cats['names_short'].append(row)
+        elif length < 60:
+            # Could be item name or UI
+            if any(kw in text for kw in ['使用', '装備', '所持', '選択', '確認',
+                                          'キャンセル', '決定', '戻る', 'メニュー']):
+                cats['ui'].append(row)
+            else:
+                cats['items'].append(row)
+        else:
+            # Longer text — likely UI or description
+            if any(kw in text for kw in ['選択', '確認', 'キャンセル', '決定', '戻る',
+                                          'メニュー', '一覧', '表示']):
+                cats['ui'].append(row)
+            else:
+                cats['bios'].append(row)
     return cats
 
 
-def view_limit(row: dict, cats: str) -> str:
-    """Character limit for view elements."""
-    if cats in ('names_short',):
-        return 'do 20 znaków'
-    elif cats == 'bios':
-        return 'do 200 znaków'
-    elif cats == 'quotes':
-        return f'do {SCENE_CHARS} znaków'
-    elif cats == 'ui':
-        return 'do 60 znaków'
-    elif cats == 'synopses':
-        return 'do 300 znaków'
-    return 'bez zmierzonego limitu'
+def view_limit(cats: str) -> str:
+    limits = {
+        'names_short': 'do 20 znaków',
+        'bios': 'do 200 znaków',
+        'battle_quotes': f'do {SCENE_CHARS} znaków',
+        'units_weapons': 'do 60 znaków',
+        'skills': 'do 200 znaków',
+        'items': 'do 40 znaków',
+        'ui': 'do 60 znaków',
+        'synopses': 'do 300 znaków',
+        'map_names': 'do 30 znaków',
+    }
+    return limits.get(cats, 'bez zmierzonego limitu')
 
 
 def render_view_element(index: int, row: dict, cats: str,
@@ -407,14 +566,18 @@ def render_view_element(index: int, row: dict, cats: str,
     label_map = {
         'names_short': 'Nazwa',
         'bios': 'Opis',
-        'quotes': 'Cytat bitewny',
+        'battle_quotes': 'Cytat bitewny',
+        'units_weapons': 'Nazwa jednostki/bronia',
+        'skills': 'Umiejętność',
+        'items': 'Przedmiot',
         'ui': 'Tekst interfejsu',
         'synopses': 'Synopsis',
+        'map_names': 'Nazwa mapy',
     }
     label = label_map.get(cats, 'Tekst')
     text = row['text']
     lines = render_text(f'{index}. [{label}] ', text)
-    lines.append('   limit: ' + view_limit(row, cats))
+    lines.append('   limit: ' + view_limit(cats))
     found = tokens(text)
     if found:
         lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
@@ -429,17 +592,24 @@ def render_view_element(index: int, row: dict, cats: str,
     return lines
 
 
-def load_view_rows() -> dict[str, list[dict]]:
-    """Load all view rows from compdata.bn, HSFC.BIN, MtV_ProS.BIN."""
+def load_all_view_rows() -> list[dict]:
     sources = {
         'compdata': D / 'compdata.bn',
         'HSFC': D / 'HSFC.BIN',
+        'srvc': D / 'srvc.bin',
+        'mapname': D / 'mapname.bin',
+        'SLPS': D / 'SLPS_258.87',
     }
     all_rows = []
     for source, path in sources.items():
         if not path.is_file():
             continue
-        rows = extract_rows(path)
+        if source == 'SLPS':
+            rows = extract_elf_text_rows(path)
+        elif source in ('srvc', 'mapname'):
+            rows = extract_plain_sjis_rows(path)
+        else:
+            rows = extract_banlz_rows(path)
         for row in rows:
             row['source'] = source
         all_rows.extend(rows)
@@ -447,8 +617,6 @@ def load_view_rows() -> dict[str, list[dict]]:
 
 
 def build_view_files(rows: list[dict]) -> dict[str, str]:
-    cats = categorize_view_rows(rows, '')
-    # Re-categorize per source
     by_source = collections.defaultdict(list)
     for row in rows:
         by_source[row['source']].append(row)
@@ -485,7 +653,8 @@ def count_slots(files: dict[str, str]) -> tuple[int, int]:
 
 
 def build_readme(scene_total: int, scene_lines: int, view_rows: int,
-                 scene_slots: int, view_slots: int) -> str:
+                 scene_slots: int, view_slots: int,
+                 battle_quotes: int, map_names: int) -> str:
     return f"""# SRW Z — pakiet dla tłumacza (japoński → polski), wersja {VERSION}
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
@@ -496,7 +665,8 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **{scene_total} scen**, **{scene_lines} linii**
    dialogu i narracji, w kolejności plików gry. Do wpisania: **{scene_slots} linii `PL:`**.
-2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, interfejs, synopsy.
+2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
+   umiejętności, przedmioty, interfejs, synopsy, nazwy map.
    Do wpisania: **{view_slots} linii `PL:`** (razem w całym pakiecie
    **{scene_slots + view_slots}**).
 3. Pod każdym japońskim tekstem jest linia `EN:` (SRW Z to japońska wersja oryginalna,
@@ -533,7 +703,7 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    umiejętności w ekranie Database), łamiesz linie **tak samo jak w japońskim**:
    tyle samo linii, a przejście w tym samym miejscu zdania.
 4. **Nie tłumaczysz tokenów gry** — zostają dokładnie takie, jakie są: `$n`, `$c`,
-   `$F`, `$l`, `％`, `＃`, `{0}`, `《…》`. Wiersz `tokeny: zachowaj dokładnie: [...]`
+   `$F`, `$l`, `％`, `＃`, `{{0}}`, `《…》`. Wiersz `tokeny: zachowaj dokładnie: [...]`
    pod elementem wylicza je wszystkie. `$n` to imię bohatera wpisywane przez grę,
    `$c` — jego skrócona forma, `$F` — pełne imię i nazwisko.
 5. **Jedna nazwa — jedna pisownia** w całym pakiecie. Imiona i nazwy ustalasz w plikach
@@ -567,26 +737,59 @@ i japońskiej interpunkcji, którą widzisz w tekście japońskim (`…`, `―`,
 |------|-------|
 | `README.md` | Te instrukcje |
 | `sceny.zip` | Fabula: dialogi i narracja z `stage.bin` |
-| `widoki.zip` | Nazwy, biosy, cytaty, interfejs, synopsy |
+| `widoki.zip` | Nazwy, biosy, cytaty, roboty, bronie, umiejętności, przedmioty, interfejs, synopsy, nazwy map |
 | `spis-scen.md` | Spis wszystkich scen (w `sceny.zip`) |
 
 ## 6. Pliki źródłowe
 
 Tekst pochodzi z plików gry:
 - `stage.bin` — scenariusz główny (205 odcineków, dialogi i narracja)
-- `compdata.bn` — nazwy, biosy, teksty interfejsu, cytaty bitewne
+- `srvc.bin` — dialog bitwy (cytaty bitewne)
+- `compdata.bn` — nazwy, biosy, teksty interfejsu, opisy jednostków i broni
 - `HSFC.BIN` — synopsy etapów
+- `mapname.bin` — nazwy map
 
-## 7. Wersja
+## 7. Mechanizm patchowania (po zakończeniu tłumaczenia)
 
-Wersja {VERSION}: pierwsze wydanie pakietu. Wszystkie teksty z plików gry zostały
-wyciągnięte i umieszczone w formacie SRW Y / SRW OE.
+Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip` (nie musisz zmieniać
+niczego innego). Mechanizm patchowania składa się z dwóch skryptów w repozytorium:
+
+**a) Patch dialogów (`stage.bin`)**
+
+    Python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
+
+Skrypt:
+1. Czyta pliki MD, parsuje linie `PL:`
+2. Łączy każdy PL wpis z oryginalnym wierszem w `stage.bin` (przez pasujący tekst japoński)
+3. Tworzy JSON w formacie przyjmowanym przez `apply_script.py`
+4. Uruchamia `apply_script.py`, który wstrzykuje tłumaczenia do ISO w miejscu
+5. Uruchamia `verify_pointers.py` do weryfikacji struktury
+
+**b) Patch nazw/opisów/UI (`compdata.bn`)**
+
+Nazwy, opisy jednostków, broni i teksty UI wymagają osobnego narzędzia
+(`apply_pool.py` od vendora). To narzędzie nie zostało jeszcze wplecione do batch-a
+— będzie dołączone w kolejnej wersji pakietu.
+
+**c) Samodzielny bat (dialogi)**
+
+W katalogu `kit/` znajduje się `PATCH_PL.bat`, który uruchamia cały proces
+dialogów w jednym kroku:
+1. Wskazujesz folder z plikami MD
+2. Wskazujesz swoje ISO
+3. Bat tworzy JSON, patchuje ISO i zweryfikowuje wskaźniki
+
+**Uwaga:** Zrób backup ISO przed patchowaniem. Always test the patched ISO in PCSX2.
+
+## 8. Wersja
+
+Wersja {VERSION}: pełny pakiet z wszystkimi tekstami z plików gry, z kontekstem
+scen (uczestnicy), pełną złożonością widoków i mechanizmem patchowania.
 """
 
 
 def main():
-    zip_only = '--zip-only' in sys.argv
-
+    # Scenes from stage.bin
     scenes = load_scenes()
     print(f'Scenes: {len(scenes)}')
     scene_lines = sum(s['lines'] for s in scenes)
@@ -595,55 +798,60 @@ def main():
     scene_files = build_scene_files(scenes)
     print(f'Scene files: {len(scene_files)}')
 
-    # Add index to scene files
     index_text = render_index(scenes)
     scene_files['spis-scen.md'] = index_text
 
-    view_rows = load_view_rows()
-    print(f'View rows: {len(view_rows)}')
-    view_files = build_view_files(view_rows)
+    # View rows from all sources
+    all_view_rows = load_all_view_rows()
+    print(f'View rows: {len(all_view_rows)}')
+    view_files = build_view_files(all_view_rows)
     print(f'View files: {len(view_files)}')
 
     # Count slots
-    all_files = {**scene_files, **view_files}
     scene_elements, scene_slots = count_slots(scene_files)
     view_elements, view_slots = count_slots(view_files)
     print(f'Scene slots: {scene_slots}')
     print(f'View slots: {view_slots}')
     print(f'Total slots: {scene_slots + view_slots}')
 
-    readme = build_readme(len(scenes), scene_lines, len(view_rows),
-                          scene_slots, view_slots)
+    # Battle quotes and map names counts
+    battle_quotes = len(load_battle_quotes())
+    map_names = len(load_map_names())
+    print(f'Battle quotes: {battle_quotes}')
+    print(f'Map names: {map_names}')
+
+    readme = build_readme(len(scenes), scene_lines, len(all_view_rows),
+                          scene_slots, view_slots,
+                          battle_quotes, map_names)
 
     # Write output
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Write scene zip
+    # Scene zip
     sc_zip = OUT_DIR / 'sceny.zip'
     with zipfile.ZipFile(sc_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
         for name, text in scene_files.items():
             zf.writestr(name, text)
     print(f'Wrote {sc_zip} ({sc_zip.stat().st_size} bytes)')
 
-    # Write view zip
+    # View zip
     vw_zip = OUT_DIR / 'widoki.zip'
     with zipfile.ZipFile(vw_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
         for name, text in view_files.items():
             zf.writestr(name, text)
     print(f'Wrote {vw_zip} ({vw_zip.stat().st_size} bytes)')
 
-    # Write README
+    # README
     readme_path = OUT_DIR / 'README.md'
     readme_path.write_text(readme, encoding='utf-8')
     print(f'Wrote {readme_path}')
 
-    # Write master zip
-    if zip_only or True:
-        with zipfile.ZipFile(OUT_ZIP, 'w', zipfile.ZIP_DEFLATED) as zf:
-            zf.writestr('README.md', readme)
-            zf.write(sc_zip, 'sceny.zip')
-            zf.write(vw_zip, 'widoki.zip')
-        print(f'Wrote {OUT_ZIP} ({OUT_ZIP.stat().st_size} bytes)')
+    # Master zip
+    with zipfile.ZipFile(OUT_ZIP, 'w', zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr('README.md', readme)
+        zf.write(sc_zip, 'sceny.zip')
+        zf.write(vw_zip, 'widoki.zip')
+    print(f'Wrote {OUT_ZIP} ({OUT_ZIP.stat().st_size} bytes)')
 
     print(f'\nDone: {len(scenes)} scenes, {scene_slots} scene PL slots, '
           f'{view_slots} view PL slots, {scene_slots + view_slots} total')
