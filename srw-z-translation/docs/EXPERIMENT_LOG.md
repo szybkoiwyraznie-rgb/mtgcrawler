@@ -288,3 +288,58 @@ Ustalenia:
 Następny krok: poprawny dekoder (kolejność palety, swizzle, nibble) zweryfikowany na jednej teksturze, wzorcem zrzut PNG albo `1ac866a6…` po przeskalowaniu. Dopiero potem hashe GS i eksport. Dane i zrzuty nie trafiają do repo.
 
 Skrypty eksperymentalne: `srw-z-translation/tools/experiments/` (bez danych gry; ścieżki do `local/` są zapisane w kodzie).
+
+## 2026-12-27: Extract ALL TIM2 textures from game files + 4K upscaling (LOCAL scripts)
+
+### Strategia zmiany (korekta użytkownika)
+Zamiast przesyłać gotowy pakiet tekstur 4K na Drive (rzeczywisty pakiet ~15 GB, niemożliwy do przesłania), dostarczamy **skrypt, który wyodrębnia i upscale'uje tekstury lokalnie na komputerze użytkownika**. Podstawowy błąd poprzedniego pipeline'u: dopasowywano tekstury po kryterium `(w, h, clut_cnt)`, co dobierało puste/błędne bloki TIM2.
+
+### Skrypt: `tools/extract_upscale_all.py`
+- Przeszuka **wszystkich 15 plików gry** w `local/inputs/data/` podczas `b'TIM2'` (magic ASCII).
+- Rozpakowuje rekordy `banlz` w `twp.bin`, szukając TIM2 w każdym rozpakowanym rekordu.
+- Dekoduje formaty paletowe: t4 (4-bit, PSMT4), t5 (8-bit, PSMT8) oraz bezpośrednie RGBA: t1 (16-bit ABGR1555), t2 (24-bit RGB), t3 (32-bit ARGB).
+- Zapisuje oryginały do `textures/srw-z/all_textures/`.
+- Upscale'uje NEAREST do `--target-width` (domyślnie 3840 = 4K) do `textures/srw-z/all_textures_4k/`.
+- Zapisuje `manifest.json` z metadanymi (source, offset, rozmiar, typ).
+- Zakłada venv z `numpy`, `Pillow`, `xxhash`.
+
+### Wyniki
+**53 tekstury wyodrębnione** z rzeczywistą treścią:
+- `KvMData.bin` ×20 (256×256 t4, 512×512 t5)
+- `jtim.bin` ×24 (320×168 t3, 320×320 t5, 512×256 t4/t5, 512×512 t5)
+- `op0.bin` ×1
+- `twp.bin` ×5 (z rozpakowanych rekordów banlz)
+- `MtV_Item.BIN` ×8 (320×320 t5)
+
+**5 skipped**: błędy dekodingu w `twp.bin` (offset poza buffer po rozpakowaniu — rozpatrywane w dalszej sesji).
+
+### Weryfikacja jakości
+- Oryginały: 16-234 unique kolorów, alfa 11-57%, RGB mean 19-80 → **rzeczywista treść, nie puste**.
+- 4K: 12 MB łącznie, rozmiary od 150 KB do 520 KB na PNG.
+- Poprzedni pakiet `replacements_4k/` (1 913 PNG, 5 unique kolorów, alfa ~2.9) był **PUSTY** — zweryfikowano i wyeliminowano.
+
+### Użycie (na komputerze użytkownika)
+```bash
+# 1. Skonfiguruj ścieżki w tools/extract_upscale_all.py:
+#    D = '/ścieżka/do/local/inputs/data/'
+#    OUT_DIR, OUT_DIR_4K
+# 2. Uruchom:
+python tools/extract_upscale_all.py --target-width 3840
+#    Opcjonalne:
+#    --no-4k          (tylko oryginały)
+#    --limit N        (limit liczby tekstur)
+#    --target-width 1920
+```
+
+### Pozostałe zadania
+- `MtV_BGc.bin`: 196 `b'TIM2'` w pliku, ale `scan()` zwraca błędy — różny wariant nagłówka TIM2. Prawdopodobnie zawiera portrety/tła. Wymaga osobnego parsera.
+- `stage.bin`, `MtV_ProP.BIN`, `NisVData.bin`, `HSFC.BIN`, `compdata.bn`, `MtVZkn*.bin`, `MtV_ProS.BIN`: 0 znalezionych TIM2.
+
+### Pliki do przesłania na Drive
+- `tools/extract_upscale_all.py` (główny skrypt)
+- `tools/experiments/gsdec.py` (dekoder swizzle, zaktualizowany)
+- `tools/experiments/tim2_scan.py` (parser TIM2)
+- `tools/experiments/extract_catalog.py` (funkcja `records_from`)
+- `tools/experiments/scan_all_files.py` (skaner pełnego pliku)
+- `manifest.json` (metadane 53 tekstur)
+- `docs/EXPERIMENT_LOG.md` (pełny log)
