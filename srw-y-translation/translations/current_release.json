@@ -1,5 +1,5 @@
 {
-  "label": "PL11",
-  "plan": "translations/pl11/PLAN_PL11.json",
-  "report": "translations/pl11/AUDIT_PL11.json"
+  "label": "PL13",
+  "plan": "translations/pl13/PLAN_PL13.json",
+  "report": "translations/pl13/AUDIT_PL13.json"
 }

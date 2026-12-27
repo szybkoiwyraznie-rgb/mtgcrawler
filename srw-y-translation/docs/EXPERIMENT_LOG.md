@@ -4176,3 +4176,58 @@ Zlecenie właściciela (zrzuty z gry z PL9/PL10): opisy w panelu „Efekt” i w
 - **Repozytorium:** PR #44 scalono do `main` (`92e9f27`) 2026-12-24; Release `patch-y-pl11-2026-12-24` opublikowany przez workflow.
 - **Dokumenty zaktualizowane:** `AGENTS.md`, `docs/STATUS.md`, `docs/HANDOFF_2026-11-11.md`, `docs/LAMANIE_LINII_TABEL.md`, `docs/MOD_4K_I_PATCH_PL.md`, `translations/pl11/DELIVERY.json` (`runtime_tested: true`).
 - **Testy:** brak nowych; wynik zależy od gry właściciela, nie od sandboxa.
+
+## 2026-12-27 — PL13: zwrotka Y_PL5 (import OK, patch i czytanki wydane)
+
+Trzecia zwrotka tłumacza (`Y_PL5.zip`, Drive id `19zckfTC60CQcnpEoimzatjj6YlIrsk7G`,
+11 641 301 B, md5 `e97653f2…`). Surowa kopia w repo:
+`translations/pl13/surowe/PL.zip` (bez zmian).
+
+**PL12 (`Y_PL4`) — odrzucone do korekt tłumacza.** Import zatrzymał się na
+trzech blokadach (opisane w `translations/pl12/STATUS.md`): niepłaski ZIP
+(podkatalogi `PL/sceny/`, `PL/widoki/`), osierocony blok wzorca v8 w
+`odcinek-20.md` (element 104, scena 414) oraz 25 przekroczeń limitów i 4 niezgodne
+tokeny (`$n` bez podstawy w JP). Zamiast korekt w PL12 powstała lista
+`translations/pl12/BLEDY_DO_TLUMACZA.md` i **decyzja właściciela** o usunięciu
+elementu 104.
+
+**PL13 = Y_PL5.** 6 plików zmienionych wobec Y_PL4; wszystkie 29 pozycji z
+`BLEDY_DO_TLUMACZA.md` naprawione: tokeny `$n` usunięte (4), 25 limitów
+skróconych do limitu, element 104 usunięty (`odcinek-20.md`, sceny 414,
+bloki od `104. [Dialog - ドロシー]` do `105. [Dialog - カナメ]`).
+
+* Import: `python3 tools/one_click_patch.py --label PL13` — **OK**, 0 kwarantanny,
+  0 korekt, 154 932 zacceptowane rekordy (wliczając powtórzenia), 5 153 puste
+  sloty. `realigned_files`: `dlc-Dlc2.md`, `odcinek-20.md` (wyrównanie po
+  japońskim zdaniu, nie po numeru wiersza).
+* **Patch** `SRW_Y_PATCH_PL13.zip` — 11 292 778 B, 21 członków, **658 bundli**,
+  SHA-256 `b96b457caaccca204b1441d4b1a8f440ed3c44793c9fe69d675ca7762448c78f`,
+  MD5 `64ee6d86cd881149635312eee781b8ca`. **Dysk** id
+  `1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W`, rozmiar i MD5 po wysyłce zgodne.
+  Pokrycie: sceny **110 608 / 116 359 linii (95,06 %)**, tabele
+  **44 184 / 44 184 (100 %)**. Plan `PLAN_PL13.json` SHA-256
+  `1b0e9c5d789364188f1581b1df6f2370ed5d4d5a5d9a78cdb1c39f1702820934`.
+* **Patch odtwarzalny z repo**: `tools/build_y_release.py --plan
+  translations/pl13/PLAN_PL13.json --report translations/pl13/AUDIT_PL13.json`
+  dało ten sam rozmiar, liczbę członków, bundle'ów i MD5 co na Dysku.
+* **Czytanki** `SRW_Y_CZYTANKI_PL13_v22.zip` — 3 134 901 B, MD5
+  `0d19f2dadd4089f759ff880145d8e50e`, SHA-256
+  `c257e2fbafa6c6b3298e541f2b52a5126c3debba6237273cc180693435f34dd5`, **Dysk** id
+  `1OQy3ddZAoHBwHF8UeMZOVfhDToqG2vJJ`. Składane: `tools/build_reading_pl2.py
+  --label PL13 --version v22 --translations translations/pl13/PLAN_PL13.json
+  --audit translations/pl13/AUDIT_PL13.json` (z `data/`). **341 misji,
+  65 739 wierszy scen, 0 braków**; dwie budowy bajtowo identyczne, MD5 zgodny
+  z Dyskiem. Nagłówki misji bez kodu Akurasu (sama nazwa z tłumaczenia),
+  misje z kodem jak „Misja 1-1C: …” / „Misja poboczna 6-4: …”; dopasowanie
+  do wiki dokładne, gdy brak — podobne. Samouczki i bonusy (900+) po dawnych
+  etykietach. Pliki `.md` czytanki (14 MB) nie są w Git; odtwarza się je
+  poleceniem wyżej.
+* **Kontrole regresji:** `rebuild_reading_pl8.py --check` (v21) i
+  `rebuild_reading_pl2.py --check` (PL2) przechodzą bajt w bajt.
+* **Testy:** **985 passed, 4 578 subtests, 0 skipped** (161 s).
+* **Metadane:** `translations/current_release.json` wskazuje **PL13**
+  (`plan`, `report`); `translations/pl13/DELIVERY.json` z sumami i danymi
+  Dysku. GitHub Release powstanie po scaleniu PR-a (workflow
+  `.github/workflows/release-y.yml` buduje kit z `current_release.json`).
+* **W grze niesprawdzone** — patch i czytanki oczekują potwierdzenia
+  właściciela. `runtime_tested: false` w `DELIVERY.json`.

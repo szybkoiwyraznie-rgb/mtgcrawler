@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "label": "PL13",
+  "archive": "SRW_Y_PATCH_PL13.zip",
+  "bytes": 11292778,
+  "members": 21,
+  "sha256": "b96b457caaccca204b1441d4b1a8f440ed3c44793c9fe69d675ca7762448c78f",
+  "plan_sha256": "1b0e9c5d789364188f1581b1df6f2370ed5d4d5a5d9a78cdb1c39f1702820934",
+  "translation_changed_from_pl11": true,
+  "translation_changed_from_pl11_note": "Nowa zwrotka Y_PL5 (11 641 301 B, md5 e97653f2…): 6 plików zmienionych wobec Y_PL4, wszystkie 29 pozycji z BLEDY_DO_TLUMACZA.md naprawione (4 tokeny $n usunięte, 25 limitów skróconych) oraz decyzja właściciela o usunięciu elementu 104 z odcinek-20.md (osierocony blok wzorca v8).",
+  "layout_changed_from_pl11": {
+    "table_rows": 2,
+    "scene_rows": 2,
+    "note": "Układ (tools/ui_wrap.py) bez zmian od PL11; 2 nowo przełamane wiersze tabel i 2 wiersze scen z nowej zwrotki noszą te same zasady łamania."
+  },
+  "previous_label": "PL11",
+  "previous_drive_id": "1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq",
+  "bundles": 658,
+  "accepted_records_including_repeats": 154932,
+  "verification": {
+    "meta_coverage": {
+      "tables": "44184/44184 (100.0%)",
+      "scenes": "110608/116359 lines (95.06%), 962/615 scene bundles"
+    },
+    "second_build_byte_identical": true,
+    "rebuilt_from_repo_matches_drive": true
+  },
+  "runtime_tested": false,
+  "runtime_note": "Patch i czytanki zbudowane i wysłane na Dysk (2026-12-27). W grze niesprawdzone: oczekuje potwierdzenia właściciela. Zwrotka PL13 = Y_PL5; PL12 (Y_PL4) została odrzucona do korekt tłumacza.",
+  "drive_id": "1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W",
+  "drive_md5": "64ee6d86cd881149635312eee781b8ca",
+  "drive_size_and_md5_verified": true
+}

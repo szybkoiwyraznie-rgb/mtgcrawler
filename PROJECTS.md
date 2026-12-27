@@ -69,10 +69,17 @@ only when an owner report from the game arrives.
   Polish**.
 - **Languages:** Polish, translated fresh from the Japanese text; the official
   English is a reference column only.
-- **Status:** **main project, translation arriving in batches (2026-11-06).**
-  Two partial returns are in: **PL1** (26,279 filled slots) and **PL2**
-  (64,833 filled slots) — 14 of the 45 numbered files, 78,703 of the 160,396
-  elements, still 4,538 blanks inside those files.
+- **Status:** **main project, translation arriving in batches (2026-12-27).**
+  Three returns are in: **PL1** (26,279 filled slots), **PL2** (64,833 filled
+  slots) and **PL13** (częściowa zwrotka Y_PL5). The current kit is **PL13**:
+  scenes **110,608 / 116,359 lines (95.06 %)**, tables **44,184 / 44,184
+  (100 %)**, 5,153 blank slots, 658 bundles — `SRW_Y_PATCH_PL13.zip`
+  (11,292,778 B, SHA-256 `b96b457c…c78f`, Drive id
+  `1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W`) plus the reading edition
+  `SRW_Y_CZYTANKI_PL13_v22.zip` (3,134,901 B, MD5 `0d19f2da…`), both
+  reproducible from the repository. PL12 (`Y_PL4`) was rejected for translator
+  corrections; PL11 (line wrapping of descriptions) is confirmed in-game by the
+  owner. Remaining: the in-game check of PL13 and the rest of the translation.
   `SRW_Y_PATCH_PL3_OPISY_MISJI.zip` (5,235,407 B, SHA-256 `1c165fc2…2698f`, Drive
   `1qvtz7blYhkslWB5gFKUnVIRiMrNRtwZw` — dialogues and narration carry no line breaks of ours, the game
   wraps them; mission descriptions are now broken exactly like EN) and the PL2

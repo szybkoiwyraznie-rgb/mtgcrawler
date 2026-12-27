@@ -1,5 +1,24 @@
 # SRW Y — Polish translation project
 
+> **Stan na 2026-12-27 — trzy zwrotki przetworzone, bieżąca paczka PL13.**
+> Trzecia zwrotka tłumacza `Y_PL5` (PL13) została wdrożona bez przerwy: wszystkie
+> 29 pozycji z `translations/pl12/BLEDY_DO_TLUMACZA.md` naprawione (4 tokeny
+> `$n`, 25 limitów skróconych) oraz decyzja właściciela o usunięciu elementu 104
+> z `odcinek-20.md`. **Patch** `SRW_Y_PATCH_PL13.zip` (11 292 778 B, SHA-256
+> `b96b457c…c78f`, 658 bundli, Drive id
+> `1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W`) pokrywa **sceny 110 608 / 116 359 linii
+> (95,06 %) i tabele 44 184 / 44 184 (100 %)**; 5 153 puste sloty. **Czytanki**
+> `SRW_Y_CZYTANKI_PL13_v22.zip` (3 134 901 B, MD5 `0d19f2da…`, Drive id
+> `1OQy3ddZAoHBwHF8UeMZOVfhDToqG2vJJ`): 341 misji, 65 739 wierszy scen, 0
+> braków. Obie paczki są **odtwarzalne z repo** (patch: `tools/build_y_release.py`
+> z `PLAN_PL13.json`; czytanki: `tools/build_reading_pl2.py --label PL13
+> --version v22`) i bajtowo identyczne z tym, co na Dysku. PL12 (`Y_PL4`) został
+> odrzucony do korekt tłumacza. `translations/current_release.json` wskazuje
+> PL13 — GitHub Release powstanie po scaleniu PR-a. **Patch i czytanki w grze
+> niesprawdzone** (oczekuje potwierdzenia właściciela); PL11 (łamanie opisów)
+> jest potwierdzone w grze bez zastrzeżeń. Pełny stan:
+> [`docs/STATUS.md`](docs/STATUS.md).
+
 > **Stan na 2026-11-06 — dwie zwrotki przetworzone, patch PL2 i czytanki PL2
 > dostarczone.** PL1 (26 279 wypełnionych slotów) i PL2 (64 833) obejmują
 > **14 z 45 numerowanych plików**: 78 703 z 160 396 elementów, w tym 4 538

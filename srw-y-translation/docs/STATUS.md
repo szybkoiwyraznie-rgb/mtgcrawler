@@ -1,3 +1,22 @@
+> **Aktualny stan (2026-12-27): PL13 — częściowa zwrotka Y_PL5, patch i czytanki wydane.**
+> Trzecia zwrotka tłumacza: `Y_PL5.zip` (11 641 301 B, md5 `e97653f2…`), 6 plików
+> zmienionych wobec Y_PL4. Wszystkie 29 pozycji z `translations/pl12/BLEDY_DO_TLUMACZA.md`
+> naprawione (4 tokeny `$n` usunięte, 25 limitów skróconych), a decyzja właściciela
+> o usunięciu elementu 104 z `odcinek-20.md` (osierocony blok wzorca v8) zrealizowana.
+> Import przebiegł bez przerwy (`tools/one_click_patch.py --label PL13`): 0 kwarantanny,
+> 0 korekt. `SRW_Y_PATCH_PL13.zip` (11 292 778 B, SHA-256 `b96b457c…c78f`, MD5
+> `64ee6d86…`, 658 bundli, Drive `1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W`) — pokrycie:
+> sceny **110 608 / 116 359 linii (95,06 %)**, tabele **44 184 / 44 184 (100 %)**,
+> 5 153 puste sloty. PL12 (`Y_PL4`) został odrzucony do korekt tłumacza i nie wchodzi
+> do wydania. Czytanki: `SRW_Y_CZYTANKI_PL13_v22.zip` (3 134 901 B, MD5 `0d19f2da…`,
+> Drive `1OQy3ddZAoHBwHF8UeMZOVfhDToqG2vJJ`) — 341 misji, 65 739 wierszy scen, 0 braków.
+> `translations/current_release.json` wskazuje **PL13**; wydania GitHub Release
+> dokładnie po scaleniu PR-a (workflow buduje kit z tego wskaźnika).
+> **Patch i czytanki w grze niesprawdzone** — oczekuje potwierdzenia właściciela.
+> **Odtwarzalne z repo:** patch (md5 po zbudowaniu z repo zgadza się z Dyskiem),
+> czytanki (MD5 z Dysku zgadza się z dwiema budowami z repo). Testy: **985 passed,
+> 4 578 subtests, 0 skipped**.
+
 > **Potwierdzenie właściciela (2026-12-24): PL11 i patch 4K 1.0.2 sprawdzone w grze, bez zastrzeżeń.**
 > Obejmuje łamanie opisów w liniach (`tools/ui_wrap.py`), pozostałe elementy PL11 oraz patch
 > rozdzielczości 4K 1.0.2 (`srwy_140.py`, naprawa crasha przy starcie i Library w `save_y.py`).
