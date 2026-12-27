@@ -107,6 +107,15 @@ def upscale_indexed(idx, palette, target_w=3840, method='edge_guided'):
     return rgba
 
 
+def upscale_dump_png(src_path, out_path, target_w=3840):
+    """Upscale a rendered dump PNG (RGBA) using Lanczos for smooth results."""
+    img = Image.open(src_path).convert('RGBA')
+    scale = target_w / img.width
+    target_h = int(round(img.height * scale))
+    img_up = img.resize((target_w, target_h), Image.LANCZOS)
+    img_up.save(out_path)
+
+
 def main():
     parser = argparse.ArgumentParser(description='Upscale SRW Z textures to 4K')
     parser.add_argument('--method', default='nearest', choices=['nearest', 'lanczos'])
@@ -114,20 +123,20 @@ def main():
     parser.add_argument('--limit', type=int, default=0, help='Limit number of textures')
     parser.add_argument('--from-png', action='store_true',
                         help='Upscale from existing replacement PNGs instead of catalog')
+    parser.add_argument('--include-dumps', action='store_true',
+                        help='Also upscale dump PNGs (portraits, backgrounds) not in the pack')
     args = parser.parse_args()
 
     os.makedirs(OUT_DIR, exist_ok=True)
+
+    done = 0
+    skipped = 0
+
+    # Phase 1: upscale catalog textures (mech textures from Korean list)
     blobs = load_blobs()
     catalog = json.load(open(W + 'catalog_clut.json'))
     results = json.load(open(W + 'texture_pack_results.json'))
 
-    # Build catalog lookup
-    cat_by_key = {}
-    for c in catalog:
-        cat_by_key[(c['src'], c['rec'], c['off'])] = c
-
-    done = 0
-    skipped = 0
     for r in results:
         if r['match_type'] != 'unique_size':
             skipped += 1
@@ -137,30 +146,23 @@ def main():
         fname = r['file']
 
         if args.from_png:
-            # Upscale from the existing replacement PNG
             src_png = os.path.join(IN_DIR, fname)
             if not os.path.exists(src_png):
                 skipped += 1
                 continue
             img = Image.open(src_png).convert('RGBA')
-            arr = np.array(img)
-            # For RGBA textures, use Lanczos for smooth upscaling
-            # (the palette is already applied)
             if args.method == 'lanczos':
                 target_w = args.target_width
                 scale = target_w / img.width
                 target_h = int(round(img.height * scale))
                 img_up = img.resize((target_w, target_h), Image.LANCZOS)
             else:
-                # For indexed textures, we need to upscale the index map
-                # But from PNG we don't have the index map. Use nearest on RGBA.
                 target_w = args.target_width
                 scale = target_w / img.width
                 target_h = int(round(img.height * scale))
                 img_up = img.resize((target_w, target_h), Image.NEAREST)
             img_up.save(os.path.join(OUT_DIR, fname))
         else:
-            # Upscale from catalog (index map -> palette)
             idx, palette = decode_index_and_palette(blobs, c)
             if idx is None:
                 skipped += 1
@@ -175,7 +177,33 @@ def main():
         if args.limit and done >= args.limit:
             break
 
-    print(f'\nDone: upscaled={done} skipped={skipped} total={len(results)}', flush=True)
+    print(f'\nPhase 1 done: upscaled={done} skipped={skipped}', flush=True)
+
+    # Phase 2: upscale dump PNGs (portraits, backgrounds) not in the pack
+    if args.include_dumps:
+        print('Phase 2: upscaling dump PNGs (portraits/backgrounds)...', flush=True)
+        pack_files = set(os.path.basename(f) for f in glob.glob(IN_DIR + '/*.png'))
+        dump_count = 0
+        dump_skipped = 0
+        for dp in sorted(glob.glob(W + '*.png')):
+            name = os.path.basename(dp)
+            if name in pack_files:
+                dump_skipped += 1
+                continue
+            out_path = os.path.join(OUT_DIR, name)
+            try:
+                upscale_dump_png(dp, out_path, args.target_width)
+                dump_count += 1
+            except Exception as e:
+                print(f'  ERROR {name}: {e}', flush=True)
+                dump_skipped += 1
+            if dump_count % 10 == 0:
+                print(f'  dumps upscaled={dump_count} skipped={dump_skipped}', flush=True)
+        print(f'Phase 2 done: dumps upscaled={dump_count} skipped={dump_skipped}', flush=True)
+        done += dump_count
+        skipped += dump_skipped
+
+    print(f'\nTotal: upscaled={done} skipped={skipped}', flush=True)
 
 
 if __name__ == '__main__':

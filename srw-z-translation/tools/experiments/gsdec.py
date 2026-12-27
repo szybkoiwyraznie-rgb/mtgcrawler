@@ -25,7 +25,8 @@ BLK4 = np.array([[0, 2, 8, 10], [1, 3, 9, 11], [4, 6, 12, 14], [5, 7, 13, 15],
 
 
 def _addr(w, h, bits):
-    """Return array (h,w) of byte address (8-bit) or nibble address (4-bit) in the linear GS buffer."""
+    """Return array (h,w) of byte address (8-bit) or nibble address (4-bit) in the linear GS buffer.
+    Clamps addresses to the valid range so non-multiple-of-128 widths don't overflow."""
     ys, xs = np.mgrid[0:h, 0:w]
     if bits == 8:
         pw, ph, bw_, bh_ = 128, 64, 16, 16
@@ -35,7 +36,9 @@ def _addr(w, h, bits):
         by = (ys % ph) // bh_
         bx = (xs % pw) // bw_
         within = col[ys % 16, xs % 16]
-        return page * page_bytes + blk[by, bx] * block_bytes + within           # byte address
+        addr = page * page_bytes + blk[by, bx] * block_bytes + within
+        # Clamp to valid range (buffer is w*h bytes for 8-bit)
+        return np.minimum(addr, w * h - 1)
     else:
         pw, ph, bw_, bh_ = 128, 128, 32, 16
         blk, col, page_bytes, block_bytes = BLK4, COL4, 8192, 256
@@ -44,8 +47,9 @@ def _addr(w, h, bits):
         by = (ys % ph) // bh_
         bx = (xs % pw) // bw_
         within = col[ys % 16, xs % 32]
-        nib = page * page_bytes * 2 + blk[by, bx] * block_bytes * 2 + within      # nibble address
-        return nib
+        nib = page * page_bytes * 2 + blk[by, bx] * block_bytes * 2 + within
+        # Clamp to valid range (buffer is w*h/2 bytes for 4-bit, so nibble max = w*h-1)
+        return np.minimum(nib, w * h - 1)
 
 
 def unswizzle8(raw_bytes, w, h):
