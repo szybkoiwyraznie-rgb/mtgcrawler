@@ -4231,3 +4231,85 @@ bloki od `104. [Dialog - ドロシー]` do `105. [Dialog - カナメ]`).
   `.github/workflows/release-y.yml` buduje kit z `current_release.json`).
 * **W grze niesprawdzone** — patch i czytanki oczekują potwierdzenia
   właściciela. `runtime_tested: false` w `DELIVERY.json`.
+
+## 2026-12-27 — PL14: zwrotka Y_PL6 (import OK, SRW Y zamknięte na 100 %)
+
+Czwarta zwrotka tłumacza (`Y_PL6.zip`, Drive id
+`1qiq2kYOOtIEvL1wOwugEkSUl04KSICkP`, 11 766 655 B, md5 `e7c0819f…`). Surowa
+kopia w repo: `translations/pl14/surowe/PL.zip` (bez zmian).
+
+**Przygotowanie zwrotki do importu.** Surowy ZIP miał strukturę
+`PL/sceny/…` + `PL/widoki/…` — importer wymaga płaskiego ZIP, więc po
+zarchiwizowaniu zwrócono plik z podkatalogami usuniętymi
+(`build/PL14_flat.zip`). Trzy blokady związane z zwrotką, rozwiązane zgodnie
+z historią wydania:
+
+* **Osierocony blok wzorca v8** w `odcinek-20.md` (element 104, scena 414,
+  `[Dialog - ドロシー]`): **decyzja właściciela** — blok usunięty (tak jak w
+  PL12/PL13).
+* **Puste linie wewnątrz elementów** (w tekście japońskiego cudzysłowu,
+  70 458 linii w zwrotki): usunięte — wyrównanie liczy je po zdaniu, nie po
+  liniach. **Uwaga:** pierwsza wersja skreślenia zabierała też puste linie
+  strukturalne (między `PL:` a `_koniec sceny_` i między elementami) — wymagała
+  to doprecyzowania do zasady „tylko wewnątrz ciała elementu, przed `PL:`”.
+* **Błędna mapa cofnięcia JP** (`corrected_japanese()` w `tools/realign_return.py`)
+  kluczowała się tylko po tekście japońskim — w wyniku zwrotka Y_PL6, która
+  ma już poprawny tekst, traktowała uzasadnioną linię `[Dialog - $n] 「友達…」`
+  jako ostatecznie zderzoną z cofnięciem `「友情…」`. Mapa teraz kluczuje się po
+  **pary (mówca, tekst)** — cofnięcia dotyczą tylko konkretnych elementów
+  (`[Dialog - ノーヴィー (wariant: bohaterka)] 「友達…」` i
+  `[Dialog - レンレン] 「その代わり、絶対に生きて帰ってくるのよ！」`).
+  **Poboczna usterka:** przenumerowanie bloków wzorca po pozycji (1, 2, 3…)
+  zniszczało numerację scen, w których są wiersze bez JP (brak bloku) —
+  bloki są teraz wypisywane z numeracją wzorca, nie przenumerowane.
+
+**PL14 = Y_PL6.** 45 plików zmienionych wobec Y_PL5, 97 513 przeniesionych
+tłumaczeń, 0 osieroconych.
+
+* Import: `python3 tools/one_click_patch.py --label PL14` — **OK**, 0 kwarantanny,
+  0 korekt, 160 678 zacceptowanych rekordów (wliczając powtórzenia), 5 pustych
+  slotów. `realigned_files`: `dlc-Dlc2.md`, `odcinek-20.md` (wyrównanie po
+  japońskim zdaniu, nie po numeru wiersza).
+* **Patch** `SRW_Y_PATCH_PL14.zip` — 11 697 741 B, 21 członków, **674 bundli**,
+  SHA-256 `2f1b7d5227eb9643a48643f9b0ce4841121b107bdd4888a15275ca57532ff9e4`,
+  MD5 `892d640a79288aa2114420db370664da`. **Dysk** id
+  `1CdMh1ae2jyuWZoV3UiaNQnrA7TcGzmQ7`, rozmiar i MD5 po wysyłce zgodne.
+  Pokrycie: sceny **116 359 / 116 359 linii (100 %)**, tabele
+  **44 184 / 44 184 (100 %)**, 0 pustych slotów. Plan `PLAN_PL14.json` SHA-256
+  `e9fb40474b034052204d64c9071bef89ab98af7624fa9d737fc379b9bba80ae7`.
+* **5 brakujących linii scen ztranslateowane same** (ustawienie właściciela:
+  „jeśli brakuje pojedynczych linii, zrób tłumaczenie sam”). Linie to wizerunki
+  dodane do S6-full **po** renderowaniu wzorca v8 (provenance
+  „variant line matched to an exact JP sibling line”) — nie mają slota
+  tłumacza, więc importer nie mógł ich przyjąć. Tekst japoński jest zgodny z
+  wzorcem z gry: `「え？」` → `「Co?」` (tak jak 19 pozostałych wizerunków tego
+  zdania), `「………」` → `「………」` (tak jak wskaźnikowy siostrzany wizerunek).
+  Wpisane do planu jako wiersze z `jp_sibling_reference`. Po wpisaniu pokrycie
+  scen wzrosło do **116 359 / 116 359 (100 %)** — **SRW Y zamknięte na 100 %**.
+* **Patch odtwarzalny z repo**: `tools/build_y_release.py --plan
+  translations/pl14/PLAN_PL14.json --report translations/pl14/AUDIT_PL14.json`
+  dało ten sam rozmiar, liczbę członków, bundle'ów i MD5 co na Dysku.
+* **Czytanki** `SRW_Y_CZYTANKI_PL14_v22.zip` — **3 134 893 B**, MD5
+  `e46f7213ce30af75f1242e33d6ee0677`, SHA-256
+  `c47dc1e4dcb32653b13f31a2a5ad54ce153ef0e432fbfe57397ea983526d084c`, **Dysk** id
+  `1HxoYUUtbKdXfNtv4vCPTl-cj1EKGRpKj`. Składane: `tools/build_reading_pl2.py
+  --label PL14 --version v22 --translations translations/pl14/PLAN_PL14.json
+  --audit translations/pl14/AUDIT_PL14.json` (z `data/`). **341 misji,
+  65 739 wierszy scen, 0 braków**. Archiwum zawiera tylko trzy pliki
+  (`README.md`, `srwy_scenariusz_PL.md`, `srwy_mission_deployments.md`) —
+  pierwszy wydział był wypakowany z katalogu wyjściowego i zawierał już
+  gotowy ZIP (po zbłędnym zarchiwizowaniu katalogu, który zawierał
+  `SRW_Y_CZYTANKI_PL14_v22.zip` + `receipt.json`); został zbudowany ponownie
+  wg `archive_bytes()` i przesłany ponownie (poprzedni, wadliwy ZIP
+  wyrzucono do kosza na Dysku).
+* **Kontrole regresji:** `rebuild_reading_pl2.py --check` przechodzi bajt w
+  bajt.
+* **Testy:** **985 passed, 4 578 subtests, 0 skipped** (164 s). Twarde liczby
+  `tests/test_release_selection.py` przesunięte na PL14 (plan 160 683 rekordów,
+  674 bundli, sceny 116 359 linii / 970 plików).
+* **Metadane:** `translations/current_release.json` wskazuje **PL14**
+  (`plan`, `report`); `translations/pl14/DELIVERY.json` z sumami i danymi
+  Dysku. GitHub Release powstanie po scaleniu PR-a (workflow
+  `.github/workflows/release-y.yml` buduje kit z `current_release.json`).
+* **W grze niesprawdzone** — patch i czytanki oczekują potwierdzenia
+  właściciela. `runtime_tested: false` w `DELIVERY.json`.

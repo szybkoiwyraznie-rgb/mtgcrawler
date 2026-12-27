@@ -70,16 +70,18 @@ only when an owner report from the game arrives.
 - **Languages:** Polish, translated fresh from the Japanese text; the official
   English is a reference column only.
 - **Status:** **main project, translation arriving in batches (2026-12-27).**
-  Three returns are in: **PL1** (26,279 filled slots), **PL2** (64,833 filled
-  slots) and **PL13** (częściowa zwrotka Y_PL5). The current kit is **PL13**:
-  scenes **110,608 / 116,359 lines (95.06 %)**, tables **44,184 / 44,184
-  (100 %)**, 5,153 blank slots, 658 bundles — `SRW_Y_PATCH_PL13.zip`
-  (11,292,778 B, SHA-256 `b96b457c…c78f`, Drive id
-  `1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W`) plus the reading edition
-  `SRW_Y_CZYTANKI_PL13_v22.zip` (3,134,901 B, MD5 `0d19f2da…`), both
-  reproducible from the repository. PL12 (`Y_PL4`) was rejected for translator
-  corrections; PL11 (line wrapping of descriptions) is confirmed in-game by the
-  owner. Remaining: the in-game check of PL13 and the rest of the translation.
+  Four returns are in: **PL1** (26,279 filled slots), **PL2** (64,833 filled
+  slots), **PL13** (częściowa zwrotka Y_PL5) and **PL14** (pełna zwrotka
+  Y_PL6). The current kit is **PL14**: scenes **116,359 / 116,359 lines
+  (100 %)**, tables **44,184 / 44,184 (100 %)**, 0 blank slots, 674 bundles —
+  `SRW_Y_PATCH_PL14.zip` (11,697,741 B, SHA-256 `2f1b7d52…ff9e4`, Drive id
+  `1CdMh1ae2jyuWZoV3UiaNQnrA7TcGzmQ7`) plus the reading edition
+  `SRW_Y_CZYTANKI_PL14_v22.zip` (3,134,893 B, MD5 `e46f7213…`), both
+  reproducible from the repository. **SRW Y is closed at 100 %** (the last 5
+  missing scene lines, added to S6 after the v8 template was rendered, were
+  translated by the agent per the owner's instruction). PL12 (`Y_PL4`) was
+  rejected for translator corrections; PL11 (line wrapping of descriptions) is
+  confirmed in-game by the owner. Remaining: the in-game check of PL14.
   `SRW_Y_PATCH_PL3_OPISY_MISJI.zip` (5,235,407 B, SHA-256 `1c165fc2…2698f`, Drive
   `1qvtz7blYhkslWB5gFKUnVIRiMrNRtwZw` — dialogues and narration carry no line breaks of ours, the game
   wraps them; mission descriptions are now broken exactly like EN) and the PL2

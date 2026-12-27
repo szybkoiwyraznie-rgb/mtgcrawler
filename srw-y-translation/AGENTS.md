@@ -1,18 +1,20 @@
 # SRW Y project — agent instructions
 
 **BIEŻĄCY PUNKT WZNOWIENIA:** `docs/HANDOFF_2026-11-11.md` (z aktualizacjami,
-ostatnia z 2026-12-27). Bieżąca paczka to **PL13** (`SRW_Y_PATCH_PL13.zip`,
-11 292 778 B, SHA-256 `b96b457c…c78f`, 658 bundli) — częściowa zwrotka Y_PL5:
-sceny 110 608 / 116 359 linii (95,06 %), tabele 44 184 / 44 184 (100 %),
-5 153 puste sloty. **PL13 w grze niesprawdzone** — oczekuje potwierdzenia
-właściciela. **PL11 potwierdzone w grze przez właściciela
+ostatnia z 2026-12-27). Bieżąca paczka to **PL14** (`SRW_Y_PATCH_PL14.zip`,
+11 697 741 B, SHA-256 `2f1b7d52…ff9e4`, 674 bundli) — pełna zwrotka Y_PL6:
+sceny 116 359 / 116 359 linii (100 %), tabele 44 184 / 44 184 (100 %),
+0 pustych slotów. **SRW Y zamknięte na 100 %** (5 brakujących linii scen,
+wizerunki dodane do S6 po renderowaniu v8, ztranslateowane same zgodnie z
+ustawieniem właściciela). **PL14 w grze niesprawdzone** — oczekuje
+potwierdzenia właściciela. **PL11 potwierdzone w grze przez właściciela
 (2026-12-24), bez zastrzeżeń** (łamanie opisów oraz pozostałe elementy paczki;
 patch 4K 1.0.2 też potwierdzony). PL8 działało w grze do misji
 1-1C; PL9/PL10 właściciel używał (stąd zrzuty z 2026-12-22). Wątek
 `RAPORT_ROZJAZDOW.json` z 2026-11-15 wraca tylko, gdy właściciel zgłosi
 angielski w grze. Plan dla GitHub Release wskazuje
-`translations/current_release.json` (**PL13**); wydania PL11
-(`patch-y-pl11-2026-12-24`) jest opublikowane, PL13 powstanie po scaleniu
+`translations/current_release.json` (**PL14**); wydania PL11
+(`patch-y-pl11-2026-12-24`) jest opublikowane, PL14 powstanie po scaleniu
 PR-a.
 Nie wpisuj numeru PL na stałe do workflow ani metadanych. Pokrycie tabel liczy
 `tools/coverage_y.py`: 44 184/44 184 = 100%; 12 identyfikatorów `font` i

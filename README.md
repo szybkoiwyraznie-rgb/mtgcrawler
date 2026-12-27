@@ -13,19 +13,22 @@ and tests.
 ## Where the work stands (2026-12-27)
 
 **SRW Y (PC, 2025) is the active project, and the translation is arriving in
-batches.** Three returns have been bound, validated and packaged: **PL1**
-(26,279 filled slots, 2026-10-28), **PL2** (64,833 filled slots, 2026-11-04) and
-**PL13** (częściowa zwrotka Y_PL5, 2026-12-27). The current kit is **PL13**:
-scenes **110,608 / 116,359 lines (95.06 %)** and tables **44,184 / 44,184
-(100 %)**, 5,153 blank slots; `SRW_Y_PATCH_PL13.zip` (11,292,778 B, SHA-256
-`b96b457c…c78f`, 658 bundles, Drive id `1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W`)
-and the reading edition `SRW_Y_CZYTANKI_PL13_v22.zip` (3,134,901 B, MD5
-`0d19f2da…`, Drive id `1OQy3ddZAoHBwHF8UeMZOVfhDToqG2vJJ`) are delivered and
+batches.** Four returns have been bound, validated and packaged: **PL1**
+(26,279 filled slots, 2026-10-28), **PL2** (64,833 filled slots, 2026-11-04),
+**PL13** (częściowa zwrotka Y_PL5, 2026-12-27) and **PL14** (pełna zwrotka
+Y_PL6, 2026-12-27). The current kit is **PL14**: scenes **116,359 / 116,359
+lines (100 %)** and tables **44,184 / 44,184 (100 %)**, 0 blank slots — **SRW Y
+is closed at 100 %** (the last 5 missing scene lines, added to S6 after the v8
+template was rendered, were translated by the agent per the owner's
+instruction); `SRW_Y_PATCH_PL14.zip` (11,697,741 B, SHA-256
+`2f1b7d52…ff9e4`, 674 bundles, Drive id `1CdMh1ae2jyuWZoV3UiaNQnrA7TcGzmQ7`)
+and the reading edition `SRW_Y_CZYTANKI_PL14_v22.zip` (3,134,893 B, MD5
+`e46f7213…`, Drive id `1HxoYUUtbKdXfNtv4vCPTl-cj1EKGRpKj`) are delivered and
 **reproducible from the repository** (both rebuilt byte-identical to what is on
 Drive). PL12 (`Y_PL4`) was rejected for translator corrections; PL11 (line
 wrapping of descriptions) is **confirmed in-game by the owner**. So the
-toolchain is not the blocker any more: what remains is **the rest of the
-translation**, the in-game check of PL13, and the intake of the next batch.
+toolchain is not the blocker any more: what remains is **the in-game check of
+PL14** and the intake of the next batch.
 
 | | |
 |---|---|
@@ -36,8 +39,8 @@ translation**, the in-game check of PL13, and the intake of the next batch.
 | Battle-voice speakers | **solved and measured** — `battle_voice` row → `Shared Data` (`m_Id → m_Key`) → container `WaveId → nameText` gives **32,402 / 34,317 quotes (94.4 %) with the speaker the game prints, 290 speakers, 28,763 with gender** (`srw-y-translation/docs/VOICE_MAP_Y.md`, proof in `GLOSY_BITEWNE_Y.md` §8–10, catchphrase check in `VOICE_ANCHORS_Y.md`); the other 1,915 carry `??? NNN` group ids (138 groups). Every pack on the owner's disk was audited — 11 catalogues, 0 missing containers (`docs/VOICE_DLC_AUDIT_Y.md`) |
 | Intake of the returned files | **implemented and used** — `bind_v8_return.py` binds a return to the preserved S6-full snapshot, `audit_full_return.py` validates every element (numbering, untouched Japanese line, tokens, per-field limit, repeats) and emits the plan, `build_y_release.py` packs it; a bad batch is rejected whole, never partly (`docs/IMPORTER_Y.md`, `docs/WARSZTAT_PL_Y.md`) |
 | Scene → chapter map | **solved from the game's mission data** — `missionRomList[]` lists each mission's scene files in `composition[]`, so the join is by exact file name: 533 missions (144 with `chapterNo` 1–7), 588 of 611 scenes attributed, 23 scenes without a record listed by name (`srw-y-translation/docs/MISJE_Y.md`) |
-| Installer | **PL13 is the current kit** — `SRW_Y_PATCH_PL13.zip`, 11,292,778 B, SHA-256 `b96b457c…c78f`, MD5 `64ee6d86…`, 658 bundles, Drive id `1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W` (PL11, confirmed in-game: `SRW_Y_PATCH_PL11.zip`, 6,114,910 B, SHA-256 `a4623f80…9bbb`, Drive `1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq`; PL1 v5 and PL2: `SRW_Y_PATCH_PL3_OPISY_MISJI.zip`, 5,235,407 B, SHA-256 `1c165fc2…2698f`, Drive `1qvtz7blYhkslWB5gFKUnVIRiMrNRtwZw`). Source-only kits: they rebuild the bundles from the owner's own originals, keep hash-verified `.bak` copies and undo with `COFNIJ.bat` |
-| Blocking item | **the rest of the translation** — the remaining untranslated scene lines (5,751 of 116,359) and the 5,153 blank slots inside the returned files. Not the toolchain; PL13 is waiting for its in-game check |
+| Installer | **PL14 is the current kit** — `SRW_Y_PATCH_PL14.zip`, 11,697,741 B, SHA-256 `2f1b7d52…ff9e4`, MD5 `892d640a…`, 674 bundles, Drive id `1CdMh1ae2jyuWZoV3UiaNQnrA7TcGzmQ7` (PL11, confirmed in-game: `SRW_Y_PATCH_PL11.zip`, 6,114,910 B, SHA-256 `a4623f80…9bbb`, Drive `1DpBqJ77iTErks6FQ-V5Z7GDArm-t6rwq`; PL13: `SRW_Y_PATCH_PL13.zip`, 11,292,778 B, SHA-256 `b96b457c…c78f`, Drive `1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W`; PL1 v5 and PL2: `SRW_Y_PATCH_PL3_OPISY_MISJI.zip`, 5,235,407 B, SHA-256 `1c165fc2…2698f`, Drive `1qvtz7blYhkslWB5gFKUnVIRiMrNRtwZw`). Source-only kits: they rebuild the bundles from the owner's own originals, keep hash-verified `.bak` copies and undo with `COFNIJ.bat` |
+| Blocking item | **the in-game check of PL14** — the patch and reading edition are built, delivered and fully covered (0 blank slots); both await the owner's in-game confirmation. Not the toolchain: SRW Y is closed at 100 % |
 
 **2026-10-27 — reading editions.** The first complete set of Y `.md` reading
 files (chapters/scenes, deployment, pilots, mechs, encyclopedia) is in
