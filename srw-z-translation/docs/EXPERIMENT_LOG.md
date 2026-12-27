@@ -229,3 +229,38 @@ artefakty sandboxa (`local/`: wejścia z hashami, obrazy wirtualne, dist)
 są jednorazowe i odtwarzalne z Drive + repo wg `docs/STATUS.md`
 (sekcja wznowienia) i `docs/FONT_RESEARCH.md`. Nie kontynuować prac nad
 SRW Z bez nowej decyzji właściciela.
+
+## 2026-12-24 — wznowienie na potrzeby HD tekstur (receipt, bez twierdzeń runtime)
+
+Decyzja właściciela: wznowić SRW Z wyłącznie w zakresie tekstur (mod 4K
+dla PCSX2 2.9.144). Zasady: ISO nie pobierane, pliki tylko z Dysku do
+`local/inputs/data/`.
+
+Pobrane z Drive (folder SRWZ/rozpakowane ISO, SHA-256 policzony lokalnie):
+
+| plik | id Drive | bajty | SHA-256 | kontener |
+|---|---|---|---|---|
+| jtim.bin | 1WYGY8BpKCOhmp-dKmDePA_9jlmlTcrfg | 7 539 728 | c02f0b01a20024243c6fce96ffaa423feba7239dacf19309583ee97ac2c24b56 | TIM2 (24 bloki) |
+| KvMData.bin | 19-AaPGhtAM6enhruDdufqC42aelg9TIW | 3 335 408 | cd469075dd56c5fe1ba0c03ad4b5878b1684e7b0d22a7129c1b71cb14087f9a8 | TIM2 (20) |
+| NisVData.bin | 1fDB5UVbfEoSDY83FY1P3bzJICltswNOh | 555 056 | 63afc46aeb19b41cf7332c7c298ab8bb1c7089f306d4eb4e77bce72e8dbece9c | TIM2 (3) |
+| MtV_ProP.BIN | 1QsJfoimgokg1bWLX8pvY6dmNPM-raL5H | 2 232 448 | 3bb30842097353b75da9d4a89bddef1392336d5cf325644aa2059d3fd6ce9ed3 | TIM2 (23 trafienia, nieparsowane) |
+| op0.bin | 1PiKXjPqPBmIHmn4W7ZsD7tS9WfV_H1fJ | 266 224 | 27f5a051ef406385f826764455b9bbedcdd999b87233c2ee21843898b29fc970 | TIM2 (1) |
+
+Ustalenia:
+- Nagłówek TIM2 (wersja 4) potwierdzony w 5 z 5 plików; nagłówki
+  picture (48 B) i CLUT parsują się poprawnie dla jtim.bin, KvMData.bin,
+  op0.bin.
+- Tekstury 24-bit i 32-bit dekodują się poprawnie (podgląd: logo tytułowe,
+  tła ulic). Tekstury indeksowane 4/8-bit dają zniekształcony obraz:
+  brak jeszcze obsługi swizzle palety PS2 / kolejności nibbli. Do zrobienia.
+- Nazewnictwo podmian w PCSX2 (`GSTextureReplacements.cpp`): plik
+  `<TEX0Hash>[-<CLUTHash>]-<bits>.png` w `textures/<serial>/replacements/`.
+  Hash = XXH3-64 liczony po blokach danych w pamięci GS (`GSTextureCache.cpp`,
+  `HashTextureLevel`), nie po pliku TIM2. Zrzut z PCSX2 nie jest potrzebny do
+  dekodowania, ale podmiana wymaga poprawnej nazwy z hashem GS. Wymaga to
+  osobnego etapu (odtworzenie adresowania GS + XXH3 w Pythonie).
+- Pliki PNG podglądu są w `local/work/` (poza repo), nie commitowane.
+
+Następny krok: dekodowanie indeksowane (PSMT8/PSMT4 + swizzle palety) i
+decyzja, czy podmiana ma iść przez hash GS, czy przez dump z emulatora.
+Brak twierdzeń runtime; wymagany dowód od właściciela (zrzut z gry).
