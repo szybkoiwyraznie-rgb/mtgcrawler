@@ -264,3 +264,27 @@ Ustalenia:
 Następny krok: dekodowanie indeksowane (PSMT8/PSMT4 + swizzle palety) i
 decyzja, czy podmiana ma iść przez hash GS, czy przez dump z emulatora.
 Brak twierdzeń runtime; wymagany dowód od właściciela (zrzut z gry).
+
+## 2026-12-27 — wznowienie: dekodowanie TIM2, hashe GS i dopasowanie treści (wyniki i unieważnienia)
+
+Pliki pobrane z Dysku (folder SRWZ); SHA-256 policzone lokalnie; nie są w repo (`local/`):
+- `twp.bin` złożony z `twp.bin.part1`–`part5` (4 × 84 910 986 B + 84 910 984 B = 424 554 928 B), SHA-256 `3a602fdc…`.
+- `dumps.zip` (1 846 326 B, SHA-256 `9b3a6a8d…`): 37 PNG RGBA (256², 512×256, 512², 1024×512), nazwy zgodne z `lista_dump.txt` (1759 B, SHA-256 `5070efa4…`).
+- `1ac866a6f07aa832-f19592c3c61ef60f-00006253.zip` (2 405 612 B, SHA-256 `c4e05f4c…`): jeden PNG 2048×1024 RGBA (SHA-256 `2f8eca4f…`), 349 132 kolorów, alfa do 157. To przerobiona wersja koreańska (prawdopodobnie 4× 512×256), nie surowy zrzut z palety.
+
+Ustalenia:
+1. Z 37 nazw zrzutu tylko jedna (`348abb38caf4d4b0-d39dce73c5a902d4-00006693`) jest w `lista.txt`/`keys.json`. Zrzut nie pokrywa się z listą koreańską.
+2. Dekompresja `banlz` (vendor, bez edycji) działa sekwencyjnie dla tbg, trb, tci, tici, twp, mapmodel, stage, tba, MtVZknPt.
+3. Typy tekstur w archiwach: 8-bit (typ 5): 512×256 — 4450, 512×512 — 340, 256×256 — 217; 4-bit (typ 4): 512×256 — 3808, 512×512 — 153. Brak tekstur 16/32-bit o rozmiarach z zrzutu.
+4. Błędy dekodera wykryte w tej sesji:
+   - offset: w TIM2 dane obrazu są przed paletą (nagłówek 48 B, potem obraz, potem CLUT 1024 B). Wcześniejsze skrypty liczyły CLUT przed obrazem.
+   - odczyt palety jako `u4` z `reshape(-1,4)` mieszał kolory (poprawione w `pixscore*.py`, `fourbit.py`, `diag.py`).
+   - strona PSMT8 to 128×64 (8192 B), nie 64×32.
+   - po poprawkach obraz nadal jest zniekształcony (wariant liniowy i `gsdec.unswizzle8`). Przyczyna nieustalona: kolejność wpisów palety (swizzle CLUT) albo inny układ danych.
+5. UNIEWAŻNIONE wcześniejsze wyniki: „0 trafień” dla hashy XXH3 po blokach GS (`hash_match.py`, `hash_test.py`, `full_match.py`, `dump_match.py`) oraz dla dopasowania treści (`content_match.py`, `pixscore*.py`, `fourbit.py`, `findref.py`). Wszystkie opierają się na błędnym offsecie i/lub odczycie palety. Nie dowodzą braku tekstur w plikach ani błędu metody hashowania.
+6. Dopasowanie do wzorca `1ac866a6…` (4× w dół do 512×256, średnia różnica kolorów 0–255): najlepszy kandydat ok. 40 (`trb.bin` rekord 78, offset 0x103b0). Brak dopasowania przy obecnym dekoderze.
+7. Brak pozytywnej kontroli: dekoder nie jest jeszcze zweryfikowany.
+
+Następny krok: poprawny dekoder (kolejność palety, swizzle, nibble) zweryfikowany na jednej teksturze, wzorcem zrzut PNG albo `1ac866a6…` po przeskalowaniu. Dopiero potem hashe GS i eksport. Dane i zrzuty nie trafiają do repo.
+
+Skrypty eksperymentalne: `srw-z-translation/tools/experiments/` (bez danych gry; ścieżki do `local/` są zapisane w kodzie).
