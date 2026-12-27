@@ -15,9 +15,12 @@ def scan(data, base):
         hdr_sz, clut_cnt = struct.unpack_from('<HH', data, p + 12)
         pfmt, mip, clut_type, img_type = data[p + 16], data[p + 17], data[p + 18], data[p + 19]
         w, h = struct.unpack_from('<HH', data, p + 20)
+        # Layout in this game's TIM2 files (verified 2026-12-27 against
+        # PCSX2 dump PNGs): header (48 B), then IMAGE data, then CLUT.
+        # (Standard TIM2 has CLUT first; these files do not.)
         pics.append(dict(off=p, total=total, clut_sz=clut_sz, img_sz=img_sz, hdr=hdr_sz,
                          clut_cnt=clut_cnt, mip=mip, clut_type=clut_type, img_type=img_type,
-                         w=w, h=h, img_off=p + hdr_sz + clut_sz, clut_off=p + hdr_sz))
+                         w=w, h=h, img_off=p + hdr_sz, clut_off=p + hdr_sz + img_sz))
         if total == 0:
             break
         p += total
