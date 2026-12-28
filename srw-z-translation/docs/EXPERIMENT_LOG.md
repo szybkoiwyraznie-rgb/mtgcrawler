@@ -524,6 +524,12 @@ plus 14 jawnych duplikatów. `runtime_validated=false`,
 `all_bitmaps_verified=false`; `unresolved_records=0` nie jest dowodem
 runtime ani pełnego katalogu ISO.
 
-Ten wpis poprzedza ponowną przebudowę ZIP-a po zmianie batch i dokumentacji.
-Poprzedni ZIP z receiptu `8cc9ca0d...`/`d7e1531d...` jest już nieaktualny;
-owość i hash nowego artefaktu są zapisywane dopiero po smoke teście.
+Smoke test rozpakowanego ZIP-a po zmianie batch przeszedł: ISO
+`c30fec1abcc04e7c88991a6e668d44dcca2dce8b41b5ddda876751028bd4287f` pozostał
+bez zmian, dry-run nie zapisał obrazów, xBRZ x2 dał **8×8 RGBA**, a
+`7d7d9afe137086f8-00000880.png` był bajtowo identyczny z `hd/`. Test użył
+lokalnie zbudowanej biblioteki Linux xBRZ; nie był to test Windows DLL.
+Finalny ZIP jest przebudowywany po tym commicie; jego rozmiar, SHA-256 i
+`source_revision` znajdują się w ignorowanym `local/dist/install-receipt.json`.
+Hash nie jest wpisywany do tracked logu, ponieważ zmieniłby się przy kolejnej
+przebudowie archiwum. Wszystkie wcześniejsze ZIP-y są zastąpione.
