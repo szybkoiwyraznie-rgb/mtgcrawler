@@ -57,6 +57,16 @@ def chars():
             PL)
 
 
+# Owner P3 v4 screenshot (2026-12-28): in PCSX2 the left contour of
+# Ó and Ą renders clipped even though their atlas ink starts at
+# col 1 like every other glyph (Ó's cell profile is byte-identical
+# in shape to 'O'); the engine's glyph blit apparently eats/fades
+# the first ink column, which only shows where the contour IS that
+# column (round O arc, A leg). Fit these two into cols 2..10
+# (9 px wide) so no critical ink sits in col 1.
+LEFT_CLIP_FIX = {'Ą', 'Ó'}
+
+
 def render_glyph(font, ch, baseline):
     ascent, _ = font.getmetrics()
     big = Image.new('L', (CW * K, CH * K), 0)
@@ -94,14 +104,18 @@ def render_glyph(font, ch, baseline):
         for yy in range(h):
             for xx in range(w):
                 cp[xx, yy] = lv[top + yy][left + xx] * 85
-        nw, nh = min(w, 10), min(h, 21)
+        maxw = 9 if ch in LEFT_CLIP_FIX else 10
+        nw, nh = min(w, maxw), min(h, 21)
         if (nw, nh) != (w, h):
             crop = crop.resize((nw, nh), Image.LANCZOS)
         # baseline offset inside the (possibly squeezed) crop
         base_off = (baseline - top) * nh / h
         dy = int(round(baseline - base_off))
         dy = max(1, min(dy, 22 - nh))          # keep rows 1..21
-        dx = (CW - nw) // 2
+        if ch in LEFT_CLIP_FIX:
+            dx = 2 + (9 - nw) // 2             # ink into cols 2..10
+        else:
+            dx = (CW - nw) // 2
         cp = crop.load()
         new = [[0] * CW for _ in range(CH)]
         for yy in range(nh):

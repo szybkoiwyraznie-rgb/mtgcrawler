@@ -197,3 +197,15 @@ write test is part of P2. No runtime claims anywhere yet.
   `004c6a3f…6831f`, ELF unchanged `14aace74` (v3 atlas). Zip
   45,426 B, SHA-256 `6a44c44b…cd76`, Drive `SRWZ` as v4. Awaiting
   owner first-window screenshot on Rand route.
+- **Kit v5 (2026-12-28).** Owner v4 screenshot: pangram renders
+  on the Rand route, all Polish letters working — "niemal
+  idealna", only the left edges of Ó and Ą look clipped. Atlas
+  data measured innocent (Ó's cell profile == 'O', ink cols
+  1..10 like everything else), so the engine blit eats/fades the
+  first ink column and it only shows where the contour is that
+  column (round O arc, A left leg). Fix in `gen_pl_atlas.py`
+  (`LEFT_CLIP_FIX`): Ą/Ó alone are now fitted into cols 2..10
+  (9 px wide); the other 85 glyphs are byte-identical. New atlas
+  SHA-256 `7ab373de…a5a36`; patched ELF `431167db…ab9f`
+  (sandbox-verified on a copy of the owner ELF; STAGE sample
+  unchanged). Awaiting owner retest screenshot.
