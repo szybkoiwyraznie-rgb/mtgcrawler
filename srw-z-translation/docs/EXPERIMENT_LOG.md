@@ -548,3 +548,12 @@ Pełny syntetyczny suite: **40/40 OK w 7,317 s**; `py_compile` i
 `git diff --check` bez błędów. BAT zachowuje CRLF, a skrypt PowerShell ma BOM
 i CRLF. W sandboxie nie ma `cmd.exe`, Wine ani PowerShell, więc samo okno
 Windows Forms nie zostało wykonane; wymaga potwierdzenia na Windows.
+
+## 2026-12-28 — naprawa rozwijania zmiennej PowerShell w BAT
+
+Zgłoszony błąd `-NoProfile is not recognized` wynikał z rozwijania `%PS%`
+w ciele bloku `if` przed wykonaniem `set "PS=..."`. Zmieniono odwołanie na
+`!PS!`, zgodne z włączonym delayed expansion. Test kit teraz wymaga
+`` `!PS! -NoProfile `` i odrzuca starą postać `` `%PS% -NoProfile ``.
+To naprawa samego uruchamiania dialogu; nie zmienia pipeline’u tekstur ani
+nie stanowi potwierdzenia działania okna na Windows.

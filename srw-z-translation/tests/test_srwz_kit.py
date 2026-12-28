@@ -35,6 +35,9 @@ class KitTests(unittest.TestCase):
     def test_bat_offers_iso_file_picker(self):
         bat = (PROJECT / "kit" / "INSTALUJ_HD.bat").read_bytes()
         self.assertIn(b"choose_iso.ps1", bat)
+        self.assertIn(b"EnableDelayedExpansion", bat)
+        self.assertIn(b"`!PS! -NoProfile", bat)
+        self.assertNotIn(b"`%PS% -NoProfile", bat)
         self.assertIn(b"OpenFileDialog", (PROJECT / "kit" / "choose_iso.ps1").read_bytes())
         self.assertNotIn(b"set /p", bat)
         self.assertIn("choose_iso.ps1", kit.KIT_FILES)

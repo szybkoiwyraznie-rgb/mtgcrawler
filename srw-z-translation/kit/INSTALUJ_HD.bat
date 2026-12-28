@@ -33,7 +33,7 @@ if not defined ISO (
     set "RESULT=2"
     goto finish
   )
-  for /f "usebackq delims=" %%I in (`%PS% -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0choose_iso.ps1"`) do set "ISO=%%I"
+  for /f "usebackq delims=" %%I in (`!PS! -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0choose_iso.ps1"`) do set "ISO=%%I"
 )
 if not defined ISO (
   echo Nie wybrano ISO.
