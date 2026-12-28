@@ -526,7 +526,17 @@ def build_scene_files(scenes: list[dict]) -> dict[str, str]:
     return files
 
 
-def render_index(scenes: list[dict]) -> str:
+def render_index(scenes: list[dict], zkn_all: list[dict]) -> str:
+    # Build participant → series lookup from encyclopedia
+    import compdata_index as cdi
+    name_to_series = {}
+    for e in zkn_all:
+        if e.get('kind') in ('CHAR', 'ROBO'):
+            name = cdi.zkn_entry_name(e)
+            series = cdi.zkn_entry_series(e)
+            if name and series and name not in name_to_series:
+                name_to_series[name] = series
+
     groups: dict[str, list[dict]] = collections.OrderedDict()
     for scene in scenes:
         groups.setdefault(group_name(scene['key']), []).append(scene)
@@ -539,10 +549,17 @@ def render_index(scenes: list[dict]) -> str:
     for name, group in groups.items():
         lines.append(f'| {name} | {len(group)} | {sum(s["lines"] for s in group)} |')
     lines += ['', '## Sceny', '',
-              '| # | grupa | scena | linii | uczestnicy |',
-              '|---|-------|-------|-------|-----------|']
+              '| # | grupa | scena | linii | uczestnicy (seria) |',
+              '|---|-------|-------|-------|---------------------|']
     for index, scene in enumerate(scenes, start=1):
-        parts = ', '.join(scene.get('participants', [])[:5])
+        parts_list = []
+        for p in scene.get('participants', [])[:5]:
+            series = name_to_series.get(p, '')
+            if series:
+                parts_list.append(f'{p} ({series})')
+            else:
+                parts_list.append(p)
+        parts = ', '.join(parts_list)
         if len(scene.get('participants', [])) > 5:
             parts += '…'
         lines.append(f'| {index} | {group_name(scene["key"])} | {scene["key"]} '
@@ -1128,11 +1145,7 @@ def main():
     scene_lines = sum(s['lines'] for s in scenes)
     print(f'Scene lines: {scene_lines}')
 
-    scene_files = build_scene_files(scenes)
-    scene_files['spis-scen.md'] = render_index(scenes)
-    print(f'Scene files: {len(scene_files)}')
-
-    # ZKN encyclopedia
+    # ZKN encyclopedia (needed for series data in spis-scen.md)
     zkn_all = []
     for fname in ['MtVZknKW.bin', 'MtVZknPt.bin', 'MtVZknRt.bin']:
         path = D / fname
@@ -1141,6 +1154,10 @@ def main():
             print(f'{fname}: {len(entries)} entries')
             zkn_all.extend(entries)
     print(f'Total ZKN entries: {len(zkn_all)}')
+
+    scene_files = build_scene_files(scenes)
+    scene_files['spis-scen.md'] = render_index(scenes, zkn_all)
+    print(f'Scene files: {len(scene_files)}')
 
     # Spirits
     spirits, spirit_descs = [], []

@@ -140,8 +140,8 @@ def parse_md_pl(text: str) -> list[dict]:
 def main():
     parser = argparse.ArgumentParser(
         description='Apply Polish translations from MD files to SRW Z ISO')
-    parser.add_argument('--md-dir', required=True,
-                        help='Directory with .md files from sceny.zip')
+    parser.add_argument('--md-dir', default=str(HERE / 'build' / 'plik_dla_tlumacza'),
+                        help='Directory with .md files from sceny.zip (default: build/plik_dla_tlumacza)')
     parser.add_argument('--iso', required=True,
                         help='Path to original SRW Z ISO')
     parser.add_argument('--dry-run', action='store_true',
