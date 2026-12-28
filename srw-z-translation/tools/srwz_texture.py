@@ -6,11 +6,14 @@ This module deliberately separates three things which are often conflated:
 * decoding a linear indexed image with an explicitly selected palette;
 * reconstructing GS blocks and calculating XXH3 texture/palette hashes.
 
-The indexed decoder and the GS layout were checked against a small set of
-owner-supplied PCSX2 control dumps.  That is not proof of runtime TEX0/TEXA or
-CLUT association, and it is not a general PS2 texture emulator.  PSMT4HL,
-PSMT4HH, PSM36 and direct-color pictures are rejected unless a future
-validated implementation is added.
+The GS layouts and expanded reads are checked with synthetic scalar
+references.  A previous checkpoint also compared selected indexed candidates
+with owner-supplied PCSX2 control dumps; that is not proof of runtime TEX0/
+TEXA or CLUT association, and it is not a general PS2 texture emulator.
+Synthetic coverage includes PSMT4/PSMT8, PSMT8H, PSMT4HL/PSMT4HH (including
+PSM 36/44), and direct-color PSMCT16/PSMCT24/PSMCT32.  Runtime regions and
+mip chains are not modeled; overlapping transfers and the remaining PSM
+variants are deliberately rejected instead of being guessed.
 
 Game inputs and generated images belong in the ignored ``local/`` directory.
 The tests use synthetic data and do not require game files.
@@ -31,20 +34,121 @@ import xxhash
 
 try:  # Support both ``python tools/srwz_texture.py`` and package imports.
     from .gs_tables import (
-        BLOCK_TABLE_4, BLOCK_TABLE_8, COLUMN_TABLE_4, COLUMN_TABLE_8,
+        BLOCK_TABLE_4, BLOCK_TABLE_8, BLOCK_TABLE_16, BLOCK_TABLE_32,
+        COLUMN_TABLE_4, COLUMN_TABLE_8, COLUMN_TABLE_16, COLUMN_TABLE_32,
         CLUT_T16_I4, CLUT_T16_I8, CLUT_T32_I4, CLUT_T32_I8,
     )
 except ImportError:  # pragma: no cover - exercised by the command-line script
     from gs_tables import (
-        BLOCK_TABLE_4, BLOCK_TABLE_8, COLUMN_TABLE_4, COLUMN_TABLE_8,
+        BLOCK_TABLE_4, BLOCK_TABLE_8, BLOCK_TABLE_16, BLOCK_TABLE_32,
+        COLUMN_TABLE_4, COLUMN_TABLE_8, COLUMN_TABLE_16, COLUMN_TABLE_32,
         CLUT_T16_I4, CLUT_T16_I8, CLUT_T32_I4, CLUT_T32_I8,
     )
 
 GS_MEMORY_SIZE = 4 * 1024 * 1024
 GS_BLOCK_SIZE = 256
 GS_MAX_BLOCKS = GS_MEMORY_SIZE // GS_BLOCK_SIZE
+PSMCT32 = 0
+PSMCT24 = 1
+PSMCT16 = 2
 PSMT8 = 19
 PSMT4 = 20
+PSMT8H = 27
+PSMT4HL = 36
+PSMT4HH = 44
+
+# PCSX2's PSM metadata for the formats implemented below.  ``layout`` is the
+# storage swizzle, ``bits`` is the storage unit, ``palette`` is the CLUT size
+# (zero for direct color), and ``fmsk`` is the mask used by HashTextureLevel
+# to decide whether expanded pixels must be hashed instead of raw GS blocks.
+_FORMAT_INFO = {
+    PSMCT32: {"layout": 32, "bits": 32, "palette": 0, "fmsk": 0xFFFFFFFF,
+              "block": (8, 8)},
+    PSMCT24: {"layout": 32, "bits": 32, "palette": 0, "fmsk": 0x00FFFFFF,
+              "block": (8, 8)},
+    PSMCT16: {"layout": 16, "bits": 16, "palette": 0, "fmsk": 0x80F8F8F8,
+              "block": (16, 8)},
+    PSMT8: {"layout": 8, "bits": 8, "palette": 256, "fmsk": 0xFFFFFFFF,
+            "block": (16, 16)},
+    PSMT4: {"layout": 4, "bits": 4, "palette": 16, "fmsk": 0xFFFFFFFF,
+            "block": (32, 16)},
+    PSMT8H: {"layout": 32, "bits": 32, "palette": 256, "fmsk": 0xFF000000,
+             "block": (8, 8)},
+    PSMT4HL: {"layout": 32, "bits": 32, "palette": 16, "fmsk": 0x0F000000,
+              "block": (8, 8)},
+    PSMT4HH: {"layout": 32, "bits": 32, "palette": 16, "fmsk": 0xF0000000,
+              "block": (8, 8)},
+}
+
+
+def format_info(picture: dict) -> dict:
+    """Return PCSX2 metadata for a supported PSM, or raise explicitly."""
+
+    try:
+        return _FORMAT_INFO[picture["psm"]]
+    except KeyError as exc:
+        raise UnsupportedError(f"unsupported GS pixel format: PSM {picture.get('psm')}") from exc
+
+
+_FORMAT_IMAGE_TYPES = {
+    PSMCT16: 1,
+    PSMCT24: 2,
+    PSMCT32: 3,
+    PSMT4: 4,
+    PSMT4HL: 4,
+    PSMT4HH: 4,
+    PSMT8: 5,
+    PSMT8H: 5,
+}
+
+
+def _image_payload(picture: dict, data: bytes) -> bytes:
+    """Return the linear TIM2 payload after checking its declared format.
+
+    Only the base image (TIM2 mip count 1) with a tightly packed linear
+    payload is accepted.  Mip chains and CLUT-only records need their own
+    layout/transfer handling.  The game catalog uses packed rows with an even
+    width for 4-bit images; odd-width 4-bit transfers need a separate
+    row-padding/transfer contract, so accepting them as one continuous nibble
+    stream would be a guess.
+    """
+
+    psm = picture["psm"]
+    format_info(picture)
+    mip = picture.get("mip", 1)
+    if mip != 1:
+        raise UnsupportedError(
+            f"TIM2 mip count {mip} requires explicit mip/CLUT-only record handling; "
+            "only the base image (mip count 1) is supported")
+    expected_type = _FORMAT_IMAGE_TYPES[psm]
+    if picture.get("img_type", expected_type) != expected_type:
+        raise UnsupportedError(
+            f"TIM2 img_type {picture.get('img_type')} does not match PSM {psm} "
+            f"(expected {expected_type})")
+    count = picture["w"] * picture["h"]
+    if psm in (PSMT4, PSMT4HL, PSMT4HH):
+        if picture["w"] & 1:
+            raise UnsupportedError("odd-width 4-bit TIM2 rows require an explicit row-padding contract")
+        expected_size = (count + 1) // 2
+    elif psm in (PSMT8, PSMT8H):
+        expected_size = count
+    elif psm == PSMCT16:
+        expected_size = count * 2
+    elif psm == PSMCT24:
+        expected_size = count * 3
+    elif psm == PSMCT32:
+        expected_size = count * 4
+    else:  # pragma: no cover - format_info rejects unknown formats first
+        raise UnsupportedError(f"unsupported GS pixel format: PSM {psm}")
+    if picture.get("img_sz", expected_size) != expected_size:
+        raise DecodeError(
+            f"PSM {psm} image size {picture.get('img_sz')} does not match "
+            f"{picture['w']}x{picture['h']} payload {expected_size}")
+    start = picture["img_off"]
+    stop = start + expected_size
+    if start < 0 or stop > len(data):
+        raise DecodeError("TIM2 image payload is outside the input")
+    return data[start:stop]
 
 
 class TIM2Error(ValueError):
@@ -61,7 +165,7 @@ class UnsupportedError(DecodeError):
 
 @dataclass(frozen=True)
 class AlphaMode:
-    """TEXA values used to expand 16-bit colors.
+    """TEXA values used to expand 16-bit and 24-bit colors.
 
     TIM2 does not contain the runtime TEXA register.  These values are an
     explicit preview assumption, never evidence about the game's runtime.
@@ -225,24 +329,41 @@ def iter_banlz_records(data: bytes, expected_sizes: Sequence[int] | None = None)
 
 
 class GsLayout:
-    """PCSX2 GS pixel and block addressing for PSMT4 and PSMT8.
+    """PCSX2 GS pixel and block addressing for 4/8/16/32-bit storage.
 
-    Addresses returned by :meth:`pa` are in storage units: nibbles for 4-bit
-    pictures and bytes for 8-bit pictures.  Block numbers are byte-block
-    numbers, as used by PCSX2's texture cache.
+    Addresses returned by :meth:`pa` are in storage units: nibbles, bytes,
+    16-bit words or 32-bit words.  Block numbers are byte-block numbers, as
+    used by PCSX2's texture cache.
     """
 
     def __init__(self, bits: int):
-        if bits not in (4, 8):
-            raise UnsupportedError(f"GS hash layout is implemented only for 4/8-bit indexed pictures, got {bits}")
+        if bits not in (4, 8, 16, 32):
+            raise UnsupportedError(f"GS layout is implemented only for 4/8/16/32-bit storage, got {bits}")
         self.bits = bits
-        if bits == 8:
+        if bits == 32:
+            self.page_w, self.page_h = 64, 32
+            self.block_w, self.block_h = 8, 8
+            self.bt = np.asarray(BLOCK_TABLE_32, dtype=np.int64)
+            self.ct = np.asarray(COLUMN_TABLE_32, dtype=np.int64)
+            self.page_shift_x, self.page_shift_y = 6, 5
+            self.block_shift_x, self.block_shift_y = 3, 3
+            self.row_y = np.zeros(8, dtype=np.int64)
+        elif bits == 16:
+            self.page_w, self.page_h = 64, 64
+            self.block_w, self.block_h = 16, 8
+            self.bt = np.asarray(BLOCK_TABLE_16, dtype=np.int64)
+            self.ct = np.asarray(COLUMN_TABLE_16, dtype=np.int64)
+            self.page_shift_x, self.page_shift_y = 6, 6
+            self.block_shift_x, self.block_shift_y = 4, 3
+            self.row_y = np.zeros(8, dtype=np.int64)
+        elif bits == 8:
             self.page_w, self.page_h = 128, 64
             self.block_w, self.block_h = 16, 16
             self.bt = np.asarray(BLOCK_TABLE_8, dtype=np.int64)
             self.ct = np.asarray(COLUMN_TABLE_8, dtype=np.int64)
             self.page_shift_x, self.page_shift_y = 7, 6
             self.block_shift_x, self.block_shift_y = 4, 4
+            self.row_y = np.asarray([0, 0, 2, 2, 2, 2, 0, 0], dtype=np.int64)
         else:
             self.page_w, self.page_h = 128, 128
             self.block_w, self.block_h = 32, 16
@@ -250,10 +371,10 @@ class GsLayout:
             self.ct = np.asarray(COLUMN_TABLE_4, dtype=np.int64)
             self.page_shift_x, self.page_shift_y = 7, 7
             self.block_shift_x, self.block_shift_y = 5, 4
+            self.row_y = np.asarray([0, 0, 2, 2, 2, 2, 0, 0], dtype=np.int64)
         self.block_size = self.block_w * self.block_h
         self.page_size = self.block_size * self.bt.size
         self.page_mask = self.page_h - 1
-        self.row_y = np.asarray([0, 0, 2, 2, 2, 2, 0, 0], dtype=np.int64)
 
     def px_offset(self, x, y):
         """Return the page-local storage offset for pixel coordinates."""
@@ -281,13 +402,15 @@ class GsLayout:
         base = base + self.px_offset(np.zeros_like(x), y & self.page_mask)
         row_y = self.row_y[y & 7]
         row = self.px_offset(x % 2048, row_y) - self.px_offset(np.zeros_like(x), row_y)
-        return base + row
+        # GSOffset returns a u32; retain its wraparound for extreme addresses.
+        return (base + row) & 0xFFFFFFFF
 
     def block_numbers(self, width: int, height: int, bp: int = 0, bw: int = 1) -> list[int]:
         """Return the block traversal used by PCSX2 ``HashTextureLevel``.
 
-        This is for the full, block-aligned textures accepted by
-        :meth:`reconstruct`; region and partial-block expansion are separate.
+        The traversal is used for raw full-block hashes.  Partial-block
+        expansion is handled separately by :meth:`reconstruct` and the hash
+        caller; runtime regions are not inferred here.
         """
 
         if width <= 0 or height <= 0:
@@ -313,28 +436,41 @@ class GsLayout:
                     current_bp += 32
         return result
 
-    def reconstruct(self, picture: dict, data: bytes) -> tuple[bytes, np.ndarray, list[int]]:
-        """Write a linear indexed image into GS memory and hash its blocks.
+    def reconstruct(self, picture: dict, data: bytes, *,
+                    allow_partial: bool = False) -> tuple[bytes, np.ndarray, list[int]]:
+        """Write a linear TIM2 image into a private GS-memory image.
 
-        Only full-block, non-region pictures are accepted.  Overlapping GS
-        writes and partial blocks require transfer/expansion semantics and are
-        rejected instead of being silently guessed.
+        The returned block stream is the raw GS-block representation.  The
+        caller can instead read expanded pixels from ``memory_view`` when
+        PCSX2's ``HashTextureLevel`` requires that representation.  Overlapping
+        writes are rejected; partial blocks are accepted only when the caller
+        explicitly requests the expansion path.
         """
 
         psm = picture["psm"]
-        if psm == PSMT4:
-            layout = GsLayout(4)
-            source = _unpack4(data[picture["img_off"]:picture["img_off"] + picture["img_sz"]],
-                              picture["w"] * picture["h"])
-        elif psm == PSMT8:
-            layout = GsLayout(8)
-            source = _unpack8(data[picture["img_off"]:picture["img_off"] + picture["img_sz"]],
-                              picture["w"] * picture["h"])
-        else:
-            raise UnsupportedError(f"GS block hashing is implemented only for PSMT4/PSMT8, got PSM {psm}")
-        if picture["w"] % layout.block_w or picture["h"] % layout.block_h:
+        info = format_info(picture)
+        if self.bits != info["layout"]:
+            raise UnsupportedError(f"PSM {psm} requires the {info['layout']}-bit GS layout, not {self.bits}")
+        layout = self
+        width, height = picture["w"], picture["h"]
+        raw = _image_payload(picture, data)
+        count = width * height
+        if not allow_partial and (width % layout.block_w or height % layout.block_h):
             raise UnsupportedError("partial GS blocks require PCSX2's expansion path")
-        yy, xx = np.mgrid[0:picture["h"], 0:picture["w"]]
+        if psm in (PSMT4, PSMT4HL, PSMT4HH):
+            source = _unpack4(raw, count)
+        elif psm in (PSMT8, PSMT8H):
+            source = _unpack8(raw, count)
+        elif psm == PSMCT16:
+            source = _unpack16(raw, count)
+        elif psm == PSMCT24:
+            source = _unpack24(raw, count)
+        elif psm == PSMCT32:
+            source = _unpack32(raw, count)
+        else:  # format_info normally catches this first.
+            raise UnsupportedError(f"unsupported GS pixel format: PSM {psm}")
+
+        yy, xx = np.mgrid[0:height, 0:width]
         addresses = layout.pa(xx, yy, picture["tbp0"], picture["tbw"]).ravel()
         if len(np.unique(addresses)) != len(addresses):
             raise UnsupportedError("overlapping GS writes need transfer-order reconstruction")
@@ -346,14 +482,44 @@ class GsLayout:
             if addresses.max() >= GS_MEMORY_SIZE:
                 raise DecodeError("GS address outside memory")
             memory_view[addresses] = source
-        else:
+        elif psm == PSMT4:
             if addresses.max() >= GS_MEMORY_SIZE * 2:
                 raise DecodeError("GS nibble address outside memory")
             byte_addresses = addresses >> 1
             even = (addresses & 1) == 0
             memory_view[byte_addresses[even]] |= source[even]
             memory_view[byte_addresses[~even]] |= source[~even] << 4
-        blocks = layout.block_numbers(picture["w"], picture["h"], picture["tbp0"], picture["tbw"])
+        elif psm == PSMCT16:
+            view = np.frombuffer(memory, dtype="<u2")
+            if addresses.max() >= view.size:
+                raise DecodeError("GS 16-bit address outside memory")
+            view[addresses] = source
+        elif psm == PSMCT32:
+            view = np.frombuffer(memory, dtype="<u4")
+            if addresses.max() >= view.size:
+                raise DecodeError("GS 32-bit address outside memory")
+            view[addresses] = source
+        elif psm == PSMCT24:
+            view = np.frombuffer(memory, dtype="<u4")
+            if addresses.max() >= view.size:
+                raise DecodeError("GS 24-bit address outside memory")
+            # PS2 PSMCT24 writes preserve the high byte of each GS word.
+            view[addresses] = (view[addresses] & 0xFF000000) | (source & 0x00FFFFFF)
+        else:
+            view = np.frombuffer(memory, dtype="<u4")
+            if addresses.max() >= view.size:
+                raise DecodeError("GS high-format address outside memory")
+            source32 = source.astype(np.uint32)
+            if psm == PSMT8H:
+                view[addresses] = (view[addresses] & 0x00FFFFFF) | (source32 << 24)
+            elif psm == PSMT4HL:
+                view[addresses] = (view[addresses] & 0xF0FFFFFF) | ((source32 & 0x0F) << 24)
+            elif psm == PSMT4HH:
+                view[addresses] = (view[addresses] & 0x0FFFFFFF) | ((source32 & 0x0F) << 28)
+            else:  # pragma: no cover - guarded by format_info
+                raise UnsupportedError(f"unsupported high format: PSM {psm}")
+
+        blocks = layout.block_numbers(width, height, picture["tbp0"], picture["tbw"])
         if any((n + 1) * GS_BLOCK_SIZE > GS_MEMORY_SIZE for n in blocks):
             raise DecodeError("GS block outside memory")
         stream = b"".join(memory[n * GS_BLOCK_SIZE:(n + 1) * GS_BLOCK_SIZE] for n in blocks)
@@ -373,17 +539,40 @@ def _unpack4(raw: bytes, count: int) -> np.ndarray:
     return ((values[:, None] >> np.array([0, 4], dtype=np.uint8)) & 15).reshape(-1)[:count].copy()
 
 
-def indexed_indices(picture: dict, data: bytes) -> np.ndarray:
-    """Decode a linear PSMT4/PSMT8 index stream to an ``(h, w)`` array."""
+def _unpack16(raw: bytes, count: int) -> np.ndarray:
+    if len(raw) < count * 2:
+        raise DecodeError(f"short 16-bit image: {len(raw)} < {count * 2}")
+    return np.frombuffer(raw, dtype="<u2", count=count).copy()
 
-    if picture["psm"] == PSMT4:
-        indices = _unpack4(data[picture["img_off"]:picture["img_off"] + picture["img_sz"]],
-                           picture["w"] * picture["h"])
-    elif picture["psm"] == PSMT8:
-        indices = _unpack8(data[picture["img_off"]:picture["img_off"] + picture["img_sz"]],
-                           picture["w"] * picture["h"])
+
+def _unpack32(raw: bytes, count: int) -> np.ndarray:
+    if len(raw) < count * 4:
+        raise DecodeError(f"short 32-bit image: {len(raw)} < {count * 4}")
+    return np.frombuffer(raw, dtype="<u4", count=count).copy()
+
+
+def _unpack24(raw: bytes, count: int) -> np.ndarray:
+    if len(raw) < count * 3:
+        raise DecodeError(f"short 24-bit image: {len(raw)} < {count * 3}")
+    values = np.frombuffer(raw, dtype=np.uint8, count=count * 3).reshape(count, 3).astype(np.uint32)
+    return values[:, 0] | (values[:, 1] << 8) | (values[:, 2] << 16)
+
+
+def indexed_indices(picture: dict, data: bytes) -> np.ndarray:
+    """Decode a linear indexed TIM2 stream to an ``(h, w)`` array.
+
+    PSMT8H, PSMT4HL and PSMT4HH use the same linear TIM2 index payload as
+    their base formats; their different high-bit GS storage is handled only
+    during GS reconstruction.
+    """
+
+    psm = picture["psm"]
+    if psm in (PSMT4, PSMT4HL, PSMT4HH):
+        indices = _unpack4(_image_payload(picture, data), picture["w"] * picture["h"])
+    elif psm in (PSMT8, PSMT8H):
+        indices = _unpack8(_image_payload(picture, data), picture["w"] * picture["h"])
     else:
-        raise UnsupportedError(f"indexed preview requires PSMT4/PSMT8, got PSM {picture['psm']}")
+        raise UnsupportedError(f"indexed preview requires an indexed PSM, got PSM {psm}")
     return indices.reshape(picture["h"], picture["w"])
 
 
@@ -399,6 +588,17 @@ def expand16(values: np.ndarray, alpha: AlphaMode = AlphaMode()) -> np.ndarray:
         alpha.ta1,
         np.where((alpha.aem == 0) | (values != 0), alpha.ta0, 0),
     ).astype(np.uint32)
+    return np.stack((red, green, blue, alpha_values), axis=-1).astype(np.uint8)
+
+
+def expand24(values: np.ndarray, alpha: AlphaMode = AlphaMode()) -> np.ndarray:
+    """Expand packed RGB24 values using PCSX2's TEXA.AEM/TA0 rule."""
+
+    values = np.asarray(values, dtype=np.uint32)
+    red = values & 0xFF
+    green = (values >> 8) & 0xFF
+    blue = (values >> 16) & 0xFF
+    alpha_values = np.where((alpha.aem == 0) | (values != 0), alpha.ta0, 0)
     return np.stack((red, green, blue, alpha_values), axis=-1).astype(np.uint8)
 
 
@@ -464,7 +664,7 @@ def palette_rgba(picture: dict, data: bytes, unit: int = 0,
     if entries is None:
         if clut_type not in (1, 3):
             raise UnsupportedError(f"unsupported CLUT type: {clut_type}")
-        entries = 16 if picture["psm"] == PSMT4 else 256 if picture["psm"] == PSMT8 else 0
+        entries = format_info(picture)["palette"]
         if entries == 0:
             raise UnsupportedError("specify CLUT entry count for this picture format")
     if entries not in (16, 32, 256):
@@ -504,13 +704,108 @@ def decode_indexed(image_picture: dict, image_data: bytes, palette_picture: dict
     return palette[indices]
 
 
-def gs_hash(picture: dict, data: bytes) -> str:
-    """Return a PCSX2-style block hash for a supported full-block picture."""
+def decode_direct(picture: dict, data: bytes, alpha: AlphaMode = AlphaMode()) -> np.ndarray:
+    """Decode a direct-color TIM2 picture without inventing a palette."""
 
-    if picture["psm"] not in (PSMT4, PSMT8):
-        raise UnsupportedError(f"GS hash is not implemented for PSM {picture['psm']}")
-    layout = GsLayout(4 if picture["psm"] == PSMT4 else 8)
-    stream, _memory, _blocks = layout.reconstruct(picture, data)
+    psm = picture["psm"]
+    raw = _image_payload(picture, data)
+    count = picture["w"] * picture["h"]
+    if psm == PSMCT32:
+        values = _unpack32(raw, count)
+        return values.astype("<u4").view(np.uint8).reshape(picture["h"], picture["w"], 4).copy()
+    if psm == PSMCT24:
+        return expand24(_unpack24(raw, count), alpha).reshape(picture["h"], picture["w"], 4)
+    if psm == PSMCT16:
+        return expand16(_unpack16(raw, count), alpha).reshape(picture["h"], picture["w"], 4)
+    raise UnsupportedError(f"direct-color preview requires PSMCT32/24/16, got PSM {psm}")
+
+
+def decode_rgba(image_picture: dict, image_data: bytes, palette_picture: dict | None = None,
+                palette_data: bytes | None = None, unit: int = 0,
+                alpha: AlphaMode = AlphaMode(), entries: int | None = None,
+                permutation: str | None = None) -> np.ndarray:
+    """Decode direct color or an explicitly palette-associated indexed image."""
+
+    if image_picture["psm"] in (PSMCT32, PSMCT24, PSMCT16):
+        return decode_direct(image_picture, image_data, alpha)
+    return decode_indexed(image_picture, image_data, palette_picture, palette_data,
+                          unit=unit, alpha=alpha, entries=entries, permutation=permutation)
+
+
+def _expanded_hash_bytes(picture: dict, memory_view: np.ndarray,
+                         alpha: AlphaMode | None) -> bytes:
+    """Read the visible pixels in PCSX2's expanded-hash row order."""
+
+    psm = picture["psm"]
+    info = format_info(picture)
+    layout = GsLayout(info["layout"])
+    yy, xx = np.mgrid[0:picture["h"], 0:picture["w"]]
+    addresses = layout.pa(xx, yy, picture["tbp0"], picture["tbw"])
+    if info["palette"]:
+        if psm in (PSMT4, PSMT4HL, PSMT4HH):
+            if psm == PSMT4:
+                packed = memory_view[addresses >> 1]
+                values = np.where((addresses & 1) == 0, packed & 0x0F, (packed >> 4) & 0x0F)
+            else:
+                words = np.frombuffer(memory_view, dtype="<u4")
+                if psm == PSMT4HL:
+                    values = (words[addresses] >> 24) & 0x0F
+                else:
+                    values = (words[addresses] >> 28) & 0x0F
+        elif psm == PSMT8:
+            values = memory_view[addresses]
+        else:  # PSMT8H
+            words = np.frombuffer(memory_view, dtype="<u4")
+            values = words[addresses] >> 24
+        return np.ascontiguousarray(values, dtype=np.uint8).tobytes()
+
+    if psm == PSMCT32:
+        words = np.frombuffer(memory_view, dtype="<u4")
+        rgba = words[addresses].astype("<u4").view(np.uint8).reshape(picture["h"], picture["w"], 4)
+        return np.ascontiguousarray(rgba).tobytes()
+    if psm == PSMCT24:
+        words = np.frombuffer(memory_view, dtype="<u4")
+        if alpha is None:
+            raise DecodeError("TEXA is required for PSMCT24 expanded hashing")
+        rgba = expand24(words[addresses] & 0x00FFFFFF, alpha)
+        return np.ascontiguousarray(rgba).tobytes()
+    if psm == PSMCT16:
+        words = np.frombuffer(memory_view, dtype="<u2")
+        if alpha is None:
+            raise DecodeError("TEXA is required for PSMCT16 expanded hashing")
+        rgba = expand16(words[addresses], alpha)
+        return np.ascontiguousarray(rgba).tobytes()
+    raise UnsupportedError(f"expanded hashing is not implemented for PSM {psm}")
+
+
+def gs_hash(picture: dict, data: bytes, alpha: AlphaMode | None = None) -> str:
+    """Return a PCSX2-style TEX0 hash for a supported, full-dimension picture.
+
+    This implements the raw-block and expanded-pixel paths from PCSX2's
+    ``HashTextureLevel`` for the formats in ``_FORMAT_INFO``.  Runtime regions
+    are not modeled; non-power-of-two or mismatched TIM2/TEX0 dimensions are
+    rejected because they need separate transfer/region evidence.  PSMCT16/
+    PSMCT24 require an explicit ``AlphaMode`` because their expanded hash
+    depends on TEXA.
+    """
+
+    psm = picture["psm"]
+    info = format_info(picture)
+    tw, th = 1 << picture["tw"], 1 << picture["th"]
+    if (picture["w"], picture["h"]) != (tw, th):
+        raise UnsupportedError(
+            f"TIM2 dimensions {picture['w']}x{picture['h']} do not match TEX0 {tw}x{th}; "
+            "runtime region/transfer reconstruction is required")
+    if psm in (PSMCT16, PSMCT24) and alpha is None:
+        raise DecodeError(f"TEXA is required for PSM {psm} hashing")
+
+    block_w, block_h = info["block"]
+    expanded = info["fmsk"] != 0xFFFFFFFF or tw < block_w or th < block_h
+    # A non-block-aligned full-dimension texture takes PCSX2's expansion path.
+    # Only visible pixels are hashed; padding bytes are deliberately excluded.
+    layout = GsLayout(info["layout"])
+    raw_stream, memory_view, _blocks = layout.reconstruct(picture, data, allow_partial=True)
+    stream = _expanded_hash_bytes(picture, memory_view, alpha) if expanded else raw_stream
     # PCSX2 uses %PRIx64: leading zeroes are not padded in names.
     return f"{xxhash.xxh3_64(stream).intdigest():x}"
 
@@ -528,15 +823,17 @@ def palette_hash(picture: dict, data: bytes, unit: int = 0,
 
 def replacement_bits(picture: dict, unused0: int = 0,
                      alpha: AlphaMode | None = None) -> int:
-    """Encode PSM/TW/TH and optional alpha fields for replacement names.
+    """Encode PSM/TW/TH and PCSX2's optional TEXA name fields.
 
     PCSX2 v2.9.144 calls bit 14 ``unused0`` and clears it.  Older dumps used
-    this field for TCC; it is not an alpha flag.  Alpha is only encoded when
-    explicitly supplied, because runtime TEXA state is not present in TIM2.
+    this field for TCC; it is not an alpha flag.  ``HashCacheKey::Create``
+    retains TEXA only for non-palette formats with ``fmt > 0`` (PSMCT16 and
+    PSMCT24 here), so alpha fields stay zero for PSMCT32 and indexed formats.
+    Runtime TEXA is never inferred from TIM2.
     """
 
     bits = picture["psm"] | (picture["tw"] << 6) | (picture["th"] << 10) | ((unused0 & 1) << 14)
-    if alpha is not None:
+    if alpha is not None and picture["psm"] in (PSMCT16, PSMCT24):
         bits |= alpha.ta0 << 15
         bits |= alpha.aem << 23
         bits |= alpha.ta1 << 24
@@ -550,10 +847,14 @@ def replacement_name(tex0_hash: str, clut_hash: str | None, picture: dict,
     Hashes use ``%PRIx64`` formatting (no leading zeroes), while the final
     32-bit field is eight hexadecimal digits.  Pass ``unused0=1`` only when
     reproducing an older dump whose TCC bit was set; current PCSX2 clears it.
+    A CLUT hash is emitted only for formats which actually have a palette;
+    direct-color names do not acquire a spurious CLUT field.
     """
 
     tex0_hash = f"{int(tex0_hash, 16):x}"
     bits = f"{replacement_bits(picture, unused0, alpha):08x}"
+    if clut_hash is not None and not format_info(picture)["palette"]:
+        clut_hash = None
     if clut_hash is None:
         return f"{tex0_hash}-{bits}.png"
     clut_hash = f"{int(clut_hash, 16):x}"
@@ -640,7 +941,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     cat = sub.add_parser("catalog", help="write a structural TIM2 catalog")
     cat.add_argument("--input-dir", type=Path, required=True)
     cat.add_argument("--output", type=Path, required=True)
-    preview = sub.add_parser("preview", help="decode one indexed TIM2 picture to PNG")
+    preview = sub.add_parser("preview", help="decode one indexed or direct-color TIM2 picture to PNG")
     preview.add_argument("--source", type=Path, required=True)
     preview.add_argument("--offset", type=lambda x: int(x, 0), required=True)
     preview.add_argument("--picture", type=int, default=0)
@@ -684,10 +985,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             palette_data, palette_picture = _picture_at(args.palette_source, args.palette_offset, args.palette_picture)
         alpha = AlphaMode(args.alpha_ta0, args.alpha_ta1, args.alpha_aem)
         permutation = None if getattr(args, "palette_permutation", "default") == "default" else getattr(args, "palette_permutation", None)
+        direct_color = picture["psm"] in (PSMCT32, PSMCT24, PSMCT16)
+        if direct_color and (args.palette_source is not None or args.palette_offset is not None):
+            raise DecodeError("palette arguments are not used for direct-color PSMCT32/24/16")
         if args.command == "preview":
-            image = decode_indexed(picture, data, palette_picture, palette_data,
-                                   unit=args.palette_unit, alpha=alpha,
-                                   entries=args.palette_entries, permutation=permutation)
+            image = decode_rgba(picture, data, palette_picture, palette_data,
+                                unit=args.palette_unit, alpha=alpha,
+                                entries=args.palette_entries, permutation=permutation)
             from PIL import Image
             args.output.parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(image, "RGBA").save(args.output)
@@ -696,7 +1000,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = {"source": str(args.source), "tim2_offset": args.offset,
                   "picture": picture["pic_index"], "psm": picture["psm"],
                   "dimensions": [picture["w"], picture["h"]],
-                  "tex0_hash": gs_hash(picture, data),
+                  "tex0_hash": gs_hash(picture, data, alpha=alpha),
                   "alpha_assumption": [alpha.ta0, alpha.ta1, alpha.aem]}
         if args.palette_source is not None:
             result["palette"] = {
@@ -706,12 +1010,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                                      alpha=alpha, entries=args.palette_entries, permutation=permutation),
             }
             result["replacement_name_current"] = replacement_name(
-                result["tex0_hash"], result["palette"]["hash"], picture)
+                result["tex0_hash"], result["palette"]["hash"], picture, alpha=alpha)
             result["replacement_name_old_dump"] = replacement_name(
-                result["tex0_hash"], result["palette"]["hash"], picture, unused0=1)
+                result["tex0_hash"], result["palette"]["hash"], picture, unused0=1, alpha=alpha)
         else:
-            result["replacement_name_current"] = replacement_name(result["tex0_hash"], None, picture)
-            result["replacement_name_old_dump"] = replacement_name(result["tex0_hash"], None, picture, unused0=1)
+            result["replacement_name_current"] = replacement_name(
+                result["tex0_hash"], None, picture, alpha=alpha)
+            result["replacement_name_old_dump"] = replacement_name(
+                result["tex0_hash"], None, picture, unused0=1, alpha=alpha)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except (TIM2Error, DecodeError, ValueError, OSError) as exc:

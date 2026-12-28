@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import xxhash
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT / "tools"))
@@ -24,31 +25,50 @@ TEST_TMP = PROJECT / "local" / "test-tmp"
 
 def make_tim2(psm: int = st.PSMT4, width: int = 32, height: int = 16,
               tbw: int = 2, image: bytes | None = None,
-              clut: bytes | None = None) -> bytes:
-    """Build one small, structurally valid TIM2 record for tests."""
+              clut: bytes | None = None, tbp0: int = 0,
+              tw: int | None = None, th: int | None = None,
+              mip: int = 1) -> bytes:
+    """Build a small synthetic TIM2 record for any implemented PSM."""
 
-    if psm == st.PSMT4:
+    if psm in (st.PSMT4, st.PSMT4HL, st.PSMT4HH):
         image_type, clut_type, entries = 4, 1, 16
+        count = width * height
+        if width & 1:
+            raise ValueError("synthetic 4-bit rows must have even width")
         if image is None:
-            image = bytes((i * 7 + 3) & 0xFF for i in range(width * height // 2))
+            image = bytes((i * 7 + 3) & 0xFF for i in range((count + 1) // 2))
         if clut is None:
             clut = struct.pack("<16H", *[(i * 0x421 + 0x8000) & 0xFFFF for i in range(16)])
-    elif psm == st.PSMT8:
+    elif psm in (st.PSMT8, st.PSMT8H):
         image_type, clut_type, entries = 5, 3, 256
         if image is None:
             image = bytes((i * 7 + 3) & 0xFF for i in range(width * height))
         if clut is None:
             clut = b"".join(struct.pack("<I", 0x80000000 | i) for i in range(256))
+    elif psm in (st.PSMCT16, st.PSMCT24, st.PSMCT32):
+        image_type = {st.PSMCT16: 1, st.PSMCT24: 2, st.PSMCT32: 3}[psm]
+        clut_type, entries = 0, 0
+        if image is None:
+            if psm == st.PSMCT16:
+                image = b"".join(struct.pack("<H", (i * 0x421 + 0x8000) & 0xFFFF)
+                                 for i in range(width * height))
+            elif psm == st.PSMCT24:
+                image = bytes((i * 13 + 1) & 0xFF for i in range(width * height * 3))
+            else:
+                image = b"".join(struct.pack("<I", 0x80000000 | (i * 0x010203))
+                                 for i in range(width * height))
+        if clut is None:
+            clut = b""
     else:
-        raise ValueError("test builder supports indexed pictures only")
-    tw = width.bit_length() - 1
-    th = height.bit_length() - 1
-    tex0 = tbw << 14 | psm << 20 | tw << 26 | th << 30
+        raise ValueError(f"test builder does not support PSM {psm}")
+    tw = width.bit_length() - 1 if tw is None else tw
+    th = height.bit_length() - 1 if th is None else th
+    tex0 = tbp0 | tbw << 14 | psm << 20 | tw << 26 | th << 30
     total = 48 + len(image) + len(clut)
     picture = (
         struct.pack("<III", total, len(clut), len(image))
         + struct.pack("<HH", 48, entries)
-        + struct.pack("<BBBB", 0, 0, clut_type, image_type)
+        + struct.pack("<BBBB", 0, mip, clut_type, image_type)
         + struct.pack("<HH", width, height)
         + struct.pack("<Q", tex0) + struct.pack("<Q", 0)
         + struct.pack("<II", 0, 0)
@@ -91,16 +111,132 @@ class TextureTests(unittest.TestCase):
             self.assertEqual(len(blocks), 1)
             self.assertEqual(st.gs_hash(picture, blob), expected)
 
-    def test_partial_blocks_and_other_psms_are_not_guessed(self):
-        blob = make_tim2(st.PSMT4, 16, 16)
+    def test_partial_blocks_use_expanded_indices(self):
+        for psm, width, height, expected in (
+            (st.PSMT4, 16, 16, "2a1363d18856c143"),
+            (st.PSMT4, 32, 8, "2a1363d18856c143"),
+            (st.PSMT8, 8, 8, "287eb1fa9e4be2c1"),
+            (st.PSMT8, 16, 8, "67425a03650261bf"),
+        ):
+            with self.subTest(psm=psm, width=width, height=height):
+                blob = make_tim2(psm, width, height)
+                picture = st.parse_tim2(blob)[0]
+                self.assertEqual(st.gs_hash(picture, blob), expected)
+
+    def test_expanded_indexed_hash_matches_independent_pixel_stream(self):
+        for psm, width, height in (
+            (st.PSMT4, 16, 16),
+            (st.PSMT8, 8, 8),
+            (st.PSMT8H, 8, 8),
+            (st.PSMT4HL, 8, 8),
+            (st.PSMT4HH, 8, 8),
+        ):
+            with self.subTest(psm=psm):
+                blob = make_tim2(psm, width, height, tbw=4)
+                picture = st.parse_tim2(blob)[0]
+                raw = blob[picture["img_off"]:picture["img_off"] + picture["img_sz"]]
+                if psm in (st.PSMT4, st.PSMT4HL, st.PSMT4HH):
+                    expected = bytes(value for byte in raw for value in (byte & 15, byte >> 4))
+                    expected = expected[:width * height]
+                else:
+                    expected = raw[:width * height]
+                # PCSX2's rtxP path hashes one visible index byte per pixel,
+                # in row order, rather than hashing padded GS blocks.
+                expected_hash = f"{xxhash.xxh3_64(expected).intdigest():x}"
+                self.assertEqual(st.gs_hash(picture, blob), expected_hash)
+
+    def test_high_formats_use_expanded_indices(self):
+        for psm, width, height, expected in (
+            (st.PSMT8H, 16, 16, "3c38817f6d79c0da"),
+            (st.PSMT4HL, 32, 16, "c9119cd5fe91a179"),
+            (st.PSMT4HH, 32, 16, "c9119cd5fe91a179"),
+        ):
+            with self.subTest(psm=psm):
+                blob = make_tim2(psm, width, height, tbw=4)
+                picture = st.parse_tim2(blob)[0]
+                self.assertEqual(st.gs_hash(picture, blob), expected)
+                self.assertEqual(st.indexed_indices(picture, blob).shape, (height, width))
+
+    def test_direct_color_preview_and_hash(self):
+        alpha = st.AlphaMode(7, 129, 1)
+        for psm, width, height, expected_hash in (
+            (st.PSMCT32, 4, 4, "7d7d9afe137086f8"),
+            (st.PSMCT24, 8, 8, "9aac7c67e9bd8c5e"),
+            (st.PSMCT16, 16, 8, "afd4dd9605e42b01"),
+        ):
+            with self.subTest(psm=psm):
+                blob = make_tim2(psm, width, height, tbw=4)
+                picture = st.parse_tim2(blob)[0]
+                raw = blob[picture["img_off"]:picture["img_off"] + picture["img_sz"]]
+                if psm == st.PSMCT32:
+                    expected = np.frombuffer(raw, dtype=np.uint8).reshape(height, width, 4).copy()
+                    actual_hash = st.gs_hash(picture, blob)
+                else:
+                    pixels = []
+                    if psm == st.PSMCT24:
+                        values = [raw[i] | raw[i + 1] << 8 | raw[i + 2] << 16
+                                  for i in range(0, len(raw), 3)]
+                        for value in values:
+                            pixels.append((value & 0xFF, (value >> 8) & 0xFF,
+                                           (value >> 16) & 0xFF, 0 if value == 0 else 7))
+                    else:
+                        values = struct.unpack(f"<{width * height}H", raw)
+                        for value in values:
+                            a = 129 if value & 0x8000 else (0 if value == 0 else 7)
+                            pixels.append(((value & 0x1F) << 3,
+                                           ((value >> 5) & 0x1F) << 3,
+                                           ((value >> 10) & 0x1F) << 3, a))
+                    expected = np.asarray(pixels, dtype=np.uint8).reshape(height, width, 4)
+                    actual_hash = st.gs_hash(picture, blob, alpha=alpha)
+                self.assertTrue(np.array_equal(st.decode_rgba(picture, blob, alpha=alpha), expected))
+                self.assertEqual(actual_hash, expected_hash)
+                independent_hash = f"{xxhash.xxh3_64(np.ascontiguousarray(expected).tobytes()).intdigest():x}"
+                self.assertEqual(actual_hash, independent_hash)
+
+    def test_16_and_32_bit_swizzle_golden(self):
+        blob32 = make_tim2(st.PSMCT32, 16, 16, tbw=4, tbp0=3)
+        picture32 = st.parse_tim2(blob32)[0]
+        self.assertEqual(st.gs_hash(picture32, blob32), "ed0cc31e77acea9a")
+        layout32 = st.GsLayout(32)
+        self.assertEqual([int(layout32.pa(x, y, 3, 4)) for x, y in
+                          ((0, 0), (1, 0), (0, 1), (7, 7), (15, 15))],
+                         [192, 193, 194, 255, 447])
+        self.assertEqual(layout32.block_numbers(16, 16, 3, 4), [3, 4, 5, 6])
+
+        blob16 = make_tim2(st.PSMCT16, 32, 16, tbw=4, tbp0=5)
+        layout16 = st.GsLayout(16)
+        self.assertEqual([int(layout16.pa(x, y, 5, 4)) for x, y in
+                          ((0, 0), (1, 0), (0, 1), (7, 7), (31, 15))],
+                         [640, 642, 644, 766, 1151])
+        self.assertEqual(layout16.block_numbers(32, 16, 5, 4), [5, 7, 6, 8])
+
+    def test_unsupported_formats_and_invalid_payloads_are_rejected(self):
+        blob = make_tim2()
         picture = st.parse_tim2(blob)[0]
         with self.assertRaises(st.UnsupportedError):
-            st.gs_hash(picture, blob)
-        picture = dict(picture, psm=36)
+            st.indexed_indices(dict(picture, psm=63), blob)
         with self.assertRaises(st.UnsupportedError):
-            st.indexed_indices(picture, blob)
+            st.gs_hash(dict(picture, psm=63), blob)
         with self.assertRaises(st.UnsupportedError):
-            st.gs_hash(picture, blob)
+            st.indexed_indices(dict(picture, img_type=5), blob)
+        with self.assertRaises(st.DecodeError):
+            st.indexed_indices(dict(picture, img_sz=picture["img_sz"] - 1), blob)
+        with self.assertRaises(st.UnsupportedError):
+            st.indexed_indices(dict(picture, w=15), blob)
+        for mip in (0, 2):
+            with self.subTest(mip=mip):
+                with self.assertRaises(st.UnsupportedError):
+                    st.indexed_indices(dict(picture, mip=mip), blob)
+                with self.assertRaises(st.UnsupportedError):
+                    st.gs_hash(dict(picture, mip=mip), blob)
+
+        mismatch = make_tim2(st.PSMCT32, 4, 4, tw=5, th=5)
+        with self.assertRaises(st.UnsupportedError):
+            st.gs_hash(st.parse_tim2(mismatch)[0], mismatch)
+        for psm in (st.PSMCT16, st.PSMCT24):
+            direct = make_tim2(psm, 8, 8)
+            with self.assertRaises(st.DecodeError):
+                st.gs_hash(st.parse_tim2(direct)[0], direct)
 
     def test_cross_record_palette_is_explicit(self):
         zero_clut = struct.pack("<16H", *([0] * 16))
@@ -150,9 +286,20 @@ class TextureTests(unittest.TestCase):
         self.assertEqual(
             st.replacement_name("0a449ad5805b3bb2", None, picture),
             "a449ad5805b3bb2-00002214.png")
-        alpha_name = st.replacement_name("1", "2", picture,
-                                         alpha=st.AlphaMode(1, 128, 1))
-        self.assertTrue(alpha_name.endswith("-8080a214.png"))
+        alpha = st.AlphaMode(1, 128, 1)
+        # Indexed names clear TEXA in PCSX2's hash key, even if a caller
+        # supplied an alpha assumption for the preview.
+        self.assertEqual(st.replacement_name("1", "2", picture, alpha=alpha),
+                         "1-2-00002214.png")
+        for psm, suffix in ((st.PSMCT16, "8080a202"), (st.PSMCT24, "8080a201")):
+            with self.subTest(psm=psm):
+                direct = dict(picture, psm=psm)
+                # Direct-color names contain TEXA and no CLUT hash.
+                self.assertEqual(st.replacement_name("1", "2", direct, alpha=alpha),
+                                 f"1-{suffix}.png")
+        direct32 = dict(picture, psm=st.PSMCT32)
+        self.assertEqual(st.replacement_name("1", "2", direct32, alpha=alpha),
+                         "1-00002200.png")
 
 
 class XbrzTests(unittest.TestCase):
@@ -209,6 +356,21 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(manifest["scale"]["algorithm"], "none")
         self.assertEqual(manifest["original"]["dimensions"], [32, 16])
         self.assertIn("candidate", manifest["status"])
+
+    def test_direct_color_pipeline_does_not_require_a_palette(self):
+        self.source.write_bytes(make_tim2(st.PSMCT32, 4, 4))
+        output = self.root / "direct-out"
+        argv = ["run", "--image", str(self.source), "--image-offset", "0",
+                "--output-dir", str(output), "--factor", "1"]
+        with contextlib.redirect_stdout(io.StringIO()):
+            status = pipeline.main(argv)
+        self.assertEqual(status, 0)
+        import json
+        manifest = json.loads((output / "manifest.json").read_text())
+        self.assertFalse(manifest["palette"]["used"])
+        from PIL import Image
+        with Image.open(output / "original.png") as image:
+            self.assertEqual(image.size, (4, 4))
 
     def test_xbrz_and_transparent_canvas(self):
         output = self.invoke("--factor", "2", "--canvas-width", "100", "--canvas-height", "40")

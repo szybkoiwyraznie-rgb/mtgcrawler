@@ -377,9 +377,9 @@ lokalna kopia jest w `local/inputs/`. Obecność paczki nie jest walidacją.
 Stare twierdzenia o „53 teksturach” i NEAREST pozostają oznaczone jako
 historyczne, niezatwierdzone.
 
-Ograniczenia: obecny decoder/hash obsługuje tylko pełne, block-aligned
-PSMT4/PSMT8; PSMT4HL/PSMT4HH, PSM36, kolory bezpośrednie, częściowe bloki i
-regiony są odrzucane. Runtime TEXA/CLUT/CSM, unikalne skojarzenia, prawdziwy
+Ograniczenia tamtiego checkpointu: decoder/hash obsługiwał tylko pełne,
+block-aligned PSMT4/PSMT8; PSMT4HL/PSMT4HH, PSM36, kolory bezpośrednie,
+częściowe bloki i regiony były odrzucane. Runtime TEXA/CLUT/CSM, unikalne skojarzenia, prawdziwy
 pakiet 4K i działanie replacements w PCSX2 2.9.144 pozostają niepotwierdzone.
 Nie uruchomiono emulatora i nie wygenerowano pakietu 4K. Dodatkowo lokalny
 `run` dla `KvMData.bin @0x10480`, palety unit 1 i założonego TEXA 128/128/0
@@ -409,3 +409,57 @@ Wykonano lokalne, ignorowane skany bez zmiany kodu pipeline'u:
 Nie wykonano porównania pikseli, nie dobierano palet automatycznie i nie
 uznano żadnego nowego wyniku za skojarzenie runtime. Pliki probe'ów i dane
 gry pozostają w ignorowanym `local/`.
+
+## 2026-12-28 — rozszerzenie GS o 16/32-bit, high-format, direct-color i częściowe bloki
+
+Dodano tabele `BLOCK_TABLE_16/32` i `COLUMN_TABLE_16/32` z PCSX2 v2.9.144
+(`265d123dc`), rekonstrukcję prywatnej pamięci GS dla 16/32-bitowych pikseli
+oraz expanded hash dla PSMT8H, PSMT4HL/PSMT4HH, PSMCT16/24 i małych bloków.
+Direct-color podglądy PSMCT32/24/16 nie wymagają palety. Walidacja payloadu
+sprawdza `img_type`, dokładną długość i odrzuca nieudokumentowane przypadki
+zamiast zgadywać.
+
+Weryfikacja syntetyczna:
+
+```bash
+srw-z-translation/local/.venv/bin/python -m unittest discover -s srw-z-translation/tests -v
+```
+
+Wynik: **18/18 OK, 0 failures**. Testy nie czytają plików gry. Obejmują
+niezależne skalarne odniesienia dla adresowania i surowych bloków 32-bitowych,
+małych bloków PSMT4/PSMT8, high-format indeksów, direct-color RGBA/TEXA,
+niezgodnych wymiarów i niepoprawnych payloadów. Dodatkowy test porównuje
+expanded hash z niezależnie złożonym strumieniem indeksów/RGBA. Przykładowe
+golden hashe:
+surowe PSMCT32 `ed0cc31e77acea9a`; PSMT8H `3c38817f6d79c0da`;
+PSMT4HL/HH `c9119cd5fe91a179`; direct PSMCT32 `7d7d9afe137086f8`,
+PSMCT24 `9aac7c67e9bd8c5e`, PSMCT16 `afd4dd9605e42b01`.
+Dodatkowo `py_compile` i `git diff --check` zakończyły się bez błędów.
+
+Nie ponowiono wcześniejszego probe'u `validate_standalone.py` ani katalogu:
+ignorowane `local/` z danymi gry i kontrolnymi PNG nie jest dostępne w
+obecnym środowisku. Wyniki 80/80, 91 hash i 9 246 rekordów pozostają
+oznaczone jako wcześniejszy checkpoint, nie jako nowa walidacja tej rewizji.
+Nie uruchomiono emulatora, nie wygenerowano pakietu 4K i nie potwierdzono
+runtime TEXA/CLUT/CSM ani skojarzeń z grą.
+
+## 2026-12-28 — kontrakt mip/payload i nazwy podmian
+
+Doprecyzowano, że dekodowanie i `gs_hash` obsługują tylko bazowy obraz TIM2
+z `mip == 1` oraz ściśle spakowany, liniowy payload. `mip == 0` (rekord
+tylko z CLUT) i `mip > 1` (łańcuch mipmap) są odrzucane zamiast błędnie
+traktować optional mipmap header jako piksele. Nieparzyste szerokości 4-bit
+oraz payloady o niezgodnej długości nadal są odrzucane. Parser strukturalny
+nie interpretuje mipmap i nie jest dowodem poprawnego dekodowania takich
+rekordów.
+
+Poprawiono również nazwy PCSX2: TEXA jest zapisywana tylko dla PSMCT16/24,
+zgodnie z `HashCacheKey::Create`; PSMCT32 i formaty indeksowane nie otrzymują
+polów TEXA. Hash CLUT jest pomijany dla kolorów bezpośrednich. Wariant starszy
+z bitem 14 (`unused0`/dawne TCC) pozostaje dostępny tylko jako jawny wariant
+nazwy, nie jako dowód alpha.
+
+Dodatkowy efemeryczny harness porównał rekonstrukcję pamięci GS, kolejność
+bloków, expanded reads i hashe dla 21 syntetycznych przypadków z niezależną
+skalarną transkrypcją PCSX2: wszystkie przeszły. To nadal walidacja syntetyczna,
+nie test emulatora ani nowe porównanie z danymi gry.

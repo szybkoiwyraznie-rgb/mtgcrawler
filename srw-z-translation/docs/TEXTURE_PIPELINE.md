@@ -5,11 +5,14 @@
 Ten dokument opisuje narzędzia dla wznowionego, wyłącznie teksturowego zakresu
 SRW Z dla PCSX2 2.9.144. Nie jest to produkcja tłumaczenia ani praca nad SRW Y.
 
-**Potwierdzone w sandboxie:** strukturalny parser TIM2/BanLZ, wybrane kandydackie
-dekodowania PSMT4/PSMT8, hashe GS i palet dla konkretnych kontroli oraz prawdziwe
-skalowanie xBRZ. **Niepotwierdzone:** uniwersalny dekoder wszystkich formatów,
-autorytatywne skojarzenia TEX0/CLUT/TEXA, działanie podmian w emulatorze i
-kompletny pakiet 4K. Nie ma dowodu runtime od właściciela.
+**Potwierdzone syntetycznie:** strukturalny parser TIM2/BanLZ, adresowanie GS
+4/8/16/32-bitowe, indeksowane i bezpośrednie podglądy dla PSMT4/PSMT8,
+PSMT8H, PSMT4HL/HH oraz PSMCT16/24/32, hashe GS i prawdziwe skalowanie xBRZ.
+**Wcześniejszy checkpoint kontroli właścicielskiej:** wybrane kandydackie
+dekodowania PSMT4/PSMT8 i hashe dla konkretnych kontroli. **Niepotwierdzone:**
+universalny dekoder wszystkich formatów i regionów, autorytatywne skojarzenia
+TEX0/CLUT/TEXA, działanie podmian w emulatorze i kompletny pakiet 4K. Nie ma
+dowodu runtime od właściciela.
 
 Stare skrypty w `tools/experiments/`, `tools/extract_upscale_all.py` i
 `tools/upscale_4k.py` są historią eksperymentów. Nie należy ich używać jako
@@ -17,8 +20,9 @@ zatwierdzonego pipeline'u ani zastępować prawdziwego xBRZ przez NEAREST.
 
 ## Narzędzia
 
-- `tools/srwz_texture.py` — parser TIM2, sekwencyjny BanLZ, adresowanie GS PSMT4/8,
-  dekodowanie indeksów, jawnie wybrana paleta, hashe XXH3 i nazwy podmian.
+- `tools/srwz_texture.py` — parser TIM2, sekwencyjny BanLZ, adresowanie GS
+  PSMT4/PSMT8 oraz 16/32-bitowe, indeksowane i direct-color podglądy,
+  jawnie wybrana paleta, hashe XXH3 i nazwy podmian.
 - `tools/srwz_pipeline.py` — lokalne ekstrakcja jednego kandydata, manifest,
   opcjonalne xBRZ i opcjonalne przezroczyste dopełnienie canvasu.
 - `tools/xbrz.py` + `tools/xbrz_wrapper.cpp` — budowa i wywołanie xBRZ przez C ABI,
@@ -30,6 +34,29 @@ zatwierdzonego pipeline'u ani zastępować prawdziwego xBRZ przez NEAREST.
 
 Wymagania: Python 3.10+, NumPy, Pillow, xxhash i `g++` z C++17 do budowy xBRZ.
 Biblioteka xBRZ jest artefaktem builda w ignorowanym `local/build/xbrz/`.
+
+### Zakres formatów i ograniczenia
+
+Implementacja syntetyczna obejmuje:
+
+- indeksowane PSMT4/PSMT8 oraz high-format PSMT8H, PSMT4HL i PSMT4HH;
+- kolory bezpośrednie PSMCT32, PSMCT24 i PSMCT16 (bez dobierania palety);
+- surowe bloki dla pełnych, block-aligned obrazów oraz expanded hash dla
+  małych/niepełnych bloków i formatów z maską `fmsk`.
+
+Dekodowanie i `gs_hash` przyjmują tylko bazowy obraz TIM2 z `mip == 1` oraz
+ściśle spakowany, liniowy payload. `mip == 0` (rekord tylko z CLUT) i
+`mip > 1` (łańcuch mipmap) są odrzucane; optional mipmap header nie jest
+traktowany jako piksele. Parser strukturalny nie interpretuje mipmap.
+
+`gs_hash` akceptuje tylko sytuację, w której wymiary TIM2 są równe
+`1 << TW` i `1 << TH`. Nie zgaduje regionów, transferów ani niezgodnych
+wymiarów TEX0; podgląd direct-color może je wyświetlić, ale hash takiego
+obrazu jest odrzucany. Odrzucane są także nakładające się zapisy GS,
+nieparzyste szerokości 4-bitowego payloadu bez osobnego kontraktu wierszy,
+payloady o niezgodnej długości oraz formaty spoza listy. Dla PSMCT16/PSMCT24
+hash wymaga jawnego `AlphaMode`; wartości domyślne przekazywane przez CLI są
+wyłącznie założeniem podglądu, nie dowodem runtime TEXA.
 
 ## Użycie
 
@@ -74,11 +101,14 @@ runtime i skojarzenia palety.
 PCSX2 v2.9.144 używa `%PRIx64` (bez wiodących zer) dla hashów i ośmiu cyfr
 hex dla pola bits. Bit 14 jest w tym źródle `unused0` i jest czyszczony; starsze
 zrzuty miały w tym miejscu TCC. API zwraca oba warianty nazwy, a bit 14 nie jest
-traktowany jako dowód alpha.
+traktowany jako dowód alpha. Zgodnie z `HashCacheKey::Create`, pola TEXA są
+zapisywane tylko dla PSMCT16/PSMCT24; PSMCT32 i formaty indeksowane nie
+otrzymują ich, a direct-color nie otrzymuje hash CLUT.
 
-## Wyniki kontroli (kandydaty, nie autorytatywne skojarzenia)
+## Wyniki kontroli (wcześniejszy checkpoint; kandydaty, nie autorytatywne skojarzenia)
 
-Odnowiony, ignorowany probe `local/probes/validate_standalone.py` odtworzył:
+W poprzednim checkpointie ignorowany probe `local/probes/validate_standalone.py`
+odtworzył (nie ponowiono go w tej rewizji, gdy ignorowane `local/` było niedostępne):
 
 - **80/80** exact porównań RGBA dla **11** kontrolnych PNG-ów;
 - **91** sprawdzeń hashy TEX0/CLUT, **0** niezgodności;
@@ -149,9 +179,12 @@ srw-z-translation/local/.venv/bin/python -m unittest discover -s srw-z-translati
 srw-z-translation/local/.venv/bin/python srw-z-translation/local/probes/validate_standalone.py
 ```
 
-Testy syntetyczne: **12/12 OK**. Golden test xBRZ porównuje wynik z bezpośrednim
+Testy syntetyczne: **18/18 OK**. Golden test xBRZ porównuje wynik z bezpośrednim
 wywołaniem `xbrz::scale` w C++; SHA-256 surowych RGBA wynosi
 `18eee77e4859351efb13a55165fb8b68f39f0786ab2223c93d466539dd648b56`.
+Dodatkowy efemeryczny harness niezależnej skalarnej rekonstrukcji GS przeszedł
+**21/21** przypadków (pamięć, bloki, expanded reads i hashe); nie jest to test
+emulatora ani ponowne porównanie z danymi gry.
 
 ## Receipt paczki z Drive
 
@@ -169,9 +202,10 @@ zaakceptowanym wynikiem.
 
 ## Otwarte formaty i następne kroki
 
-1. PSMT4HL/PSMT4HH, PSM36, 1024×512, kolory bezpośrednie, częściowe bloki i
-   regiony wymagają osobnego zweryfikowanego implementation; obecny kod je
-   odrzuca zamiast zgadywać.
+1. Syntetyczne testy obejmują PSMT4HL/PSMT4HH (PSM 36/44), PSMT8H, kolory
+   bezpośrednie i częściowe bloki. Nie oznacza to walidacji rzeczywistych
+   plików ani runtime; regiony, 1024×512, mipmapy i nieobsługiwane warianty
+   wymagają osobnego zweryfikowanego implementation zamiast zgadywania.
 2. Trzeba ustalić runtime TEXA i rzeczywiste CLUT/CSM dla każdego kandydata;
    nie wolno wnioskować ich z duplikatów palet ani zbieżnych pikseli.
 3. Dopiero po osobnej walidacji hashy, nazw i skojarzeń można przygotować

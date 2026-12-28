@@ -80,9 +80,12 @@ def run(args: argparse.Namespace) -> dict:
     else:
         palette_source = Path(args.palette)
         palette_data, palette_picture = _picture(palette_source, args.palette_offset, args.palette_picture)
+    direct_color = image_picture["psm"] in (texture.PSMCT32, texture.PSMCT24, texture.PSMCT16)
+    if direct_color and (args.palette is not None or args.palette_offset is not None):
+        raise texture.DecodeError("palette arguments are not used for direct-color PSMCT32/24/16")
     alpha = texture.AlphaMode(args.alpha_ta0, args.alpha_ta1, args.alpha_aem)
     permutation = None if args.palette_permutation == "default" else args.palette_permutation
-    rgba = texture.decode_indexed(
+    rgba = texture.decode_rgba(
         image_picture, image_data, palette_picture, palette_data,
         unit=args.palette_unit, alpha=alpha, entries=args.palette_entries,
         permutation=permutation,
@@ -101,6 +104,8 @@ def run(args: argparse.Namespace) -> dict:
                     "tim2_offset": args.palette_offset if args.palette is not None else args.image_offset,
                     "picture": palette_picture["pic_index"], "unit": args.palette_unit,
                     "entries": args.palette_entries, "permutation": permutation or "default",
+                    "used": not direct_color,
+                    "note": "not used for direct-color PSMCT32/24/16" if direct_color else "explicit candidate association",
                     "alpha_assumption": [alpha.ta0, alpha.ta1, alpha.aem]},
         "original": {"file": original_path.name, "dimensions": [rgba.shape[1], rgba.shape[0]],
                      "sha256": _sha256(original_path)},
