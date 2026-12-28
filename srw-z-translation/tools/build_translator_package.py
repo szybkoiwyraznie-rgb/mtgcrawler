@@ -17,6 +17,7 @@ Usage:
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import json
 import os
@@ -38,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 12
+VERSION = 13
 
 KAGI = u'「'
 PAREN = u'（'
@@ -1156,6 +1157,8 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
     else:
         text = row['text']
         key = text
+    if cats == 'battle_quotes' and row.get('speakers'):
+        lines.append('   mówi: ' + '、'.join(row['speakers']))
     lines.append('   limit: ' + view_limit(cats, text,
                                             pool=bool(row.get('pool_quote'))))
     lines += render_text('   JP: ', text)
@@ -1234,6 +1237,143 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
         lines.append('   PL:')
         return lines
     return []
+
+
+def _quote_skeleton(s: str) -> str:
+    """Consonant skeleton of a quote/weapon name for matching attack
+    cries against weapon names: drops small kana, ー, ッ and
+    punctuation and collapses repeats, so elongated cries
+    (ゲッタァァァビィィィム) match ゲッタービーム."""
+    out, prev = [], None
+    for ch in s:
+        if ch in 'ぁぃぅぇぉァィゥェォーっッゃゅょャュョ ' or \
+                ch in '「」『』（）()、。！!?？・…\n\t■□':
+            continue
+        if ch == prev:
+            continue
+        out.append(ch)
+        prev = ch
+    return ''.join(out)
+
+
+def srvc_speaker_map(rows: list[dict],
+                     zkn_all: list[dict]) -> dict[str, list[str]]:
+    """Attribute srvc.bin battle quotes to their pilot/mech.
+
+    Each srvc block is one pilot's quote set, and attack cries name
+    the speaker's own weapons, so blocks are scored against mech
+    weapon lists (rarity-weighted skeleton matches; mech-name
+    mentions as a bonus; vocative pilot mentions as a penalty —
+    those are addressees, e.g. in support lines). A block counts
+    only with a clear margin: tier A (score >= 3 and >= 2x runner-up)
+    names pilot+machine, tier B (>= 1.5x) the machine alone.
+    Returns quote text -> ordered distinct speaker strings; texts
+    attributed to more than 3 pilots are generic cries and omitted.
+    """
+    import compdata_index as cdi
+    seg_path = D / 'srvc.seg'
+    srvc_rows = [r for r in rows
+                 if r.get('source') == 'srvc' and '「' in r['text']]
+    if not srvc_rows or not seg_path.is_file():
+        return {}
+    seg_bytes = seg_path.read_bytes()
+    seg = [struct.unpack_from('<I', seg_bytes, 4 * k)[0]
+           for k in range(len(seg_bytes) // 4)]
+    by_block: dict[int, list[str]] = collections.defaultdict(list)
+    for r in srvc_rows:
+        by_block[bisect.bisect_right(seg, r['off']) - 1].append(r['text'])
+
+    cd = cdi.extract_all(D / 'compdata.bn')
+    segments = cdi.segment_weapon_lists(cd['weapons'])
+    mwr = cdi.mech_weapon_records(cd['mechs'], segments)
+    sk2mechs: dict[str, set] = collections.defaultdict(set)
+    name_sk2mechs: dict[str, set] = collections.defaultdict(set)
+    for mech, ws in mwr:
+        mname = mech['name']
+        sk = _quote_skeleton(mname)
+        if len(sk) >= 4:
+            name_sk2mechs[sk].add(mname)
+        targets = {mname}
+        for w in ws:
+            targets.add(w['name'])
+            if w.get('name_long'):
+                targets.add(w['name_long'])
+        for t in targets:
+            tk = _quote_skeleton(t)
+            if len(tk) >= 3:
+                sk2mechs[tk].add(mname)
+
+    mech2pilot: dict[str, set] = collections.defaultdict(set)
+    for e in zkn_all:
+        if e.get('kind') != 'ROBO':
+            continue
+        f = e.get('fields', {})
+        rbtn = (f.get('RBTN') or '').strip()
+        pltn = (f.get('PLTN') or '').strip()
+        if rbtn and pltn and pltn != '－－－':
+            mech2pilot[rbtn].add(pltn)
+    pilot2mechs: dict[str, set] = collections.defaultdict(set)
+    for m, ps in mech2pilot.items():
+        for p in ps:
+            pilot2mechs[p].add(m)
+    char_names: dict[str, str] = {}
+    for e in zkn_all:
+        if e.get('kind') != 'CHAR':
+            continue
+        f = e.get('fields', {})
+        chfn = (f.get('CHFN') or '').strip()
+        chnn = (f.get('CHNN') or '').strip()
+        if chfn:
+            char_names[chfn] = chfn
+        if chnn and len(chnn) >= 2:
+            char_names[chnn] = chfn
+    voc = ('君', 'さん', 'ちゃん', '殿', '先生', '隊長', '大尉', '少尉',
+           '中尉', '少佐', '大佐', '将軍', '元帥', '博士')
+
+    block_speaker: dict[int, str] = {}
+    for bi, texts in by_block.items():
+        scores: collections.Counter = collections.Counter()
+        for t in texts:
+            s = _quote_skeleton(t)
+            for sk, ms in sk2mechs.items():
+                if sk in s:
+                    wgt = 1.0 / len(ms)
+                    for m in ms:
+                        scores[m] += wgt
+            for sk, ms in name_sk2mechs.items():
+                if sk in s:
+                    for m in ms:
+                        scores[m] += 2.0 / len(ms)
+            for nm, chfn in char_names.items():
+                if nm in t:
+                    tail = t.split(nm, 1)[1]
+                    if tail[:2] in voc or tail[:1] in ('！', '!', '？'):
+                        for m in pilot2mechs.get(chfn, ()):
+                            scores[m] -= 1.5
+        if not scores:
+            continue
+        top = scores.most_common(2)
+        s1 = top[0][1]
+        s2 = top[1][1] if len(top) > 1 else 0.0
+        mech = top[0][0]
+        if s1 >= 3.0 and s1 >= 2.0 * max(s2, 0.01):
+            pilots = mech2pilot.get(mech, set())
+            if len(pilots) == 1:
+                block_speaker[bi] = f'{next(iter(pilots))}（{mech}）'
+            else:
+                block_speaker[bi] = mech
+        elif s1 >= 3.0 and s1 >= 1.5 * max(s2, 0.01):
+            block_speaker[bi] = mech
+
+    acc: dict[str, list[str]] = collections.defaultdict(list)
+    for bi, texts in by_block.items():
+        sp = block_speaker.get(bi)
+        if not sp:
+            continue
+        for t in texts:
+            if sp not in acc[t]:
+                acc[t].append(sp)
+    return {t: sps for t, sps in acc.items() if len(sps) <= 3}
 
 
 def load_all_view_rows() -> list[dict]:
@@ -1407,6 +1547,9 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
     all_cats['spirits'] = spirits
     all_cats['skills'].extend(spirit_descs)
 
+    # Battle-quote speakers (srvc blocks -> pilot/machine), Q6.
+    speaker_map = srvc_speaker_map(rows, zkn_all)
+
     files: dict[str, str] = {}
     for filename, title, cat in VIEW_FILES:
         if cat == 'characters':
@@ -1469,6 +1612,8 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             for r in cat_rows:
                 uniq_map.setdefault(r['text'], r)
             uniq = list(uniq_map.values())
+            for r in uniq:
+                r['speakers'] = speaker_map.get(r['text'], [])
             pool_n = sum(1 for r in uniq if r.get('pool_quote'))
             lines = [f'# {title} — SRW Z', '',
                      f'{len(uniq)} unikalnych cytatów bitewnych '
@@ -1479,6 +1624,11 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'dziedziczą to tłumaczenie.',
                      'Limity cytatów z srvc.bin są dokładne co do bajta; '
                      'cytaty z puli COMPDATA mają limit długości oryginału JP. '
+                     'Linia `mówi:` (gdy jest) podaje mówiącego pilota i jego '
+                     'maszynę, ustalone na podstawie nazw broni w bloku '
+                     'cytatów — to tylko kontekst do czytania. Cytaty bez '
+                     '`mówi:` to wspólne okrzyki wielu pilotów albo cytaty '
+                     'z puli COMPDATA. '
                      'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`.', '']
             seen = {}
             for index, row in enumerate(uniq, start=1):
