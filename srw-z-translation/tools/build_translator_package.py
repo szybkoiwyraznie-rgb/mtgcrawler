@@ -38,7 +38,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 3
+VERSION = 4
 
 NO_EN = '(brak wersji angielskiej w grze)'
 
@@ -46,9 +46,43 @@ KAGI = u'「'
 PAREN = u'（'
 JP = re.compile(u'[぀-ゟ゠-ヿ一-鿿]')
 
-SCENE_LINES = 3
-SCENE_CHARS_PER_LINE = 90
-SCENE_CHARS = SCENE_LINES * SCENE_CHARS_PER_LINE
+# Dialogue box (upstream apply_script.py / measure_limits_z.py, docs/LIMITY_Z.md):
+# 3 lines x 34 columns; placeholders expand at runtime. There is NO global
+# character budget for SRW Z scenes (the old flat 270 was copied from SRW Y,
+# whose engine wraps text entirely differently) -- each element carries its
+# own measured budget: in-place slot bytes vs the 3x34 column box.
+BOX_WIDTH, BOX_LINES = 34, 3
+EXPAND = {"$F": "x" * 14, "$n": "x" * 7, "$f": "x" * 7, "$l": "x" * 6}
+
+
+def ecols(s: str) -> int:
+    """Display columns exactly as vendored apply_script.py counts them."""
+    for k, v in EXPAND.items():
+        s = s.replace(k, v)
+    return sum(2 if ord(c) > 0x2000 else 1 for c in s)
+
+
+def jp_bytes(text: str) -> int:
+    try:
+        return len(text.encode("cp932"))
+    except Exception:
+        return len(text) * 2
+
+
+def stage_limit_chars(row_text: str, slot: int) -> int:
+    """Per-element PL character budget for a STAGE dialogue/narrative row.
+
+    min(slot bytes left after locked speaker + newline + brackets,
+        3x34 columns - brackets - placeholder expansion).
+    Polish dialogue encoding is 1 byte/char (docs/LIMITY_Z.md §1).
+    """
+    parts = row_text.split("\n")
+    speaker = parts[0] if parts else ""
+    body = "\n".join(parts[1:]) if len(parts) > 1 else ""
+    token_extra = sum(ecols(t) - len(t) for t in TOKEN_RE.findall(body))
+    byte_budget = slot - (jp_bytes(speaker) + 1 + 4)
+    col_budget = BOX_LINES * BOX_WIDTH - 4 - token_extra
+    return max(0, min(byte_budget, col_budget))
 
 TOKEN_RE = re.compile(r'%[sd]|＠\d|％|＃|\{[^}]*\}|＜[^＞]+＞|\$[A-Za-z][A-Za-z0-9]*'
                       r'|\[[A-Za-z]+\d*:?\]|《[^》]*》')
@@ -406,8 +440,8 @@ def parse_narrative(text: str) -> tuple[str, str] | None:
     return speaker, body
 
 
-def scene_limit() -> str:
-    return f'do {SCENE_CHARS} znaków'
+def scene_limit(row_text: str, slot: int) -> str:
+    return f'do {stage_limit_chars(row_text, slot)} znaków'
 
 
 # ─── Scenes ───
@@ -477,7 +511,7 @@ def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict) -> l
             continue
 
         lines += render_text(f'{index}. [{label_text}] ', jp)
-        lines.append('   limit: ' + scene_limit())
+        lines.append('   limit: ' + scene_limit(text, row['slot']))
         found = tokens(jp)
         if found:
             lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
@@ -517,8 +551,10 @@ def build_scene_files(scenes: list[dict]) -> dict[str, str]:
             suffix = '' if len(chunks) == 1 else f'_{chr(ord("a") + number)}'
             seen_lines: dict = {}
             lines = [f'# {base}{suffix} — SRW Z', '',
-                     f'Każda kwestia: `limit: {scene_limit()}`. Polski tekst wpisujesz '
-                     'w jednej linii po `PL:` — łamaniem linii zajmują się narzędzia.', '']
+                     'Każda kwestia ma własny `limit:` pod sobą (zmierzony budżet '
+                     'miejsca w grze dla tego wiersza — patrz README pakietu). '
+                     'Polski tekst wpisujesz w jednej linii po `PL:` — łamaniem '
+                     'linii (kubełek 3×34) zajmują się narzędzia.', '']
             for scene in chunk:
                 seq += 1
                 lines += render_scene_block(seq, total, scene, seen_lines)
@@ -723,22 +759,21 @@ def categorize_zkn(entries: list[dict]) -> dict[str, list[dict]]:
     return cats
 
 
-def view_limit(cats: str) -> str:
-    limits = {
-        'names_short': 'do 78 znaków',
-        'bios': 'do 200 znaków',
-        'battle_quotes': f'do {SCENE_CHARS} znaków',
-        'robots': 'bez zmierzonego limitu',
-        'weapons': 'do 40 znaków',
-        'skills': 'do 200 znaków',
-        'spirits': 'do 20 znaków',
-        'items': 'do 40 znaków',
-        'ui': 'do 60 znaków',
-        'keywords': 'bez zmierzonego limitu',
-        'synopses': 'do 300 znaków',
-        'map_names': 'do 30 znaków',
-    }
-    return limits.get(cats, 'bez zmierzonego limitu')
+def view_limit(cats: str, text: str) -> str:
+    """Per-element limit for view (non-STAGE) surfaces. Measured rules in
+    docs/LIMITY_Z.md §2-4; no invented category constants any more.
+
+    battle_quotes: upstream invariant is EXACT byte length vs the JP
+    string (srvc_apply.py) -- budget is this element's JP byte length
+    minus the 「」 brackets the apply tool adds back.
+    everything else: conservative JP-byte-length budget (1 B per PL char),
+    which always fits in place; pool repacking adds shared headroom.
+    """
+    n = jp_bytes(text or "")
+    if cats == 'battle_quotes':
+        return (f'do {max(0, n - 4)} znaków (mniej wolno, więcej nie — '
+                f'ten sam rozmiar bajtowy co oryginał JP)')
+    return f'do {n} znaków (długość oryginału JP w bajtach)'
 
 
 def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[str]:
@@ -764,7 +799,7 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
         text = row['text']
         lines = [f'{index}. [{label}] {name}']
         lines += render_text('   ', text)
-        lines.append('   limit: ' + view_limit(cats))
+        lines.append('   limit: ' + view_limit(cats, text))
         found = tokens(text)
         if found:
             lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
@@ -780,7 +815,7 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
 
     text = row['text']
     lines = render_text(f'{index}. [{label}] ', text)
-    lines.append('   limit: ' + view_limit(cats))
+    lines.append('   limit: ' + view_limit(cats, text))
     found = tokens(text)
     if found:
         lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
@@ -813,7 +848,7 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
         if pilot:
             lines.append(f'   pilot: {pilot}')
         lines += render_text('   ', desc)
-        lines.append('   limit: ' + view_limit(cats))
+        lines.append('   limit: ' + view_limit(cats, desc))
         repeat = seen.get(title)
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
@@ -830,7 +865,7 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
         if source:
             lines.append(f'   źródło: {source}')
         lines += render_text('   ', desc)
-        lines.append('   limit: ' + view_limit(cats))
+        lines.append('   limit: ' + view_limit(cats, desc))
         repeat = seen.get(word)
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
@@ -850,7 +885,7 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
         if prdc:
             lines.append(f'   seria: {prdc}')
         lines += render_text('   ', desc)
-        lines.append('   limit: ' + view_limit(cats))
+        lines.append('   limit: ' + view_limit(cats, desc))
         repeat = seen.get(chfn)
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
@@ -905,7 +940,7 @@ def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
         for w in weapons:
             lines.append(f'     - {w}')
     lines += render_text('   ', desc) if desc else []
-    lines.append('   limit: ' + view_limit('robots'))
+    lines.append('   limit: ' + view_limit('robots', desc or name))
     repeat = seen.get(name)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -923,7 +958,7 @@ def render_weapon_element(index: int, weapon_row: dict, seen: dict) -> list[str]
     weapon = weapon_row['weapon']
     lines = [f'{index}. [Bronia] {weapon}']
     lines.append(f'   mech: {mech}')
-    lines.append('   limit: ' + view_limit('weapons'))
+    lines.append('   limit: ' + view_limit('weapons', weapon))
     repeat = seen.get(weapon)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -1040,8 +1075,9 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
    Do wpisania: **{view_slots} linii `PL:`** (razem w całym pakiecie
    **{scene_slots + view_slots}**).
-3. Pod każdym japońskim tekstem jest linia `EN:` (SRW Z to japońska wersja oryginalna,
-   nie ma angielskiego w grze) i `PL:` — **polski wpisujesz po `PL:`**.
+3. Pod każdym japońskim tekstem jest linia `EN:` i `PL:` — **polski wpisujesz po `PL:`**.
+   Uwaga: SRW Z to japońska wersja oryginalna; angielska kolumna referencyjna
+   (fanowskie tłumaczenie retro-trans) nie jest jeszcze dołączona — patrz punkt 8.
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
 
@@ -1049,10 +1085,13 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 
 ```text
 14. [Dialog - ヘンケン] 「ん…？」
-   limit: do 270 znaków
+   limit: do 61 znaków
    EN: (brak wersji angielskiej w grze)
    PL:
 ```
+
+Liczba przy `limit:` jest **inna dla każdego elementu** — to zmierzony budżet
+miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyjny.
 
 - Pierwsza linia: numer, kto mówi (`[Dialog - imię]`, `[Narracja - imię]`…)
   i tekst japoński. Jeśli japoński ma kilka linii, kolejne linie są **wcięte trzema
@@ -1075,8 +1114,10 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    tyle samo linii, a przejście w tym samym miejscu zdania.
 4. **Nie tłumaczysz tokenów gry** — zostają dokładnie takie, jakie są: `$n`, `$c`,
    `$F`, `$l`, `％`, `＃`, `{{0}}`, `《…》`. Wiersz `tokeny: zachowaj dokładnie: [...]`
-   pod elementem wylicza je wszystkie. `$n` to imię bohatera wpisywane przez grę,
-   `$c` — jego skrócona forma, `$F` — pełne imię i nazwisko.
+   pod elementem wylicza je wszystkie. `$n`/`$f` to imię bohatera wpisywane
+   przez grę (7 kolumn po rozwinięciu), `$F` — pełne imię i nazwisko (14 kolumn),
+   `$l` — 6 kolumn, a `$c` to **nazwa drużyny wpisana przez gracza** (długość
+   nieograniczona — przy `$c` zostaw w tekście wyraźny zapas).
 5. **Jedna nazwa — jedna pisownia** w całym pakiecie. Imiona i nazwy ustalasz w plikach
    `00_postacie.md` i tam ich potem używasz w dialogach.
 6. Tekst japoński pokazujemy **bez znaków, których nie widać**: bez wcięć, bez pustych
@@ -1085,16 +1126,39 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 
 ## 3. Limity
 
-`limit:` podaje **liczbę polskich znaków, jaka mieści się w grze**.
+`limit:` podaje **liczbę polskich znaków, jaka mieści się w grze w miejscu tego
+tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
+`docs/LIMITY_Z.md`); nie ma jednej liczby dla wszystkich kwestii.
 
-- **Dialogi i narracja (`sceny.zip`): `do {SCENE_CHARS} znaków`.**
-- **Nazwy i tabele (`widoki.zip`): `do N znaków`.** `N` to długość najdłuższego tekstu.
-- **Roboty i encyklopedia:** bez zmierzonego limitu — tłumaczysz pełny opis.
+- **Dialogi i narracja (`sceny.zip`):** okno gry to **3 linie × 34 kolumny**.
+  Limit przy kwestii to mniejsza z dwóch wartości: ile bajtów ma jej miejsce
+  w pliku gry po odjęciu mówcy (zablokowany) i nawiasów, oraz ile znaków mieści
+  okno po odjęciu rozwinięć tokenów (`$n` zajmuje 7 kolumn, `$F` 14, choć widać
+  2 znaki). Typowo wychodzi ok. 60 znaków, maksymnie ok. 98. Jeśli Twój tekst
+  jest dłuższy, **skróć sensownie** — narzędzie odrzuci dłuższy przed zapisem
+  i powie dlaczego.
+- **Cytaty bitewne (`02_cytaty_bitewne.md`):** gra pobiera je po przesunięciach
+  bajtowych, więc polski tekst musi mieć **dokładnie tyle bajtów co oryginał
+  japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
+  to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
+- **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
+  długość oryginału japońskiego wyrażona w bajtach (polski znak = 1 bajt).
+  Trzymanie się tej liczby zawsze się mieści; dłuższe nazwy wymagają
+  przepakowania puli gry i będą obsługiwane osobno — nie przekraczaj limitu
+  bez konsultacji.
+- Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
+  z liczbą znaków. Przy `$c` (nazwa drużyny gracza) zostaw dodatkowy zapas.
 
 ## 4. Polskie znaki
 
-`ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` działają. Poza nimi nie używaj innych znaków
-spoza zwykłego ASCII i japońskiej interpunkcji. Zamiast myślnika `—` pisz `-`.
+`ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` są przygotowane w polskiej czcionce
+projektu (glify w ELF gry, kodowanie jednym bajtem na znak w dialogach).
+Stanowczo: **oczekujemy na potwierdzenie w emulatorze PCSX2** — test na
+prawdziwej grze jeszcze nie wrócił, więc jeśli po patchu zobaczysz krzaczki
+albo brak znaków, zgłoś to ze screenami zamiast zgadywać. Poza polskimi
+literami nie używaj znaków spoza zwykłego ASCII i japońskiej interpunkcji.
+Zamiast myślnika `—` pisz `-`. Nawiasy `「」` i `（）` dopisuje narzędzie —
+nie wpisuj ich po `PL:`.
 
 ## 5. Pliki w pakiecie
 
@@ -1107,21 +1171,29 @@ spoza zwykłego ASCII i japońskiej interpunkcji. Zamiast myślnika `—` pisz `
 
 ## 6. Mechanizm patchowania
 
-Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip`. Patch składa się z
-dwóch skryptów w repozytorium:
+Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip` **i** z `widoki.zip`.
 
-**a) Dialogi (`stage.bin`)**
+**a) Dialogi (`stage.bin`) — działa**
 
     python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
 
-**b) Nazwy/opisy/UI (`compdata.bn` + ELF)**
+Narzędzie zawija polski tekst do okna 3×34, koduje polskie litery na bajty
+dialogowe, dokłada nawiasy i **odrzuca przed zapisem** kwestie dłuższe niż
+limit (z raportem, która i dlaczego). Potem woła vendored `apply_script.py`.
 
-    python3 tools/apply_pool.py <iso> --from names.json --write
+**b) Widoki (nazwy/opisy/UI/cytaty) — zwrot zbieramy, wgrywanie w budowie**
+
+Nie ma jeszcze narzędzia MD→gra dla widoków (pula COMPDATA, ELF, SRVC, ZKN,
+MAPNAME mają osobne mechanizmy upstream i własne limity z pkt 3). Wypełnione
+pliki `widoki` przechowujemy i wgramy, gdy narzędzia powstaną — dlatego limity
+w widokach są konserwatywne (zapas po stronie oryginału JP).
 
 **c) Samodzielny bat**
 
-W katalogu `kit/` jest `PATCH_PL.bat` — uruchamia cały proces dialogów.
-Wskazujesz tylko folder z plikami MD i swoje ISO.
+W katalogu `kit/` jest `PATCH_PL.bat` — kopiuje Twoje ISO do nowej kopii
+(oryginał zostaje nietknięty), pyta o folder z plikami MD i o ISO, a potem
+przeprowadza kroki z pkt a) na kopii. Patch polskiej czcionki (ELF) jest
+osobnym krokiem testowym `PATCH_TEST.bat` do czasu potwierdzenia w PCSX2.
 
 ## 7. Pliki źródłowe
 
@@ -1135,7 +1207,11 @@ Wskazujesz tylko folder z plikami MD i swoje ISO.
 
 ## 8. Wersja
 
-Wersja {VERSION}: pełny pakiet z wszystkimi tekstami z plików gry.
+Wersja {VERSION}: pełny pakiet z wszystkimi tekstami z plików gry; limity
+per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
+Znane braki wobec ustaleń z właścicielem: kolumna referencyjna EN retro-trans
+nie jest jeszcze dołączona (placeholder `EN:`), a polska czcionka czeka na
+potwierdzenie w PCSX2. Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 
 

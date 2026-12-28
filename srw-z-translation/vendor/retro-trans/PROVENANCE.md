@@ -35,6 +35,44 @@
   fetched pinned only when translator views are built (phase 2), with
   hashes recorded in `../../docs/EXPERIMENT_LOG.md`.
 
+## Batch 3 (documented retroactively 2026-12-28)
+
+Files below were present in the tree by 2026-12-28 without a provenance
+entry (previous agent session). Audited and recorded here 2026-12-28;
+contents are byte-pinned copies from the same commit `fed4c8b…`
+(verify with `sha256sum` against the table). This batch brings the
+vendor tree to 28 files / 264,579 B.
+
+| file | bytes | SHA-256 |
+|---|---|---|
+| `tools/pool.py` | 8,493 | `bbbca468d723b71a58e9b818b11a0a4a0a3c906b961b0ab0944a2d8d7246c84a` |
+| `tools/apply_pool.py` | 4,459 | `a4b812a73ecb7c5fb2ebdba92cf7260785881198675bb1360abc19ca30c59c9c` |
+| `tools/srvc.py` | 4,898 | `eee5e0b7d949333be08bdb8d06a1e3e954b7474ecbd021cb3b27723f706f7795` |
+| `tools/srvc_apply.py` | 16,015 | `49845615a22da3c1059b3019b18c10786ba62f1b61892542a7d66e0285bf6565` |
+| `tools/srvclib.py` | 1,134 | `5cdfa79e098c6f9314dff075357eaaa4a318f80cdb9c3e23e205bfc4b540d2b8` |
+| `tools/zkn.py` | 4,234 | `78cd5bbf1c9010646423f4de9d24c8b52f09611c3bfde8f8a61a0191ec43252e` |
+
+Audit notes (dependency closure):
+
+- `pool.py` + `apply_pool.py`: COMPDATA string-pool repack. Closure is
+  `banlz` + `pool` + `patch.encode` (all vendored). `apply_pool.py`
+  docstring references upstream `patch_compdata.py`, which is NOT
+  vendored and is not needed for the repack step itself.
+- `srvc.py`: SRVC.BIN/.SEG parser/rebuilder, stdlib only. Used by
+  `tools/measure_limits_z.py`.
+- `srvc_apply.py`: **incomplete closure — not runnable as vendored.**
+  It imports `srvc_fit`, `srvc_records`, `srvc_work` (none vendored)
+  and hardcodes `WORK = r"E:\Projects\SRW Z\_work"`. Kept for its
+  documented invariant (SRVC replacements must match the JP byte
+  length exactly — see `docs/LIMITY_Z.md` §2). Do not wire it into any
+  kit until the closure is imported and audited.
+- `srvclib.py`: standalone ISO9660 file reader (stdlib only).
+- `zkn.py`: MtVZkn* encyclopedia chunk reader/writer (stdlib only).
+
+`verify_pointers.py` (SHA-256
+`47a6ee0753f6ec5e03cfd4d1233bd193120ae51930da0025560c715e5bd2c186`)
+was already part of batch 1; listed here only for the hash record.
+
 ## Rules
 
 - Do not edit vendored files in place. Our adapters live in `../../tools/`.

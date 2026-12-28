@@ -1,0 +1,213 @@
+# Limity tekstu w SRW Z — co zmierzono, a czego nie
+
+Odpowiedź na pytanie „ile można napisać w każdym elemencie” dla SRW Z.
+Dokument zastępuje liczby, które pakiet dla tłumacza (v3) podawał bez
+podstaw: `do 270 znaków` dla scen i cytatów bitewnych (stałe przepisane
+z pakietu SRW Y) oraz `78/200/40/20/60/300/30` dla widoków (stałe
+w `view_limit()` buildera, bez źródła). Tu każda liczba pochodzi z
+pomiaru na plikach właściciela narzędziem `tools/measure_limits_z.py`
+(2026-12-28) albo jest wprost oznaczona jako konserwatywny zastępnik
+JP-długości. Nic tu nie udaje testu w grze — patrz §Font i §Otwarte.
+
+## Wejścia pomiaru (Dysk właściciela, folder `SRWZ/rozpakowane ISO`)
+
+Pobrane 2026-12-28 do ignorowanego `local/inputs/data/`; hashe policzone
+lokalnie. `stage.bin` i `SLPS_258.87` zgodne co do bajta z zapisami
+z 2026-10-24 w `EXPERIMENT_LOG.md`.
+
+| plik | Drive id | bajty | SHA-256 |
+|---|---|---|---|
+| `DATA/stage.bin` | `1dG_w3QBS3AEE_HJaolVV0HjskpaJYRDd` | 3 910 128 | `9c56d42f…240dc` |
+| `SLPS_258.87` | `1p4ek8vUsC5ukrHWeZSopO6ehhWEo1q4y` | 3 471 624 | `6c4c81c4…9b50` |
+| `DATA/compdata.bn` | `1KCLgJ_xQwG52sDtNowZyo-kCYlI16Qk8` | 144 990 | `fd2ba668…ded34` |
+| `DATA/HSFC.BIN` | `1pdF3tIAZwZQbLk9adN0HfsXqUjE0aHyg` | 250 112 | `8af30997…ab23c` |
+| `btl/srvc.bin` | `1D8zYfhF---5GAXG4i7tyyleEP1-9b2GE` | 3 313 040 | `35a30d1e…297e` |
+| `btl/srvc.seg` | `1YlU9Dw6MV8hFbiRv7KV1qYzP6axz9YYi` | 1 416 | `f31e5fb9…528d2f987` |
+| `MAP/mapname.bin` | `1xpweb7EWbmmHja2MXC0Nj8JYDIcaU1JN` | 49 920 | `095abc61…498e` |
+| `DATA/MtVZknKW.bin` | `1YOdDfG0hJJCgMeu5mRQexvqaFd2qVR5C` | 29 936 | `d5eb84d5…226` |
+| `DATA/MtVZknPt.bin` | `1buKpD599Jpy-NjgEFaYiwLHzi7oIs83S` | 293 696 | `5dc3e827…d78b7` |
+| `DATA/MtVZknRt.bin` | `1yajZVjFkYv4xo4bUXPcwN8vB42G-IvMw` | 185 600 | `e78306a1…dd75` |
+
+## 1. Sceny — dialogi i narracja (`stage.bin`)
+
+Silnik (vendored `apply_script.py` / `TRANSLATING.md` upstream):
+kubełek **3 linie × 34 kolumny**; znak pełnoszeroki = 2 kolumny;
+placeholdery rozwijają się w runtime (`$F`=14, `$n`/`$f`=7, `$l`=6
+kolumn; `$c` = nazwa drużyny gracza, nieograniczona — zostaw zapas);
+wiersz = zablokowana linia mówcy + ciało; linki `《termin》` muszą się
+rozwiązywać w banku słów albo scena się wywala. Dłuższy tekst niż slot
+wymaga **relokacji** (upstream „opcja 3”: dopisanie na koniec rekordu
+z przepisaniem wskaźników) — vendored `apply_script.py` jej **nie robi**
+i odrzuca wszystko ponad slot. Nasz pipeline trzyma się więc dyscypliny
+in-place (slot), a budżet PL liczony jest w kodowaniu dialogowym
+1 bajt/znak (ASCII i polskie litery przez zarezerwowane bajty, patrz
+`tools/pl_font_codes.json`); mówca i nawiasy „」”/（） obciążają slot.
+
+Pomiar (99 199 stringów JP, 70 635 wierszy dialogowych/narracyjnych):
+
+| metryka | min | p25 | mediana | p75 | p95 | max |
+|---|---|---|---|---|---|---|
+| slot wiersza (B) | 16 | 48 | 80 | 96 | 112 | 144 |
+| budżet PL (znaki) — patrz wzór niżej | 3 | 37 | **61** | 83 | 98 | 98 |
+| budżet kolumnowy (znaki) | 75 | 98 | 98 | 98 | 98 | 98 |
+| ciało JP (znaki) | 3 | 17 | 28 | 38 | 49 | 69 |
+
+- Budżet bajtowy wiąże w 64 261 wierszach, kolumnowy w 6 374.
+- Budżet PL ≥ liczba znaków ciała JP w **każdym** wierszu (JP kosztuje
+  2 B/znak, PL 1 B/znak) — jest zapas względem oryginału, ale to zwykle
+  ~61 znaków, nie 270. 270 przekracza kubełek 2,6 raza
+  (3×34 = 102 kolumny minus nawiasy).
+- 21 053 wierszy JP samo przekracza kubełek liczony metodą
+  `apply_script.py` — upstream dokumentuje to zjawisko
+  (`rewrap_dialogue.py`: oryginalny wrapper liczył znaki, nie kolumny).
+
+**Wzór limitu w pakiecie, per element:**
+
+```
+N = min( slot − (bajty_mówcy_cp932 + 1 + 4),
+         102 − 4 − Σ(ecols(token) − len(token)) )
+```
+
+(pakiet pokazuje samo `limit: do N znaków`; pełny wzór jest tutaj
+i w `tools/measure_limits_z.py`). Relokacja podniosłaby budżet bajtowy
+do pułapu kolumnowego (≤98) — nie jest zaimplementowana, więc jej
+nie obiecujemy (por. §Otwarte).
+
+## 2. Cytaty bitewne — SRVC: dokładnie tyle bajtów co oryginał
+
+Upstream (`vendor/retro-trans/tools/srvc_apply.py`, nagłówek pliku):
+sekwencje ataków są pobierane po offsetach bajtowych, więc każdy
+zamiennik musi mieć **dokładnie** długość bajtów ciągu JP; dłuższy
+przesuwa offsety i gra pokazuje złe/powtórzone linie (incydent 0.8.52).
+Krótszy dopełnia się. To jest przeciwieństwo „270 znaków”.
+
+Pomiar vendored parserem `srvc.py` na kopii właściciela:
+`srvc.seg` = 354 wpisy → 353 bloki; sentinel EOF = 3 313 040 =
+rozmiar pliku ✓; sparsowanych bloków 313, surowych (verbatim) 40;
+ciągów cytatowych 61 194 wystąpień, **25 815 unikalnych tekstów**;
+długość JP cytatu: mediana 34 B, p95 60 B, max 86 B. Pakiet v3 pokazywał
+54 295 elementów z naiwnego skanu całego pliku (23 704 slotów PL po
+deduplikacji) — ekstrakcja do poprawy (§Otwarte), ale limit per element
+jest już teraz liczony z własnej długości bajtowej JP tego elementu:
+`N = bajty_JP(ciąg) − 4` (nawiasy dokłada narzędzie; reszta to znaki PL
+po 1 B).
+
+## 3. Nazwy i opisy — pula COMPDATA: rozszerzanie istnieje, budżet jest wspólny
+
+Upstream (`TECHNICAL.md` §COMPDATA, vendored `pool.py`): pula stringów
+jest osiągana absolutnymi wskaźnikami RAM; wydłużenie w miejscu psuje
+następny string, ale pulę można **przepakować** z przepisaniem
+wskaźników. Pomiar na rekordzie JP właściciela (524 032 B):
+
+- wpisów puli: **3 435**; wskaźników w tabelach: **9 483**;
+- przepakowana ciasno pula kończy się na 515 184 → **8 848 B wolnego**
+  (tyle pula może łącznie urosnąć; upstream podaje 22 332 B — nasza
+  zmierzona wartość na czystym JP to 8 848 B i tej używamy);
+- **60** wskaźników-gierek na kroku tablicy wskazuje w dopełnienie
+  NUL albo w środek stringa (puste/podciągi celowe). `pool.repack()`
+  odmawia przepakowania bez ich naprawy — to jest dokładnie bug
+  upstream 0.8.81. Naprawa (`fix_pool_strays.py`) nie jest vendored;
+- wpis: mediana 16 B, max 265 B (slot z dopełnieniem: mediana 24 B).
+
+Kodowanie menu (ścieżka `0x13A290`): ASCII `0x2E–0x3D` (`.` i cyfry) to
+kody sterujące — kropki/cyfry idą formami pełnoszerokimi albo prywatnymi
+kodami half-width (vendored `patch.encode(..., "menu"/"menuhw")`).
+**Polskie litery w kodowaniu menu nie są zweryfikowane w grze** (§Font).
+
+Pakiet pokazuje dla elementów puli konserwatywny limit
+`N = bajty_JP(tego elementu)` (1 B/znak PL): mieści się zawsze, nawet
+bez przepakowania; przepakowanie dokłada wspólną rezerwę 8 848 B
+na dłuższe nazwy. Szerokości pól UI (ile gra realnie rysuje) nie są
+zmierzone — to jest dolna granica jak w SRW OE, nie zmierzona pojemność.
+
+## 4. Pozostałe powierzchnie
+
+- **`MAP/MAPNAME.BIN`** — 195 wpisów × stały krok 256 B = 49 920 B ✓.
+  Nazwa JP: mediana 20 B / 10 znaków, max 30 B / 15 znaków. Limit
+  w pakiecie: `N = bajty_JP(nazwy)` (konserwatywny; slot 256 B bywa
+  większy, ale szerokość pola nazwy na ekranie jest niezmierzona).
+- **`HSFC.BIN`** (synopsy) — 768 stringów JP; tylko 5 ma kształt
+  dialogowy mówca+ciało, więc synopsy **nie** są dialogami 3×34.
+  Proza JP: mediana 24 znaki, p95 107, max 123 znaki (241 B).
+  Format wyświetlania (intermission) niezmierzony; pakiet trzyma
+  konserwatywnie `N = bajty_JP(elementu)` przy dyscyplinie slotu banlz
+  jak STAGE (upstream `patch_hsfc_recaps.py` nie jest vendored).
+- **ZKN encyklopedia** (`MtVZkn*.bin`, XOR 0x5E, chunki TAG+len):
+  KW 52 × KYWD, Pt 411 × CHAR, Rt 321 × ROBO — 784 rekordy.
+  Pole `DSCR`: mediana 371–421 B wg pliku, max 1 238 B.
+  Czytelnik vendored (`zkn.py`) zna długości chunków, ale bezpieczne
+  rozszerzanie (przepisanie długości + slot skompresowanego rekordu
+  w archiwum) nie jest udowodnione po naszej stronie — pakiet trzyma
+  `N = bajty_JP(opisu)`.
+- **ELF (`SLPS_258.87`)** — stringi SJIS w miejscu (spirity/skille/UI);
+  vendored zestaw nie ma mechanizmu wydłużania stringów ELF.
+  Konserwatywnie `N = bajty_JP(elementu)`. Dokładny podział UI
+  ELF↔COMPDATA nadal do ustalenia (jak w `TEXT_SURFACES.md`).
+
+## 5. Font
+
+Źródłem wiedzy o rendererze jest retro-trans (`RENDERER.md`, `VWF.md`,
+`CUSTOM_FONT.md`; uwaga: dokumenty upstream nie są zgodne co do tego,
+czy shipping build jest half-width czy fullwidth-remap — rozstrzyga
+test, nie lektura). Nasze polskie glify (87 artów, kodowanie dialogowe
+zastrzeżonymi bajtami) to prototyp P1–P3 z 2026-10-24: land-markery
+renderera zweryfikowane bajtowo na ELF właściciela, próbka zdania
+wstrzyknięta w sandboxie. **Test właściciela w PCSX2 (P3) nie został
+wykonany** — brak twierdzeń runtime. Zdanie „polskie znaki działają”
+z README pakietu v3 było bez pokrycia; pakiet v4 mówi to wprost.
+Ścieżki menu/SRVC dla polskich liter to osobny krok P4.
+
+## 6. Co robią narzędzia po tej poprawce
+
+- `build_translator_package.py` — limit per element wg wzorów wyżej
+  (sceny: slot+kubełek; cytaty: dokładne bajty; reszta: bajty JP
+  elementu). Usunięto stałe `270`/`78`/`200`… i wersję podniesiono do 4.
+- `apply_pl_translation.py` — zawija PL do 3×34 (metoda kolumn
+  `apply_script.py`), koduje polskie litery na bajty dialogowe,
+  dokłada nawiasy „」”/（） jak oryginał, odrzuca przed zapisem
+  przekroczenia kolumn/linii/slotu z raportem (zamiast przepychać
+  wszystko do `apply_script.py`, który i tak by odmówił).
+- `kit/PATCH_PL.bat` — kopiuje ISO (oryginał nigdy nie jest pisany
+  w miejscu), przyjmuje katalog MD od użytkownika.
+- `vendor/retro-trans/PROVENANCE.md` — dopisano batch 3
+  (`pool.py`, `apply_pool.py`, `srvc*.py`, `zkn.py`) z hashami;
+  `srvc_apply.py` udokumentowano jako niekompletne domknięcie
+  (brak `srvc_fit`/`srvc_records`/`srvc_work`, ścieżka `E:\Projects\…`).
+
+## 7. Otwarte (świadome, nie ukryte)
+
+1. **Test P3 u właściciela** — font PL w PCSX2; bez niego żadne
+   „działa” dla polskich znaków (bramka z `AGENTS.md` projektu).
+2. **Kolumna EN (referencja retro-trans)** — decyzja właściciela
+   2026-10-24 (JP + EN + słownik OE). Pakiet v4 nadal pokazuje
+   placeholder. Uczciwe parowanie JP↔EN wymaga pointer-pairingu
+   upstream (`build_compare.py` na dwóch obrazach); offsetowe parowanie
+   upstream sam ostrzega jako ~30% błędne (`EXPORT_TRUST.md`).
+3. **Relokacja STAGE („opcja 3”)** — podniosłaby limit bajtowy do
+   kolumnowego; wymaga przepisywania wskaźników inline w bytecode
+   scenariusza. Nievendored upstream `apply_fixes.py`/`fix_terms_grow.py`
+   to opisany, ale niedostarczony mechanizm.
+4. **Ekstrakcja SRVC w builderze** — naiwny skan całego pliku zamiast
+   `srvc.parse` (obejmuje bloki surowe); apply SRVC nie istnieje
+   (niekompletny vendor). Limity per element są poprawne niezależnie.
+5. **Widoki zwrotne** — brak konwertera MD→pula/ELF/ZKN/MAPNAME.
+   Tłumacz może je wypełniać, ale wgranie czeka na narzędzia;
+   README pakietu mówi to wprost.
+6. **Szerokości pól UI** (COMPDATA/ELF/MAPNAME) — niezmierzone;
+   obecne limity to dolne granice z długości JP, jak klasa
+   „bez zmierzonego limitu pola” w SRW OE.
+7. **Stray-pointery puli (60)** — przepakowanie puli wymaga ich naprawy
+   albo świadomego `allow_stray` z audytem.
+
+## 8. Izolacja od PR #47 (tekstury)
+
+Prace nad limitami/pakietem (ten dokument, `measure_limits_z.py`,
+`build_translator_package.py`, `apply_pl_translation.py`,
+`kit/PATCH_PL.bat`, `build/plik_dla_tlumacza/*`, provenance vendora)
+są rozłączne z plikami PR #47 (`docs/TEXTURES.md`,
+`tools/experiments/*`, `tools/extract_upscale_all.py`,
+`tools/upscale_4k.py`). Celowo **nie** dotykamy współdzielonych
+`docs/EXPERIMENT_LOG.md`, `docs/STATUS.md` ani README projektu —
+wpisy tam dopisuje się po scaleniu obu PR-ów, żeby appendy na końcu
+pliku nie konfliktowały. Oba PR-y bazują na `main` (`e47a3ec`);
+kolejność scalania dowolna.

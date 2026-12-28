@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 3
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 4
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -12,8 +12,9 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
    Do wpisania: **28972 linii `PL:`** (razem w całym pakiecie
    **95328**).
-3. Pod każdym japońskim tekstem jest linia `EN:` (SRW Z to japońska wersja oryginalna,
-   nie ma angielskiego w grze) i `PL:` — **polski wpisujesz po `PL:`**.
+3. Pod każdym japońskim tekstem jest linia `EN:` i `PL:` — **polski wpisujesz po `PL:`**.
+   Uwaga: SRW Z to japońska wersja oryginalna; angielska kolumna referencyjna
+   (fanowskie tłumaczenie retro-trans) nie jest jeszcze dołączona — patrz punkt 8.
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
 
@@ -21,10 +22,13 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 
 ```text
 14. [Dialog - ヘンケン] 「ん…？」
-   limit: do 270 znaków
+   limit: do 61 znaków
    EN: (brak wersji angielskiej w grze)
    PL:
 ```
+
+Liczba przy `limit:` jest **inna dla każdego elementu** — to zmierzony budżet
+miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyjny.
 
 - Pierwsza linia: numer, kto mówi (`[Dialog - imię]`, `[Narracja - imię]`…)
   i tekst japoński. Jeśli japoński ma kilka linii, kolejne linie są **wcięte trzema
@@ -47,8 +51,10 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    tyle samo linii, a przejście w tym samym miejscu zdania.
 4. **Nie tłumaczysz tokenów gry** — zostają dokładnie takie, jakie są: `$n`, `$c`,
    `$F`, `$l`, `％`, `＃`, `{0}`, `《…》`. Wiersz `tokeny: zachowaj dokładnie: [...]`
-   pod elementem wylicza je wszystkie. `$n` to imię bohatera wpisywane przez grę,
-   `$c` — jego skrócona forma, `$F` — pełne imię i nazwisko.
+   pod elementem wylicza je wszystkie. `$n`/`$f` to imię bohatera wpisywane
+   przez grę (7 kolumn po rozwinięciu), `$F` — pełne imię i nazwisko (14 kolumn),
+   `$l` — 6 kolumn, a `$c` to **nazwa drużyny wpisana przez gracza** (długość
+   nieograniczona — przy `$c` zostaw w tekście wyraźny zapas).
 5. **Jedna nazwa — jedna pisownia** w całym pakiecie. Imiona i nazwy ustalasz w plikach
    `00_postacie.md` i tam ich potem używasz w dialogach.
 6. Tekst japoński pokazujemy **bez znaków, których nie widać**: bez wcięć, bez pustych
@@ -57,16 +63,39 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 
 ## 3. Limity
 
-`limit:` podaje **liczbę polskich znaków, jaka mieści się w grze**.
+`limit:` podaje **liczbę polskich znaków, jaka mieści się w grze w miejscu tego
+tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
+`docs/LIMITY_Z.md`); nie ma jednej liczby dla wszystkich kwestii.
 
-- **Dialogi i narracja (`sceny.zip`): `do 270 znaków`.**
-- **Nazwy i tabele (`widoki.zip`): `do N znaków`.** `N` to długość najdłuższego tekstu.
-- **Roboty i encyklopedia:** bez zmierzonego limitu — tłumaczysz pełny opis.
+- **Dialogi i narracja (`sceny.zip`):** okno gry to **3 linie × 34 kolumny**.
+  Limit przy kwestii to mniejsza z dwóch wartości: ile bajtów ma jej miejsce
+  w pliku gry po odjęciu mówcy (zablokowany) i nawiasów, oraz ile znaków mieści
+  okno po odjęciu rozwinięć tokenów (`$n` zajmuje 7 kolumn, `$F` 14, choć widać
+  2 znaki). Typowo wychodzi ok. 60 znaków, maksymnie ok. 98. Jeśli Twój tekst
+  jest dłuższy, **skróć sensownie** — narzędzie odrzuci dłuższy przed zapisem
+  i powie dlaczego.
+- **Cytaty bitewne (`02_cytaty_bitewne.md`):** gra pobiera je po przesunięciach
+  bajtowych, więc polski tekst musi mieć **dokładnie tyle bajtów co oryginał
+  japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
+  to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
+- **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
+  długość oryginału japońskiego wyrażona w bajtach (polski znak = 1 bajt).
+  Trzymanie się tej liczby zawsze się mieści; dłuższe nazwy wymagają
+  przepakowania puli gry i będą obsługiwane osobno — nie przekraczaj limitu
+  bez konsultacji.
+- Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
+  z liczbą znaków. Przy `$c` (nazwa drużyny gracza) zostaw dodatkowy zapas.
 
 ## 4. Polskie znaki
 
-`ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` działają. Poza nimi nie używaj innych znaków
-spoza zwykłego ASCII i japońskiej interpunkcji. Zamiast myślnika `—` pisz `-`.
+`ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` są przygotowane w polskiej czcionce
+projektu (glify w ELF gry, kodowanie jednym bajtem na znak w dialogach).
+Stanowczo: **oczekujemy na potwierdzenie w emulatorze PCSX2** — test na
+prawdziwej grze jeszcze nie wrócił, więc jeśli po patchu zobaczysz krzaczki
+albo brak znaków, zgłoś to ze screenami zamiast zgadywać. Poza polskimi
+literami nie używaj znaków spoza zwykłego ASCII i japońskiej interpunkcji.
+Zamiast myślnika `—` pisz `-`. Nawiasy `「」` i `（）` dopisuje narzędzie —
+nie wpisuj ich po `PL:`.
 
 ## 5. Pliki w pakiecie
 
@@ -79,21 +108,29 @@ spoza zwykłego ASCII i japońskiej interpunkcji. Zamiast myślnika `—` pisz `
 
 ## 6. Mechanizm patchowania
 
-Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip`. Patch składa się z
-dwóch skryptów w repozytorium:
+Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip` **i** z `widoki.zip`.
 
-**a) Dialogi (`stage.bin`)**
+**a) Dialogi (`stage.bin`) — działa**
 
     python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
 
-**b) Nazwy/opisy/UI (`compdata.bn` + ELF)**
+Narzędzie zawija polski tekst do okna 3×34, koduje polskie litery na bajty
+dialogowe, dokłada nawiasy i **odrzuca przed zapisem** kwestie dłuższe niż
+limit (z raportem, która i dlaczego). Potem woła vendored `apply_script.py`.
 
-    python3 tools/apply_pool.py <iso> --from names.json --write
+**b) Widoki (nazwy/opisy/UI/cytaty) — zwrot zbieramy, wgrywanie w budowie**
+
+Nie ma jeszcze narzędzia MD→gra dla widoków (pula COMPDATA, ELF, SRVC, ZKN,
+MAPNAME mają osobne mechanizmy upstream i własne limity z pkt 3). Wypełnione
+pliki `widoki` przechowujemy i wgramy, gdy narzędzia powstaną — dlatego limity
+w widokach są konserwatywne (zapas po stronie oryginału JP).
 
 **c) Samodzielny bat**
 
-W katalogu `kit/` jest `PATCH_PL.bat` — uruchamia cały proces dialogów.
-Wskazujesz tylko folder z plikami MD i swoje ISO.
+W katalogu `kit/` jest `PATCH_PL.bat` — kopiuje Twoje ISO do nowej kopii
+(oryginał zostaje nietknięty), pyta o folder z plikami MD i o ISO, a potem
+przeprowadza kroki z pkt a) na kopii. Patch polskiej czcionki (ELF) jest
+osobnym krokiem testowym `PATCH_TEST.bat` do czasu potwierdzenia w PCSX2.
 
 ## 7. Pliki źródłowe
 
@@ -107,4 +144,8 @@ Wskazujesz tylko folder z plikami MD i swoje ISO.
 
 ## 8. Wersja
 
-Wersja 3: pełny pakiet z wszystkimi tekstami z plików gry.
+Wersja 4: pełny pakiet z wszystkimi tekstami z plików gry; limity
+per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
+Znane braki wobec ustaleń z właścicielem: kolumna referencyjna EN retro-trans
+nie jest jeszcze dołączona (placeholder `EN:`), a polska czcionka czeka na
+potwierdzenie w PCSX2. Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
