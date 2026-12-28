@@ -2,15 +2,20 @@
 # -*- coding: utf-8 -*-
 """SRW Z PL font TEST patcher (P3). Patches a COPY of the owner's
 SLPS-25887 ISO: half-width renderer+font hooks with Polish glyphs in
-the ELF, one Polish pangram dialogue in STAGE.BIN — the FIRST line
-of Stage 1 (Denzel, stg_001.bin), so it is visible in the very first
-dialogue box. Never writes to the input image. Aborts unless the
-source extents hash to the exact values this test was built against.
+the ELF, one Polish pangram dialogue in STAGE.BIN — the FIRST
+dialogue window of the Rand-route Stage 1 (Breaker's line, rec13/
+stg_010.bin off 26416), so it is visible immediately after choosing
+Rand. Never writes to the input image. Aborts unless the source
+extents hash to the exact values this test was built against.
 
-Kit v2 note (2026-12-28): v1 put the pangram in rec0 row 632 — a
-Henken "quit the game" suspend message that never plays in the
-Stage 1 intro, so the owner saw no Polish at the first mission.
-The sample now sits in rec1/stg_001.bin off 22288.
+Kit v4 note (2026-12-28): v2/v3 put the pangram in rec1/stg_001.bin
+off 22288 (Denzel) — upstream FINDINGS.md identifies record 1 as the
+SETSUKO-route stage 1. The Rand-route Stage 1 is rec13/stg_010.bin
+(synopsis 13 "Beater Service joins Garrod..."). Pool order in rec13
+is NOT playback order (pool-first is Gerava off 17552); the owner's
+screenshot ground truth shows the first Rand-route window is
+Breaker's line off 26416 ("...掘り出し物のお宝だって"). Sample there.
+Kit v1 had put it in rec0 (Henken quit message) — never in Stage 1.
 
 Run via PATCH_TEST.bat (or: python srwz_patch.py [path-to-iso]).
 Kit layout (relative to this file): tools/, vendor/retro-trans/tools/,
@@ -38,13 +43,13 @@ STAGE_LBA, STAGE_SIZE = 1651029, 3910128
 ELF_SHA256 = '6c4c81c4e5aa3db1f52d70b8183ce11c01fc6b265ae4d53fa4d6a657c5019b50'
 STAGE_SHA256 = '9c56d42f96df7b409ccf468b24412322ed627b9cbbd656864818a404d89240dc'
 ELF_PL_SHA256 = '14aace74dd732fc53f4203a4cf8a1bc9f35286dc93334f3b90ceaaa9694c460c'
-STAGE_SAMPLE_SHA256 = '3f13cb8425c0500906d089c3ad554faff7144d01ae37455f1a541c4a15feafd8'
+STAGE_SAMPLE_SHA256 = '004c6a3f97f555076b95eb23d560f92e814b67da51d0c15ce0afb53bbc96831f'
 
 PL = list('ĄĆĘŁŃÓŚŹŻąćęłńóśźż')
 RESERVED = ['@', '#', '&', '*', '+', '<', '=', '>', '[', '\\', ']',
             '^', '_', '`', '{', '|', '}', '~']
 ENC = dict(zip(PL, RESERVED))
-SAMPLE_REC, SAMPLE_OFF = 1, 22288
+SAMPLE_REC, SAMPLE_OFF = 13, 26416
 SAMPLE_BODY = ['Zażółć gęślą jaźń!', 'ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż']
 
 _logf = open(LOG, 'w', encoding='utf-8')
@@ -161,8 +166,9 @@ def main():
         % (extent_sha256(out, STAGE_LBA, STAGE_SIZE), STAGE_SAMPLE_SHA256))
     log('')
     log('GOTOWE: %s' % out)
-    log('Uruchom ten obraz (*_PLTEST) w PCSX2: nowa gra, wybierz bohatera,')
-    log('Stage 1 - PIERWSZA kwestia dialogowa (Denzel) to polski pangram.')
+    log('Uruchom ten obraz (*_PLTEST) w PCSX2: nowa gra, wybierz RAND,')
+    log('Stage 1 trasy Randa - PIERWSZE okno dialogowe (Breaker) to polski pangram.')
+    log('(Trasa Setsuko nie ma juz pangramu; byl tam w v2/v3.)')
     log('Zrob screen tego okna dialogu i przeslij je razem z tym logiem: %s' % LOG)
 
 

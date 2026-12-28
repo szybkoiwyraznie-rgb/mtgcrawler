@@ -185,3 +185,15 @@ write test is part of P2. No runtime claims anywhere yet.
   45,134 B, SHA-256 `3d57b9d6…add5`) re-delivered to Drive
   `SRWZ` as v3. Awaiting owner retest screenshot (dialogue box;
   a menu/bold-path shot still wanted when convenient).
+- **Route correction + kit v4 (2026-12-28).** Owner pointed out
+  the v2/v3 sample (rec1 Denzel) sits in the **Setsuko** route —
+  upstream `FINDINGS.md`: "record 1 is the Setsuko-route stage 1".
+  Rand-route Stage 1 is rec13/`stg_010.bin` (synopsis 13 "Beater
+  Service joins Garrod of Ameria..."). Pool order is NOT playback
+  order in rec13: the owner's screenshot shows the first Rand
+  window is **Breaker's** line (rec13 off 26416, slot 96 B), not
+  pool-first Gerava. Kit v4 moves the pangram there (speaker
+  kept); Denzel/Gerava rows stay JP. Patched STAGE
+  `004c6a3f…6831f`, ELF unchanged `14aace74` (v3 atlas). Zip
+  45,426 B, SHA-256 `6a44c44b…cd76`, Drive `SRWZ` as v4. Awaiting
+  owner first-window screenshot on Rand route.
