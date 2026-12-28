@@ -1,5 +1,27 @@
 # SRW Y — Polish translation project
 
+> **Stan na 2026-12-27 — cztery zwrotki przetworzone, bieżąca paczka PL14, SRW Y zamknięte na 100 %.**
+> Czwarta zwrotka tłumacza `Y_PL6` (PL14) została wdrożona bez przerwy: 45 plików
+> zmienionych wobec Y_PL5, 97 513 przeniesionych tłumaczeń, osierocony blok
+> elementu 104 z `odcinek-20.md` usunięty (decyzja właściciela), puste linie
+> wewnątrz ciała elementów usunięte, a mapa cofnięcia JP w `tools/realign_return.py`
+> kluczuje się po (mówca, tekst). **Patch** `SRW_Y_PATCH_PL14.zip` (11 697 741 B,
+> SHA-256 `2f1b7d52…ff9e4`, 674 bundli, Drive id
+> `1CdMh1ae2jyuWZoV3UiaNQnrA7TcGzmQ7`) pokrywa **sceny 116 359 / 116 359 linii
+> (100 %) i tabele 44 184 / 44 184 (100 %)**; 0 pustych slotów — **SRW Y
+> zamknięte na 100 %** (5 brakujących linii scen ztranslateowane same, zgodnie
+> z ustawieniem właściciela). **Czytanki**
+> `SRW_Y_CZYTANKI_PL14_v22.zip` (3 134 893 B, MD5 `e46f7213…`, Drive id
+> `1HxoYUUtbKdXfNtv4vCPTl-cj1EKGRpKj`): 341 misji, 65 739 wierszy scen, 0
+> braków. Obie paczki są **odtwarzalne z repo** (patch: `tools/build_y_release.py`
+> z `PLAN_PL14.json`; czytanki: `tools/build_reading_pl2.py --label PL14
+> --version v22`) i bajtowo identyczne z tym, co na Dysku. PL12 (`Y_PL4`) został
+> odrzucony do korekt tłumacza. `translations/current_release.json` wskazuje
+> PL14 — GitHub Release powstanie po scaleniu PR-a. **Patch i czytanki w grze
+> niesprawdzone** (oczekuje potwierdzenia właściciela); PL11 (łamanie opisów)
+> jest potwierdzone w grze bez zastrzeżeń. Pełny stan:
+> [`docs/STATUS.md`](docs/STATUS.md).
+
 > **Stan na 2026-11-06 — dwie zwrotki przetworzone, patch PL2 i czytanki PL2
 > dostarczone.** PL1 (26 279 wypełnionych slotów) i PL2 (64 833) obejmują
 > **14 z 45 numerowanych plików**: 78 703 z 160 396 elementów, w tym 4 538

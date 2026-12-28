@@ -1,3 +1,26 @@
+> **Aktualny stan (2026-12-27): PL14 — pełna zwrotka Y_PL6, SRW Y zamknięte na 100 %.**
+> Czwarta zwrotka tłumacza: `Y_PL6.zip` (11 766 655 B, md5 `e7c0819f…`), 45 plików
+> zmienionych wobec Y_PL5, 97 513 przeniesionych tłumaczeń. Zwrotka przygotowana do
+> importu: płaski ZIP, usunięty osierocony blok elementu 104 z `odcinek-20.md`
+> (decyzja właściciela), puste linie wewnątrz ciała elementów usunięte. Naprawa
+> `tools/realign_return.py`: mapa cofnięcia JP kluczuje się po (mówca, tekst),
+> bloki wzorca nie są przenumerowywane po pozycji. Import przebiegł bez przerwy
+> (`tools/one_click_patch.py --label PL14`): 0 kwarantanny, 0 korekt.
+> `SRW_Y_PATCH_PL14.zip` (11 697 741 B, SHA-256 `2f1b7d52…ff9e4`, MD5
+> `892d640a…`, 674 bundli, Drive `1CdMh1ae2jyuWZoV3UiaNQnrA7TcGzmQ7`) — pokrycie:
+> sceny **116 359 / 116 359 linii (100 %)**, tabele **44 184 / 44 184 (100 %)**,
+> 0 pustych slotów. **SRW Y zamknięte na 100 %** — 5 brakujących linii scen
+> (wizerunki dodane do S6 po renderowaniu v8, bez slota tłumacza) ztranslateowane
+> same. PL12 (`Y_PL4`) został odrzucony do korekt tłumacza i nie wchodzi do wydania.
+> Czytanki: `SRW_Y_CZYTANKI_PL14_v22.zip` (3 134 893 B, MD5 `e46f7213…`,
+> Drive `1HxoYUUtbKdXfNtv4vCPTl-cj1EKGRpKj`) — 341 misji, 65 739 wierszy scen,
+> 0 braków. `translations/current_release.json` wskazuje **PL14**; wydania
+> GitHub Release dokładnie po scaleniu PR-a (workflow buduje kit z tego wskaźnika).
+> **Patch i czytanki w grze niesprawdzone** — oczekuje potwierdzenia właściciela.
+> **Odtwarzalne z repo:** patch (md5 po zbudowaniu z repo zgadza się z Dyskiem),
+> czytanki (MD5 z Dysku zgadza się z budową z repo). Testy: **985 passed,
+> 4 578 subtests, 0 skipped**.
+
 > **Potwierdzenie właściciela (2026-12-24): PL11 i patch 4K 1.0.2 sprawdzone w grze, bez zastrzeżeń.**
 > Obejmuje łamanie opisów w liniach (`tools/ui_wrap.py`), pozostałe elementy PL11 oraz patch
 > rozdzielczości 4K 1.0.2 (`srwy_140.py`, naprawa crasha przy starcie i Library w `save_y.py`).

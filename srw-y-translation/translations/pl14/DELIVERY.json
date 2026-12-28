@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "label": "PL14",
+  "archive": "SRW_Y_PATCH_PL14.zip",
+  "bytes": 11697741,
+  "members": 21,
+  "sha256": "2f1b7d5227eb9643a48643f9b0ce4841121b107bdd4888a15275ca57532ff9e4",
+  "plan_sha256": "e9fb40474b034052204d64c9071bef89ab98af7624fa9d737fc379b9bba80ae7",
+  "translation_changed_from_pl13": true,
+  "translation_changed_from_pl13_note": "Nowa zwrotka Y_PL6 (11 766 655 B, md5 e7c0819f…): 45 plików zmienionych wobec Y_PL5, 97 513 przeniesionych tłumaczeń. Wyrównano do wzorca v8 — mapa cofnięcia JP (JP_REVERTS) kluczowana po (mówca, tekst), a nie tylko po tekście, żeby uzasadniona linia 「友達…」 ($n) pozostała nienaruszona. Usunięto osierocony blok elementu 104 z odcinek-20.md.",
+  "layout_changed_from_pl13": {
+    "table_rows": 0,
+    "scene_rows": 0,
+    "note": "Układ (tools/ui_wrap.py) bez zmian od PL13; nowa zwrotka nie wymagała nowych przełamanych wierszy."
+  },
+  "previous_label": "PL13",
+  "previous_drive_id": "1xdliJCG0OqvkoAZ2Md4Qx4CwgVW0WY_W",
+  "bundles": 674,
+  "accepted_records_including_repeats": 160683,
+  "verification": {
+    "meta_coverage": {
+      "tables": "44184/44184 (100.0%)",
+      "scenes": "116359/116359 lines (100.0%), 970/615 scene bundles"
+    },
+    "second_build_byte_identical": true,
+    "rebuilt_from_repo_matches_drive": true
+  },
+  "runtime_tested": false,
+  "runtime_note": "Patch i czytanki zbudowane i wysłane na Dysk (2026-12-27). W grze niesprawdzone: oczekuje potwierdzenia właściciela. Zwrotka PL14 = Y_PL6; PL12 (Y_PL4) została odrzucona do korekt tłumacza.",
+  "drive_id": "1CdMh1ae2jyuWZoV3UiaNQnrA7TcGzmQ7",
+  "drive_md5": "892d640a79288aa2114420db370664da",
+  "drive_size_and_md5_verified": true
+}

@@ -18,6 +18,9 @@ srw-oe-translation/srw-oe-wgrane/
 # Local Python analysis environment (never distribute)
 .venv/
 
+# Sandbox-local test venv (never distribute)
+.venv-test/
+
 # Python bytecode (any project)
 __pycache__/
 candidates.bin

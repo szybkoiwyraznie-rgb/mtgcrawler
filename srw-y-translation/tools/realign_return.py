@@ -37,8 +37,8 @@ from pl_import import ImportFailure, SLOT, canonical
 from reconcile_template_v8 import JP_FIXES, JP_REVERTS
 
 
-def corrected_japanese() -> dict[str, str]:
-    """Brzmienie w zwrotce -> brzmienie we wzorcu, gdy wzorzec był „poprawiany”.
+def corrected_japanese() -> dict[tuple[str, str], tuple[str, str]]:
+    """(mówca, brzmienie) w zwrotce -> (mówca, brzmienie) we wzorcu.
 
     Historia w jednym akapicie: 2026-11-10 wzorzec v8 dostał dwie „poprawki” JP,
     bo korpus (zbudowany z kopii bundla `_Patch`) mówił inaczej. Zwrotka PL3
@@ -51,6 +51,12 @@ def corrected_japanese() -> dict[str, str]:
     Mapowanie bierzemy z tego samego miejsca, w którym stoi cofnięcie, żeby nie
     dało się ich rozjechać. `JP_FIXES` zostaje na przyszłość: gdyby kiedyś
     zaistniała **prawdziwa** poprawka, ta funkcja obsłuży ją bez zmian.
+
+    Klucz to **para (mówca, tekst)**, nie tylko tekst. W zwrotkach Y_PL6
+    występuje uzasadniona linia `[Dialog - $n] 「友達…」` obok poprawnej
+    `[Dialog - ノーヴィー] 「友情…」`; mapa kluczowana tylko po tekście
+    przekształciłaby pierwszą w 友情 i zniszczyła dopasowanie. Dotyczy to
+    konkretnego elementu, więc mówca jest częścią klucza.
     """
     mapping = {}
     # Kierunek jest ten sam w obu tabelach: `anchor` to brzmienie, które stoi
@@ -61,10 +67,19 @@ def corrected_japanese() -> dict[str, str]:
     for _name, anchor, replacement, _why in pairs:
         if '] ' not in anchor or '] ' not in replacement:
             continue
-        old, new = anchor.split('] ', 1)[1], replacement.split('] ', 1)[1]
-        if old != new:
-            mapping[old] = new
+        sp_old, jp_old = _split_element(anchor)
+        sp_new, jp_new = _split_element(replacement)
+        if (sp_old, jp_old) != (sp_new, jp_new):
+            mapping[(sp_old, jp_old)] = (sp_new, jp_new)
     return mapping
+
+
+def _split_element(line: str) -> tuple[str, str]:
+    """`279. [Dialog - X] 「tekst」` -> (`[Dialog - X]`, `「tekst」`)."""
+    match = re.match(r'^\d+\. (\[[^\]]*\]) (.*)$', line.strip())
+    if match:
+        return match.group(1), match.group(2)
+    return line.split('] ', 1)[0] + ']', line.split('] ', 1)[1]
 
 HERE = Path(__file__).resolve().parents[1]
 DEFAULT_TEMPLATE = HERE / 'translations' / 'template-v8'
@@ -139,7 +154,7 @@ def realign_section(new_section: str, old_section: str, name: str,
     old_keys = []
     for block in old_blocks:
         speaker, jp = identity(block)
-        old_keys.append((speaker, rename.get(jp, jp)))
+        old_keys.append(rename.get((speaker, jp), (speaker, jp)))
     new_keys = [identity(block) for block in new_blocks]
 
     # Align by content, never by position: only identical Japanese may be paired, and for
@@ -160,10 +175,12 @@ def realign_section(new_section: str, old_section: str, name: str,
     carried = {new_index: old_values[old_index] for old_index, new_index in mapping.items()
                if old_values[old_index].strip()}
     out = []
-    for position, block in enumerate(new_blocks, 1):
-        value = carried.get(position - 1, '')
+    for index, block in enumerate(new_blocks):
+        value = carried.get(index, '')
+        # Wzorzec ma poprawną numerację (wiersze bez JP nie mają bloku); bloki
+        # wypisujemy z tą samą numeracją, nie przenumerujemy.
         block = SLOT.sub(lambda _m: f'   PL: {value}' if value else '   PL:', block)
-        out.append(re.sub(r'^\d+\.', f'{position}.', block, count=1))
+        out.append(block)
     return new_head + ''.join(out), len(carried)
 
 
