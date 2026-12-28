@@ -1,0 +1,43 @@
+# SRW Z — roadmapa lokalnego HD texture packa
+
+Aktualizacja: 2026-12-28. Ten dokument zastępuje wcześniejsze węższe
+przedstawienie zadania jako samego dekodera. Cel to zestaw do uruchomienia na
+komputerze właściciela: **ISO → pliki/bitmapy → oryginalne PNG → prawdziwe
+xBRZ → lokalny pakiet dla PCSX2**. ISO nie jest modyfikowane, przesyłane ani
+zawarte w repozytorium.
+
+## Etapy i kryteria zamknięcia
+
+1. **Wejście i katalog** — czytelny ISO9660 (PVD, katalogi, wieloczęściowe
+   extenty), skan wszystkich plików z dysku oraz opcjonalny katalog
+   rozpakowanych plików. Raport zawiera każdy plik, błąd i źródło kandydatury;
+   nie ma twardych ścieżek sandboxa.
+2. **Bitmapy i archiwa** — strukturalny TIM2, surowe wystąpienia oraz
+   sekwencyjne rekordy BanLZ. Każdy rekord dostaje identyfikator źródła,
+   offset/rekord i powód odrzucenia. Nie wolno zgadywać palet z duplikatów,
+   pikseli ani nazw plików.
+3. **Dekodowanie** — obsługa znanych formatów indeksowanych i direct-color,
+   jawne kandydackie palety/TEXA oraz osobny raport nieobsługiwanych wariantów
+   (mip, regiony, transfery, CLUT/CSM). Nie ma NEAREST jako fallbacku.
+4. **PCSX2** — hashe i nazwy tylko tam, gdzie input wystarcza do ich
+   obliczenia; niezweryfikowane skojarzenia trafiają do raportu, nie do
+   udawanego kompletnego replacements. Wynik ma układ
+   `textures/SLPS-25887/replacements/` i manifest.
+5. **HD** — prawdziwy xBRZ z załączonych źródeł, warianty x2/x4 i czytelny
+   raport rozmiarów. Brak kompilacji/środowiska kończy się komunikatem błędu,
+   nie cichym obrazem o niższej jakości.
+6. **Instalator właściciela** — `INSTALUJ_HD.bat` oraz komplet plików źródłowych
+   w kit: wybór ISO i katalogu wyjścia, lokalny venv/zależności, dry-run,
+   log, SHA-256 ISO i pakietu, bez dotykania oryginału. Instrukcja końcowa
+   wskazuje dokładnie, gdzie skopiować wynik i jakie ustawienia PCSX2 włączyć.
+7. **Weryfikacja** — syntetyczne ISO i TIM2 przechodzą end-to-end; testy
+   jednostkowe i kompilacja xBRZ przechodzą. Test na prawdziwym ISO/PCSX2 jest
+   oznaczony jako wymagany od właściciela, dopóki nie ma jego wyniku. Nie
+   ogłasza się pełnej kolekcji ani działania replacements bez dowodu.
+
+## Przepływ pracy
+
+Każdy spójny kawałek kodu, testów i dokumentacji jest commity i wypychany na
+bieżący branch; PR pozostaje otwarty. Dane gry, zrzuty i wygenerowane pakiety
+pozostają lokalne/ignorowane. Roadmapa jest aktualizowana wraz z wynikami, nie
+zastępuje raportu wykonania.
