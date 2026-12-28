@@ -385,3 +385,27 @@ Nie uruchomiono emulatora i nie wygenerowano pakietu 4K. Dodatkowo lokalny
 `run` dla `KvMData.bin @0x10480`, palety unit 1 i założonego TEXA 128/128/0
 wygenerował oryginał zgodny piksel po pikselu z kontrolą oraz xBRZ x2 (512×512)
 i manifest hashy. Nie jest to dowód prawidłowych założeń TEXA.
+
+## 2026-12-28 — rozdzielenie surowych kandydatur i rekordów BanLZ
+
+Wykonano lokalne, ignorowane skany bez zmiany kodu pipeline'u:
+
+- `all_raw_tim2_scan.json`: skan wyłącznie surowych bajtów, bez BanLZ;
+  **61** strukturalnych kandydatur. `raw_texture_hash_candidates.json`:
+  **35** obliczonych TEX0 (6 trafień kandydatur do znanych TEX0, 29 bez
+  trafienia), **26** odrzuconych z powodu niezgodnych wymiarów TEX0/TW/TH.
+  Sześć trafień odpowiada 11 nazwom kontrolnym przez duplicate palet; nie
+  dodano nowego autorytatywnego skojarzenia.
+- `additional_record_scan.json`: tylko sekwencyjne rozpakowane rekordy dla
+  `AIDData.bin`, `KvPData.bin`, `mapmodel.bin`, `veff2dx.bin`, `tricmn.bin`
+  i `tba.bin`; **858** kandydatur (`veff2dx` 842, `tba` 11, `mapmodel` 4,
+  `AIDData` 1). `additional_texture_hash_candidates.json`: **858** obliczonych
+  TEX0 i **0** dopasowań do TEX0 z 37 kontrolkami. Błędy BanLZ zapisano dla
+  `KvPData.bin` (rekord 1, `distance 7 exceeds output at 7`) i `tricmn.bin`
+  (rekord 0, `distance 8589948159 exceeds output at 1080`).
+- `all_sequential_scan.json` pozostaje mieszanym widokiem surowym/rekordowym;
+  nie używano go do liczenia nowych tekstur ani dopasowań.
+
+Nie wykonano porównania pikseli, nie dobierano palet automatycznie i nie
+uznano żadnego nowego wyniku za skojarzenie runtime. Pliki probe'ów i dane
+gry pozostają w ignorowanym `local/`.

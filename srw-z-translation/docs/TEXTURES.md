@@ -25,15 +25,16 @@ Dodano lokalny, testowany pipeline `tools/srwz_pipeline.py`, moduł
 Katalog strukturalny ma 9 246 rekordów i zero błędów. Są to wyniki sandboxowe
 dla określonych kandydatów, nie dowód runtime ani pełnej kolekcji.
 
-Szczegóły, komendy, hashe i receipt paczki Drive są w
+Szczegóły, komendy, hashe, audyt źródeł skanów i receipt paczki Drive są w
 [`TEXTURE_PIPELINE.md`](TEXTURE_PIPELINE.md). Stare instrukcje
 `SRW_Z_TEXTURE_EXTRACT_INSTRUCTIONS.md` są historyczne: ich twierdzenia o
 „53 teksturach” i NEAREST nie są zatwierdzoną specyfikacją.
 
 ## Kolejne kroki
 
-1. Zweryfikować PSMT4HL/PSMT4HH, PSM36, 1024×512, kolory bezpośrednie,
-   częściowe bloki i regiony; obecny pipeline je odrzuca zamiast zgadywać.
+1. Zweryfikować PSMT4HL/PSMT4HH (w tym wartość PSM 36), PSMT8H,
+   1024×512, kolory bezpośrednie, częściowe bloki i regiony; obecny
+   pipeline je odrzuca zamiast zgadywać.
 2. Ustal runtime TEXA i rzeczywiste skojarzenia CLUT/CSM dla kandydatów;
    duplicate palet i zbieżne piksele nie wystarczają.
 3. Oddzielić generowanie obrazów od nazewnictwa podmian PCSX2; hashe GS,

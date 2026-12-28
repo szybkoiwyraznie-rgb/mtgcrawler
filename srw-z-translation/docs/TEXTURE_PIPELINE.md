@@ -33,15 +33,15 @@ Biblioteka xBRZ jest artefaktem builda w ignorowanym `local/build/xbrz/`.
 
 ## Użycie
 
-Z katalogu `srw-z-translation/` (ścieżki wejściowe są przykładowe; pliki gry
-pozostają w ignorowanym `local/`):
+Z katalogu repozytorium (ścieżki wejściowe są przykładowe; pliki gry
+pozostają w ignorowanym `srw-z-translation/local/`):
 
 ```bash
-python3 tools/srwz_pipeline.py run \
-  --image local/inputs/data/KvMData.bin --image-offset 0x10480 \
-  --palette local/inputs/data/KvMData.bin --palette-offset 0x10480 \
+python3 srw-z-translation/tools/srwz_pipeline.py run \
+  --image srw-z-translation/local/inputs/data/KvMData.bin --image-offset 0x10480 \
+  --palette srw-z-translation/local/inputs/data/KvMData.bin --palette-offset 0x10480 \
   --palette-unit 1 --alpha-ta0 128 --alpha-ta1 128 --alpha-aem 0 \
-  --factor 4 --output-dir local/out/control
+  --factor 4 --output-dir srw-z-translation/local/out/control
 ```
 
 Wynik zawiera `original.png`, opcjonalnie `xbrz_x4.png` i `manifest.json`.
@@ -59,9 +59,10 @@ pakiecie 4K pozostają otwarte.
 Osobno można zbudować bibliotekę i skalować PNG:
 
 ```bash
-python3 tools/xbrz.py build
-python3 tools/xbrz.py scale --input local/out/control/original.png \
-  --output local/out/control/xbrz_x4.png --factor 4
+python3 srw-z-translation/tools/xbrz.py build
+python3 srw-z-translation/tools/xbrz.py scale \
+  --input srw-z-translation/local/out/control/original.png \
+  --output srw-z-translation/local/out/control/xbrz_x4.png --factor 4
 ```
 
 ## Hasze i nazwy PCSX2
@@ -87,6 +88,32 @@ Odnowiony, ignorowany probe `local/probes/validate_standalone.py` odtworzył:
 To nie są 80 niezależnych tekstur: duplicate palet, warianty alpha i wiele
 kandydatów dają identyczne wyniki. Pozostałe 26 kontrolnych PNG-ów nie zostały
 zatwierdzone w tym przebiegu.
+
+### Audyt źródeł skanów (2026-12-28)
+
+Dodatkowy, ignorowany probe rozdzielił widoki, zamiast mieszać je w jednym
+liczniku:
+
+- czysty skan surowych bajtów (`all_raw_tim2_scan.json`) znalazł **61**
+  strukturalnych kandydatur `TIM2`; po ograniczeniu do pełnych wymiarów
+  PSMT4/PSMT8 obliczono **35** hashy TEX0. Sześć kandydatur ma znany TEX0
+  z kontrolkami (oznacza to 11 nazw plików, ponieważ część kontrolek ma
+  duplicate palet), a **zero** nowych skojarzeń poza znanymi przypadkami
+  `KvMData.bin`. Pozostałe 26 kandydatur ma niezgodne wymiary TEX0/TW/TH
+  i nie jest hashowane jako pełna tekstura.
+- osobny skan wyłącznie rozpakowanych rekordów BanLZ dla dodatkowych
+  archiwów (`additional_record_scan.json`) znalazł **858** kandydatur:
+  `veff2dx.bin` 842, `tba.bin` 11, `mapmodel.bin` 4 i `AIDData.bin` 1.
+  Dla wszystkich 858 obliczono TEX0 dla obsługiwanych formatów i wymiarów;
+  **zero** pasowało do TEX0 z 37 kontrolkami. Nie jest to dowód, że
+  tekstur nie ma: palety, regiony, alpha i formaty nieobsługiwane nadal
+  wymagają osobnej walidacji.
+- `all_sequential_scan.json` miesza widok surowy z rekordowym i zawiera
+  przesunięte/powtarzające się pozycje. Jego liczników nie należy używać
+  jako katalogu ani dowodu nowych tekstur.
+
+Te pliki są lokalne i ignorowane; nie są one dodatkowym katalogiem obrazów
+ani zatwierdzonymi skojarzeniami właściciela.
 
 Przykładowe reprodukcje TEX0 w `KvMData.bin`:
 
@@ -118,8 +145,8 @@ python3 -m unittest discover -s srw-z-translation/tests -v
 W tym workspace:
 
 ```bash
-local/.venv/bin/python -m unittest discover -s srw-z-translation/tests -v
-local/.venv/bin/python srw-z-translation/local/probes/validate_standalone.py
+srw-z-translation/local/.venv/bin/python -m unittest discover -s srw-z-translation/tests -v
+srw-z-translation/local/.venv/bin/python srw-z-translation/local/probes/validate_standalone.py
 ```
 
 Testy syntetyczne: **12/12 OK**. Golden test xBRZ porównuje wynik z bezpośrednim
