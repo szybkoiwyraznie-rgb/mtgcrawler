@@ -38,7 +38,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 5
+VERSION = 6
 
 EN_PATH = HERE / 'local' / 'inputs' / 'english_script.json'
 EN_MAP: dict = {}
@@ -502,11 +502,173 @@ def load_scenes() -> list[dict]:
     return sorted(scenes.values(), key=lambda s: s['key'])
 
 
-def group_name(scene_key: str) -> str:
-    m = re.search(r'stg_(\d+)', scene_key)
-    if m:
-        return f'odcinek-{m.group(1)[:2]}'
-    return f'odcinek-{scene_key[:10]}'
+# ─── Scenario chronology (gameplay order) ────────────────────────────────
+# Derived from the game's own scenario chart in COMPDATA.BN (48-byte
+# structs at record offset 0x5E150; see compdata_index.
+# extract_scenario_chart): 185 entries, entry n <-> STAGE record n+1.
+# Story structure (chart episode numbers, branch records with
+# byte7=0x63 stored after the main table, cross-checked against the
+# Akurasu timeline split map):
+#   * opening choice: Setsuko eps 1-9 (entries 0-11), Rand eps 1-9
+#     (entries 12-21); shared story from ep. 10 (entry 22)
+#   * ep. 15 split Pacific/Gallia: briefing+select records are entries
+#     153-155 (recs 154-156); Pacific eps 16-19 = entries 28-32,
+#     Gallia eps 16-19 = entries 33-38. Both passes are played; the
+#     game lets the player choose which goes first.
+#   * eps 21-25 protagonist variants (two records per episode)
+#   * eps 26-40 two branch passes (entries 49-71 and 72-100); splits
+#     at ep. 32: Gibraltar/Border on pass A (entries 156-158 = recs
+#     157-159), Renton/Ships on pass B (entries 159-161 = recs
+#     160-162). Again both passes are played, order chosen in game.
+#   * eps 41-47 shared, with short branch-copy records (entries
+#     162-179) belonging to stages id 33/39/81/82/83/97/102/103/105,
+#     placed right after the stage they belong to.
+#   * ep. 48+ ZEUTH/ZAFT split: entries 111-119 (ZEUTH eps 48-53),
+#     entries 120-152 (ZAFT eps 48-60); the shorter ZEUTH pass ends
+#     at ep. 53, the finale eps 54-60 are in the ZAFT pass.
+#   * records 181-204 have no (or only empty) chart entries: 181-184
+#     are "???" chart slots with near-empty records, 185 = guidance
+#     scenario (entry 184), 186 = second guidance record, 187-202 =
+#     empty padding records, 203-204 = off-chart tail records.
+CHRONOLOGY = (
+    [0]                                   # rec0: system texts
+    + [185, 186]                          # guidance (tutorial) scenarios
+    + list(range(1, 23))                  # opening: Setsuko 1-9, Rand 1-9
+    + list(range(23, 29))                 # shared eps 10-15
+    + [154, 155, 156]                     # Pacific/Gallia split at ep.15
+    + list(range(29, 40))                 # Pacific eps 16-19, Gallia 16-19
+    + [40, 163, 164]                      # ep.20 + its branch copies
+    + list(range(41, 50))                 # eps 21-25 (protagonist variants)
+    + [165, 166]                          # id39 branch copies (ep.25)
+    + list(range(50, 58))                 # branch pass A eps 26-32
+    + [157, 158, 159]                     # Gibraltar/Border split at ep.32
+    + list(range(58, 73))                 # branch pass A eps 33-40
+    + list(range(73, 85))                 # branch pass B eps 26-32
+    + [160, 161, 162]                     # Renton/Ships split at ep.32
+    + list(range(85, 102))                # branch pass B eps 33-40
+    + [102, 103, 104, 105, 106, 107, 108, 109, 167, 168,
+       110, 169, 175, 111, 170, 176]      # eps 41-47 + branch copies
+    + list(range(112, 121))               # ZEUTH eps 48-53
+    + list(range(121, 135))               # ZAFT eps 48-55
+    + [171, 172]                          # id97 branch copies
+    + list(range(135, 141))               # ZAFT eps 55-58
+    + [173, 174]                          # id102 branch copies
+    + [141, 142]                          # id103
+    + [177, 178]                          # id103 branch copies
+    + list(range(143, 147))               # id104 ep.60 + id105
+    + [179, 180]                          # id105 branch copies
+    + list(range(147, 154))               # finale eps 59-60
+    + [181, 182, 183, 184]                # empty "???" chart records
+    + list(range(187, 205))               # off-chart tail records
+)
+assert sorted(CHRONOLOGY) == list(range(205)), 'CHRONOLOGY must cover recs 0..204'
+
+SECTION_SYSTEM = ('00-system', 'System gry', 'system gry')
+SECTION_TUTORIAL = ('01-samouczek', 'Samouczek (poza tabelą odcinków)',
+                    'samouczek (poza fabułą)')
+SECTION_TECHNICAL = ('14-techniczne', 'Rekordy techniczne (poza wykresem scenariusza)',
+                     'poza wykresem scenariusza')
+
+
+def _section_for_rec(rec: int) -> tuple[str, str, str]:
+    """(file base, section title, route label) for a STAGE record."""
+    if rec == 0:
+        return SECTION_SYSTEM
+    if rec in (185, 186):
+        return SECTION_TUTORIAL
+    if 1 <= rec <= 12:
+        return ('02-prolog-setsuko', 'Prolog — trasa Setsuko',
+                'Setsuko (prolog)')
+    if 13 <= rec <= 22:
+        return ('03-prolog-rand', 'Prolog — trasa Rand', 'Rand (prolog)')
+    if 23 <= rec <= 28:
+        return ('04-wspolna-odc-10-15', 'Wspólna fabuła — odcinki 10–15',
+                'wspólna fabuła')
+    if rec in (154, 155, 156):
+        return ('05-pacyfik-odc-16-19', 'Rozgałęzienie Pacyfik — odcinki 16–19',
+                'rozgałęzienie Pacyfik/Gallia (wybór)')
+    if 29 <= rec <= 33:
+        return ('05-pacyfik-odc-16-19', 'Rozgałęzienie Pacyfik — odcinki 16–19',
+                'Pacyfik')
+    if 34 <= rec <= 39:
+        return ('06-gallia-odc-16-19', 'Rozgałęzienie Gallia — odcinki 16–19',
+                'Gallia')
+    if rec in (163, 164, 165, 166):
+        return ('07-wspolna-odc-20-25', 'Wspólna fabuła — odcinki 20–25',
+                'wspólna fabuła — scena rozgałęzienia')
+    if 40 <= rec <= 49:
+        return ('07-wspolna-odc-20-25', 'Wspólna fabuła — odcinki 20–25',
+                'wspólna fabuła')
+    if rec in (157, 158, 159):
+        return ('08-sciezka-a-odc-26-32',
+                'Ścieżka A — odcinki 26–32 i wybór Gibraltar/pogranicze',
+                'rozgałęzienie Gibraltar/pogranicze (wybór)')
+    if 50 <= rec <= 57:
+        return ('08-sciezka-a-odc-26-32',
+                'Ścieżka A — odcinki 26–32 i wybór Gibraltar/pogranicze',
+                'ścieżka A (rozgałęzienie odc. 26–40)')
+    if 58 <= rec <= 72:
+        return ('09-sciezka-a-odc-33-40', 'Ścieżka A — odcinki 33–40',
+                'ścieżka A (rozgałęzienie odc. 26–40)')
+    if rec in (160, 161, 162):
+        return ('10-sciezka-b-odc-26-40',
+                'Ścieżka B — odcinki 26–40 i wybór Renton/statki',
+                'rozgałęzienie Renton/statki (wybór)')
+    if 73 <= rec <= 101:
+        return ('10-sciezka-b-odc-26-40',
+                'Ścieżka B — odcinki 26–40 i wybór Renton/statki',
+                'ścieżka B (rozgałęzienie odc. 26–40)')
+    if rec in (167, 168, 169, 170, 175, 176):
+        return ('11-wspolna-odc-41-47', 'Wspólna fabuła — odcinki 41–47',
+                'wspólna fabuła — scena rozgałęzienia')
+    if 102 <= rec <= 111:
+        return ('11-wspolna-odc-41-47', 'Wspólna fabuła — odcinki 41–47',
+                'wspólna fabuła')
+    if 112 <= rec <= 120:
+        return ('12-zeuth-odc-48-53', 'Rozgałęzienie ZEUTH — odcinki 48–53',
+                'ZEUTH (rozgałęzienie)')
+    if rec in (171, 172, 173, 174, 177, 178, 179, 180):
+        return ('13-zaft-odc-48-60',
+                'Rozgałęzienie ZAFT (domyślne) — odcinki 48–60',
+                'ZAFT (domyślne) — scena rozgałęzienia')
+    if 121 <= rec <= 153:
+        return ('13-zaft-odc-48-60',
+                'Rozgałęzienie ZAFT (domyślne) — odcinki 48–60',
+                'ZAFT (domyślne, rozgałęzienie)')
+    return SECTION_TECHNICAL
+
+
+def annotate_scenes(scenes: list[dict], chart: list[dict]) -> list[dict]:
+    """Attach chart/chronology data to scenes and sort by gameplay order."""
+    by_rec = {e['rec']: e for e in chart}
+    id_counts = collections.Counter(e['stage_id'] for e in chart)
+    order = {rec: i for i, rec in enumerate(CHRONOLOGY)}
+    for scene in scenes:
+        rec = scene['rec']
+        entry = by_rec.get(rec)
+        scene['chart'] = entry
+        base, title, route = _section_for_rec(rec)
+        scene['file_base'] = base
+        scene['section_title'] = title
+        scene['route'] = route
+        note = ''
+        if entry is not None:
+            if 162 <= entry['entry'] <= 179:
+                note = (f'scena rozgałęzienia przy odcinku {entry["episode"]} '
+                        f'(w wykresie gry: id {entry["stage_id"]})')
+            elif id_counts[entry['stage_id']] > 1 and entry['entry'] < 153:
+                note = (f'wariant odcinka — w wykresie gry scena '
+                        f'id {entry["stage_id"]} występuje '
+                        f'{id_counts[entry["stage_id"]]} razy (wersje alternatywne)')
+        elif rec == 186:
+            note = 'drugi wariant samouczka (brak wpisu w wykresie odcinków)'
+        elif 187 <= rec <= 202:
+            note = 'prawie pusty rekord techniczny'
+        elif rec >= 203:
+            note = 'rekord poza wykresem scenariusza'
+        scene['note'] = note
+    scenes.sort(key=lambda s: order.get(s['rec'], 10000 + s['rec']))
+    return scenes
 
 
 def build_series_map(zkn_all):
@@ -534,9 +696,18 @@ def build_series_map(zkn_all):
 
 
 def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict, name_to_series: dict) -> list[str]:
+    entry = scene.get('chart')
+    if entry is not None:
+        ep_line = f'{entry["episode"]} „{entry["title"]}"'
+    else:
+        ep_line = '— (brak wpisu w wykresie odcinków)'
     lines = [f'## Scena {seq}/{total} — {scene["key"]}',
              f'- odcinek: {scene["key"]}',
+             f'- trasa: {scene.get("route", "")}',
+             f'- odcinek gry: {ep_line}',
              f'- linii: {scene["lines"]}']
+    if scene.get('note'):
+        lines.append(f'- uwagi: {scene["note"]}')
     if scene.get('participants'):
         lines.append('- uczestnicy:')
         for name in scene['participants']:
@@ -592,7 +763,7 @@ def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict, name
 def build_scene_files(scenes: list[dict], name_to_series: dict) -> dict[str, str]:
     groups: dict[str, list[dict]] = collections.OrderedDict()
     for scene in scenes:
-        groups.setdefault(group_name(scene['key']), []).append(scene)
+        groups.setdefault(scene.get('file_base', '14-techniczne'), []).append(scene)
 
     files: dict[str, str] = {}
     total = len(scenes)
@@ -610,7 +781,12 @@ def build_scene_files(scenes: list[dict], name_to_series: dict) -> dict[str, str
         for number, chunk in enumerate(chunks):
             suffix = '' if len(chunks) == 1 else f'_{chr(ord("a") + number)}'
             seen_lines: dict = {}
+            section_title = chunk[0].get('section_title', '') if chunk else ''
             lines = [f'# {base}{suffix} — SRW Z', '',
+                     f'## {section_title}', '',
+                     'Sceny w tym pliku są w kolejności rozgrywki (chronologia gry). '
+                     'Trasa i odcinek gry każdej sceny są w jej nagłówku '
+                     '(patrz `spis-scen.md`).',
                      'Każda kwestia ma własny `limit:` pod sobą (zmierzony budżet '
                      'miejsca w grze dla tego wiersza — patrz README pakietu). '
                      'Polski tekst wpisujesz w jednej linii po `PL:` — łamaniem '
@@ -627,25 +803,45 @@ def render_index(scenes: list[dict], zkn_all: list[dict]) -> str:
 
     groups: dict[str, list[dict]] = collections.OrderedDict()
     for scene in scenes:
-        groups.setdefault(group_name(scene['key']), []).append(scene)
+        groups.setdefault(scene.get('file_base', '14-techniczne'), []).append(scene)
+
+    def seq_of(rec: int) -> object:
+        for i, s in enumerate(scenes, start=1):
+            if s['rec'] == rec:
+                return i
+        return '?'
+
     lines = ['# Spis scen — SRW Z', '',
-             'Kolejność jest kolejnością rekordów w pliku gry (stg_001, stg_002, …) — '
-             'to kolejność TECHNICZNA, potrzebna narzędziom zwrotnym. NIE jest to '
-             'chronologia rozgrywki: trasy bohaterów Rand i Setsuko są w rekordach '
-             'wymieszane, a numeracja odcinków wg trasy nie jest tu oznaczona '
-             '(mapowanie na wykres scenariusza gry jest osobnym opracowaniem).',
-             'Przykłady z otwarcia: Scena 2 (stg_001) to Stage 1 trasy Setsuko; '
-             'Scena 14 (stg_010) to Stage 1 trasy Randa.',
+             'Kolejność w tym spisie to **kolejność rozgrywki** (chronologia gry), '
+             'odtworzona z wykresu scenariusza zapisanego w danych gry '
+             '(tabela odcinków w COMPDATA.BN). Najpierw samouczek, potem prolog '
+             'wybranej trasy (Setsuko albo Rand — odcinki 1–9), dalej wspólna '
+             'fabuła. Przy rozgałęzieniach gra pozwala wybrać kolejność obu '
+             'ścieżek, więc obie są tu wypisane kolejno i oznaczone: '
+             'Pacyfik/Gallia (odc. 16–19), ścieżki A/B (odc. 26–40; wybory '
+             'Gibraltar/pogranicze oraz Renton/statki), ZEUTH/ZAFT (od odc. 48). '
+             'Sceny oznaczone „scena rozgałęzienia” w nagłówku to krótkie '
+             'warianty przy danym odcinku. Rekordy bez wpisu w wykresie '
+             '(samouczek, końcowe rekordy techniczne) są w sekcjach 01 i 14.',
+             f'Przykłady z otwarcia: Scena {seq_of(1)} to odcinek 1 trasy Setsuko; '
+             f'Scena {seq_of(13)} to odcinek 1 trasy Rand.',
              f'Numer sceny w nagłówku (`## Scena 12/{len(scenes)}`) jest numerem '
-             'w tym spisie.', '',
-             '## Grupy', '',
-             '| grupa | scen | linii |', '|---|---|---|']
+             'w tym spisie (kolejność chronologiczna).', '',
+             '## Sekcje', '',
+             '| plik | sekcja | scen | linii |', '|---|---|---|---|']
     for name, group in groups.items():
-        lines.append(f'| {name} | {len(group)} | {sum(s["lines"] for s in group)} |')
+        title = group[0].get('section_title', '') if group else ''
+        lines.append(f'| {name} | {title} | {len(group)} '
+                     f'| {sum(s["lines"] for s in group)} |')
     lines += ['', '## Sceny', '',
-              '| # | grupa | scena | linii | uczestnicy (seria) |',
-              '|---|-------|-------|-------|---------------------|']
+              '| # | plik | trasa | odcinek | scena | tytuł | linii '
+              '| uczestnicy (seria) |',
+              '|---|-------|-------|---------|-------|-------|-------|'
+              '---------------------|']
     for index, scene in enumerate(scenes, start=1):
+        entry = scene.get('chart')
+        ep = str(entry['episode']) if entry else '—'
+        title = entry['title'] if entry else '—'
         parts_list = []
         for p in scene.get('participants', []):
             series = name_to_series.get(p, '')
@@ -654,10 +850,10 @@ def render_index(scenes: list[dict], zkn_all: list[dict]) -> str:
             else:
                 parts_list.append(p)
         parts = ', '.join(parts_list)
-        lines.append(f'| {index} | {group_name(scene["key"])} | {scene["key"]} '
-                     f'| {scene["lines"]} | {parts} |')
+        lines.append(f'| {index} | {scene.get("file_base", "")} '
+                     f'| {scene.get("route", "")} | {ep} | {scene["key"]} '
+                     f'| {title} | {scene["lines"]} | {parts} |')
     return '\n'.join(lines) + '\n'
-
 
 # ─── View files ───
 
@@ -792,11 +988,12 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
             'configs': len(data['configs']),
         })
 
-    # Build weapons data: one row per (mech, weapon) pair
-    weapons_data = []
-    for robot in robots_data:
-        for w in robot['weapons']:
-            weapons_data.append({'mech': robot['name'], 'weapon': w})
+    # Weapons view: the complete weapon array from COMPDATA, one row per
+    # record (the renderer dedups by name). Per-mech lists are not shown:
+    # the mech->list linkage cannot be derived reliably from the game
+    # data (see compdata_index.link_mech_weapons), so robot entries carry
+    # no weapon lists instead of guessed ones.
+    weapons_data = [{'mech': '', 'weapon': w['name']} for w in cd['weapons']]
 
     return robots_data, weapons_data
 
@@ -1004,10 +1201,11 @@ def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
 
 def render_weapon_element(index: int, weapon_row: dict, seen: dict) -> list[str]:
     """Render a weapon entry grouped by mech."""
-    mech = weapon_row['mech']
+    mech = weapon_row.get('mech', '')
     weapon = weapon_row['weapon']
     lines = [f'{index}. [Bronia] {weapon}']
-    lines.append(f'   mech: {mech}')
+    if mech:
+        lines.append(f'   mech: {mech}')
     lines.append('   limit: ' + view_limit('weapons', weapon))
     repeat = seen.get(weapon)
     if repeat is not None:
@@ -1051,7 +1249,11 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             lines = [f'# {title} — SRW Z', '',
                      f'{len(robots_data)} robotów. Wyświetlone w kolejności '
                      f'indeksów z COMPDATA.BN.',
-                     'Każdy robot ma: nazwę, serię (franchise), opis, listę broni.',
+                     'Każdy robot ma: nazwę, serię (franchise) i opis. '
+                    'List broni przy robotach nie ma — powiązanie mech→broń '
+                    'w danych gry nie da się wiarygodnie odtworzyć (wskaźniki '
+                    'są współdzielone między mechami), więc je pomijamy zamiast '
+                    'zgadywać. Pełna lista broni: plik 04_bronie.md.',
                      'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen: dict = {}
@@ -1064,9 +1266,11 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
         if cat == 'weapons':
             # Use index-based weapon data
             lines = [f'# {title} — SRW Z', '',
-                     f'{len(weapons_data)} pozycji broni (broń × mech). '
-                     f'Wyświetlone w kolejności indeksów z COMPDATA.BN.',
-                     'Każda broń ma nazwę i mech, który je posiadac.',
+                     f'{len(weapons_data)} rekordów broni z danych gry '
+                     f'(kolejność jak w pliku gry; powtarzające się nazwy '
+                     f'mają oznaczenie powtórzenia i dziedziczą tłumaczenie).',
+                     'Każda broń ma nazwę. Przypisania broń→mech nie ma '
+                     '(patrz 03_roboty.md).',
                      'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen: dict = {}
@@ -1119,7 +1323,8 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 ## 0. W skrócie
 
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **{scene_total} scen**, **{scene_lines} linii**
-   dialogu i narracji, w kolejności plików gry. Do wpisania: **{scene_slots} linii `PL:`**.
+   dialogu i narracji, w kolejności rozgrywki (chronologii gry —
+   legenda tras w `spis-scen.md`). Do wpisania: **{scene_slots} linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
    Do wpisania: **{view_slots} linii `PL:`** (razem w całym pakiecie
@@ -1215,7 +1420,7 @@ nie wpisuj ich po `PL:`.
 | Plik | Treść |
 |------|-------|
 | `README.md` | Te instrukcje |
-| `sceny.zip` | Fabula: dialogi i narracja z `stage.bin` |
+| `sceny.zip` | Fabuła w kolejności rozgrywki: prologi Setsuko i Rand, wspólna fabuła, rozgałęzienia (Pacyfik/Gallia, ścieżki A/B, ZEUTH/ZAFT) |
 | `widoki.zip` | 12 plików: postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
 | `spis-scen.md` | Spis wszystkich scen (w `sceny.zip`) |
 
@@ -1248,7 +1453,7 @@ PCSX2 właściciela).
 
 ## 7. Pliki źródłowe
 
-- `stage.bin` — scenariusz główny (205 odcineków, dialogi i narracja)
+- `stage.bin` — scenariusz główny (204 sceny fabuły + rekord systemowy; kolejność w pakiecie wg wykresu scenariusza z `compdata.bn`)
 - `srvc.bin` — dialog bitwy (cytaty bitewne)
 - `compdata.bn` — nazwy, biosy, teksty interfejsu, opisy jednostek i broni
 - `HSFC.BIN` — synopsy etapów
@@ -1262,14 +1467,21 @@ Wersja {VERSION}: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: kolumna EN (retro-trans) jest przy większości kwestii
 dialogowych; przy brakujących liniach EN celowo ich nie ma. Widoki nie mają
-kolumny EN. Kolejność scen w paczce jest techniczną kolejnością rekordów gry,
-a nie chronologią rozgrywki (trasy Rand/Setsuko — patrz `spis-scen.md`).
+kolumny EN. Kolejność scen w paczce to chronologia rozgrywki odtworzona
+z wykresu scenariusza gry (trasa i odcinek każdej sceny są w jej nagłówku;
+szczegóły i legenda tras w `spis-scen.md`). Przy robotach nie ma list broni:
+powiązania mech→broń nie da się wiarygodnie odtworzyć z danych gry, więc
+je pomijamy zamiast zgadywać (pełna lista broni jest w `04_bronie.md`).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 
 
 def main():
     scenes = load_scenes()
+    import compdata_index as cdi
+    chart = cdi.extract_scenario_chart(D / 'compdata.bn')
+    scenes = annotate_scenes(scenes, chart)
+    print(f'Scenario chart entries: {len(chart)}')
     EN_MAP.update(load_en_map())
     print(f'EN reference rows: {len(EN_MAP)}')
     print(f'Scenes: {len(scenes)}')

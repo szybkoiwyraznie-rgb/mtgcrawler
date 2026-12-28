@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 5
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 6
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -7,11 +7,12 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 ## 0. W skrócie
 
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **204 scen**, **99199 linii**
-   dialogu i narracji, w kolejności plików gry. Do wpisania: **66356 linii `PL:`**.
+   dialogu i narracji, w kolejności rozgrywki (chronologii gry —
+   legenda tras w `spis-scen.md`). Do wpisania: **66082 linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
-   Do wpisania: **28972 linii `PL:`** (razem w całym pakiecie
-   **95328**).
+   Do wpisania: **29183 linii `PL:`** (razem w całym pakiecie
+   **95265**).
 3. Pod japońskim tekstem jest linia `PL:` — **polski wpisujesz po `PL:`**. Nad nią
    może być linia `EN:` z angielskim tłumaczeniem retro-trans (tylko jako pomoc
    przy zrozumieniu; nie wpisujesz tam nic). Brak linii `EN:` przy kwestii znaczy,
@@ -103,7 +104,7 @@ nie wpisuj ich po `PL:`.
 | Plik | Treść |
 |------|-------|
 | `README.md` | Te instrukcje |
-| `sceny.zip` | Fabula: dialogi i narracja z `stage.bin` |
+| `sceny.zip` | Fabuła w kolejności rozgrywki: prologi Setsuko i Rand, wspólna fabuła, rozgałęzienia (Pacyfik/Gallia, ścieżki A/B, ZEUTH/ZAFT) |
 | `widoki.zip` | 12 plików: postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
 | `spis-scen.md` | Spis wszystkich scen (w `sceny.zip`) |
 
@@ -136,7 +137,7 @@ PCSX2 właściciela).
 
 ## 7. Pliki źródłowe
 
-- `stage.bin` — scenariusz główny (205 odcineków, dialogi i narracja)
+- `stage.bin` — scenariusz główny (204 sceny fabuły + rekord systemowy; kolejność w pakiecie wg wykresu scenariusza z `compdata.bn`)
 - `srvc.bin` — dialog bitwy (cytaty bitewne)
 - `compdata.bn` — nazwy, biosy, teksty interfejsu, opisy jednostek i broni
 - `HSFC.BIN` — synopsy etapów
@@ -146,10 +147,13 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 5: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 6: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: kolumna EN (retro-trans) jest przy większości kwestii
 dialogowych; przy brakujących liniach EN celowo ich nie ma. Widoki nie mają
-kolumny EN. Kolejność scen w paczce jest techniczną kolejnością rekordów gry,
-a nie chronologią rozgrywki (trasy Rand/Setsuko — patrz `spis-scen.md`).
+kolumny EN. Kolejność scen w paczce to chronologia rozgrywki odtworzona
+z wykresu scenariusza gry (trasa i odcinek każdej sceny są w jej nagłówku;
+szczegóły i legenda tras w `spis-scen.md`). Przy robotach nie ma list broni:
+powiązania mech→broń nie da się wiarygodnie odtworzyć z danych gry, więc
+je pomijamy zamiast zgadywać (pełna lista broni jest w `04_bronie.md`).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

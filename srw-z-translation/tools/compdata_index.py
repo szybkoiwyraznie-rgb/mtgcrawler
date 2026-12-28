@@ -98,23 +98,57 @@ def extract_weapon_records(rec, resolve):
     """Extract all weapon records from the record.
 
     Returns a list of dicts: {pos, name, words}
-    A weapon record has w[0] == w[1] (duplicate name pointer) and w[0]
-    is a valid pool pointer to a short name.
+
+    The weapon region is one dense array of 36-byte records on a single
+    stride grid (found by taking the longest run of stride-36 positions
+    whose first word resolves to a short pool string, starting at or
+    after WEAPON_BASE). 2963 records on the vanilla disc. The old
+    scan-until-gap approach drifted in phase and picked up records from
+    neighbouring structures, so it is gone.
+
+    Note: per-mech weapon LISTS cannot be recovered from the mech
+    records' w[1] field — the same w[1] values recur for unrelated
+    mechs (e.g. 0x1838 for Mazinger Z, G-Falcon, Dautress Neo...), so
+    w[1] is not a per-mech list pointer. See link_mech_weapons.
     """
+    def _slot_name(pos):
+        if pos < 0 or pos + WEAPON_REC_STRIDE > len(rec):
+            return None
+        name = resolve(struct.unpack_from('<I', rec, pos)[0])
+        if name and len(name) < 50 and '\n' not in name and name != 'ダミー':
+            return name
+        return None
+
+    best = None  # (length, start)
+    for phase in range(WEAPON_REC_STRIDE):
+        start = WEAPON_BASE + ((phase - WEAPON_BASE) % WEAPON_REC_STRIDE)
+        pos = start
+        length = 0
+        run_start = None
+        while pos + WEAPON_REC_STRIDE <= len(rec):
+            if _slot_name(pos) is not None:
+                if run_start is None:
+                    run_start = pos
+                length += 1
+                if best is None or length > best[0]:
+                    best = (length, run_start)
+            else:
+                run_start = None
+                length = 0
+            pos += WEAPON_REC_STRIDE
+    if best is None:
+        return []
+    _, grid_start = best
     weapons = []
-    pos = 0x328c4  # region starts here; scan forward
-    while pos + WEAPON_REC_STRIDE <= len(rec):
-        w0 = struct.unpack_from('<I', rec, pos)[0]
-        w1 = struct.unpack_from('<I', rec, pos + 4)[0]
-        if w0 == w1 and w0:
-            name = resolve(w0)
-            if name and len(name) < 50 and '\n' not in name and name != 'ダミー':
-                words = [struct.unpack_from('<I', rec, pos + i * 4)[0]
-                         for i in range(9)]
-                weapons.append({'pos': pos, 'name': name, 'words': words})
-                pos += WEAPON_REC_STRIDE
-                continue
-        pos += 4
+    pos = grid_start
+    while True:
+        name = _slot_name(pos)
+        if name is None:
+            break
+        words = [struct.unpack_from('<I', rec, pos + i * 4)[0]
+                 for i in range(9)]
+        weapons.append({'pos': pos, 'name': name, 'words': words})
+        pos += WEAPON_REC_STRIDE
     return weapons
 
 
@@ -167,51 +201,35 @@ def extract_mech_records(rec, resolve, weapons=None):
 def link_mech_weapons(mechs, weapons):
     """Link each mech config to its weapon list.
 
-    For each mech, w[1] is a byte offset from WEAPON_BASE. The weapon list
-    starts at WEAPON_BASE + w[1] (pointing to w[1] of the first weapon
-    record, so the record itself starts 4 bytes before).
-
-    The weapon list continues until a 72-byte gap in the weapon records
-    (which marks the boundary between different mech configs' weapon lists).
-    This works regardless of mech record ordering.
-
     Returns a list of (mech, [weapon_names]) tuples.
+
+    NO linkage is produced on purpose. The previous implementation
+    assumed w[1] is a byte offset from WEAPON_BASE to the mech's weapon
+    list and collected records until a >36-byte gap. Both halves are
+    wrong on the vanilla disc (measured 2026-12-28):
+
+    * Weapon lists are stored back-to-back in one dense stride-36
+      array with no separator gaps, so "collect until gap" chains
+      through neighbouring mechs' lists — that is how mechs ended up
+      with ~130 weapons each in the translator package.
+    * w[1] is not a per-mech list pointer: the same w[1] values recur
+      for unrelated mechs (0x1838 for Mazinger Z, G-Falcon, Dautress
+      Neo, Blaze Zaku Phantom...), and WEAPON_BASE + w[1] lands on a
+      plausible record start for only ~7% of the 912 named stride
+      records (60 records / 17 starts, mostly coincidental hits in a
+      dense array). Signature checks fail (Great Mazinger's Scarlet
+      Beam lands in Mazinger Z's supposed territory, ∀ Gundam's
+      records point at the array start, Gunleon's at Mazinger
+      weapons). The real mech->list linkage must live elsewhere in
+      the game data (not in w[1]); deriving it needs game-code work,
+      not more guessing at this field.
+
+    Until that linkage is known, returning empty lists is the honest
+    behaviour: the package omits per-mech weapon lists instead of
+    fabricating them. The complete weapon array is still extracted
+    (extract_weapon_records) and shown as the global weapon list.
     """
-    linked = []
-
-    # Pre-compute weapon positions and strides
-    weapon_positions = [w['pos'] for w in weapons]
-
-    for i, m in enumerate(mechs):
-        target = WEAPON_BASE + m['weapon_offset']
-        # The weapon_offset points to w[1] of the first weapon record,
-        # so the actual weapon record starts 4 bytes before the target.
-        search_from = target - 4
-
-        # Find first weapon record at or after search_from
-        start_idx = None
-        for j, wp in enumerate(weapon_positions):
-            if wp >= search_from:
-                start_idx = j
-                break
-        if start_idx is None:
-            linked.append((m, []))
-            continue
-
-        # Collect weapons until a gap > 36 bytes (boundary between lists)
-        names = []
-        for j in range(start_idx, len(weapons)):
-            w = weapons[j]
-            names.append(w['name'])
-            # Check if next weapon has a gap (boundary)
-            if j + 1 < len(weapons):
-                gap = weapons[j + 1]['pos'] - w['pos']
-                if gap > 36:
-                    break
-
-        linked.append((m, names))
-
-    return linked
+    return [(m, []) for m in mechs]
 
 
 def group_mech_weapons(mech_weapons):
@@ -234,6 +252,43 @@ def group_mech_weapons(mech_weapons):
             if w not in grouped[name]['weapons']:
                 grouped[name]['weapons'].append(w)
     return grouped
+
+
+def extract_scenario_chart(compdata_path):
+    """Parse the scenario chart table (the game's own stage list).
+
+    48-byte structs at record offset 0x5E150. Word 0 is a pool pointer
+    to the episode title; byte 4 = chapter, byte 5 = episode number
+    within the route segment (the two opening routes each restart at
+    1, branch passes repeat episode numbers), byte 7 == 0x63 marks
+    branch/route-select records stored after the main table, u16 at
+    +28 = stage id (duplicated ids = variants of one stage). Entry n
+    (0-based) corresponds to STAGE.BIN record n+1 — verified against
+    the HSFC synopsis order and known anchors (record 1 = Setsuko
+    ep.1, record 13 = Rand ep.1).
+
+    Returns [{entry, title, chapter, episode, branch, stage_id, rec}].
+    """
+    rec, entries, start_to_idx = load_compdata(compdata_path)
+    resolve = make_resolver(entries, start_to_idx)
+    chart = []
+    pos = 0x5E150
+    while pos + 48 <= len(rec):
+        title = resolve(struct.unpack_from('<I', rec, pos)[0])
+        if not title:
+            break
+        b = rec[pos:pos + 48]
+        chart.append({
+            'entry': len(chart),
+            'title': title,
+            'chapter': b[4],
+            'episode': b[5],
+            'branch': b[7] == 0x63,
+            'stage_id': struct.unpack_from('<H', b, 28)[0],
+            'rec': len(chart) + 1,
+        })
+        pos += 48
+    return chart
 
 
 def extract_display_names(rec, lo, hi):

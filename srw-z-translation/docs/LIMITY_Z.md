@@ -265,3 +265,46 @@ Dostawa v5 (Drive `SRWZ`): `plik_dla_tlumacza_v5.zip`,
 id `1oYLDZd3H995f2gazrF6j8yufU8P3cKzC`, 5 820 715 B, SHA-256
 `c8cdfe320c976c5109f8e54f57d3e37e969dde8be20eb814dd3458818ea1af92`
 (MD5 Drive = lokalny ✓). Tłumaczowi przekazać **v5 zamiast v4**.
+
+## 11. Pakiet tłumacza v6 — chronologia rozgrywki i uczciwe widoki
+
+V6 (builder `VERSION = 6`) poprawia dwie rzeczy zgłoszone po v5.
+
+**1. Kolejność scen = kolejność rozgrywki.** W COMPDATA.BN (offset
+rekordowy `0x5E150`) leży tabela scenariusza: 185 wpisów po 48 B;
+wpis n ↔ rekord STAGE.BIN n+1 (kotwice: rec1 = odc. 1 trasy Setsuko,
+rec13 = odc. 1 trasy Rand; zgodność z synopsami HSFC). Parser:
+`compdata_index.extract_scenario_chart`. Z tabeli wynika struktura:
+prologi Setsuko/Rand (odc. 1–9), wspólna fabuła od odc. 10, wybór
+Pacyfik/Gallia przy odc. 15, dwie ścieżki odc. 26–40 (wybory
+Gibraltar/pogranicze i Renton/statki przy odc. 32), ZEUTH/ZAFT od
+odc. 48. Pliki scen są teraz sekcjami tras (`00-system` …
+`14-techniczne`), nagłówki scen mają trasę, odcinek gry i tytuł JP,
+a `spis-scen.md` jest chronologiczny (Scena 1 = rec0 systemowa,
+Scena 4 = odc. 1 Setsuko, Scena 16 = odc. 1 Rand). Pełna tabela:
+`docs/CHRONOLOGIA_Z.md`. Ten sam zestaw scen i linii co v5
+(204 sceny, 99 199 linii — zweryfikowane); zmieniła się tylko
+kolejność i grupowanie plików, więc dziedziczenie powtórzeń w
+scenach lekko wzrosło (4 553 vs 4 279; sloty scen 66 082).
+
+**2. Listy broni przy mechach usunięte (były zmyślone).** Widoki v5
+tworzyły listy „mech → bronie” przez łączenie rekordów broni po
+kryterium przerwy >36 B. Rekordy broni (36 B) są jednak upakowane
+bez separatorów list (przerwa 36 B w 2 409/2 493 przypadkach), więc
+listy przechodziły przez granice mechów (mediana 37, maks. 479;
+Mazinger Z: 138 „broni”). Żadna reguła granic nie daje się
+zweryfikować na danych: pole wskaźnika mecha (`w1`) jest
+współdzielone przez niespokrewnione mechy (np. to samo `0x1838` u
+Mazingera Z, G-Falcon, Dortles Neo i rekordów „zapasowych”), więc
+nie jest unikalnym wskaźnikiem listy per mech. W `compdata_index`
+ekstrakcja broni bierze teraz najdłuższą siatkę stride-36 od
+`WEAPON_BASE`, a `link_mech_weapons` zwraca uczciwie puste listy
+z udokumentowaną refutacją. Efekt w pakiecie: `03_roboty.md` bez
+list broni; `04_bronie.md` = globalna tablica broni z gry
+(2 965 rekordów, 645 unikalnych nazw; powtórzenia dziedziczą
+tłumaczenie). Sloty widoków: 29 183 (v5: 28 972); łącznie 95 265.
+
+Dostawa v6 (Drive `SRWZ`): `plik_dla_tlumacza_v6.zip`,
+id `1V_g3cIxV63O_11XyBVYBYfkesz3V0k0B`, 5 614 759 B, SHA-256
+`2f9a24b9fd141cd5f25e9087307049507da77a206bc43b76cb2c519809ab477a`
+(MD5 Drive = lokalny ✓). Tłumaczowi przekazać **v6 zamiast v5**.
