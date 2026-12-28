@@ -293,11 +293,15 @@ def _banlz_module():
     return module
 
 
-def iter_banlz_records(data: bytes, expected_sizes: Sequence[int] | None = None) -> Iterator[dict]:
+def iter_banlz_records(data: bytes, expected_sizes: Sequence[int] | None = None,
+                       *, max_output_bytes: int | None = None,
+                       max_records: int | None = None) -> Iterator[dict]:
     """Yield sequential BanLZ records, or one error and stop.
 
     This is deliberately sequential.  Scanning for plausible headers inside a
-    corrupt stream can manufacture pictures which are not in the game.
+    corrupt stream can manufacture pictures which are not in the game.  Batch
+    extraction supplies resource limits so an arbitrary header cannot request
+    an unbounded allocation; the defaults preserve the original API behavior.
     """
 
     banlz = _banlz_module()
@@ -308,11 +312,19 @@ def iter_banlz_records(data: bytes, expected_sizes: Sequence[int] | None = None)
             position += 1
         if position >= len(data):
             return
+        if max_records is not None and record >= max_records:
+            yield {"error": f"record limit {max_records} reached",
+                   "record": record, "container_off": position}
+            return
         start = position
         try:
             total, _flags, payload = banlz.parse_header(data, position)
             if total is None:
                 return
+            if max_output_bytes is not None and total > max_output_bytes:
+                raise ValueError(
+                    f"BanLZ output {total} exceeds limit {max_output_bytes}"
+                )
             stream, next_position = banlz.decompress_stream(data, payload, total)
         except Exception as exc:
             yield {"error": repr(exc), "record": record, "container_off": start}
