@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / 'local' / 'dist' / 'srwz-pl-font-test-p3'
 ZIP = ROOT / 'local' / 'dist' / 'srwz-pl-font-test-p3.zip'
 ATLAS = ROOT / 'local' / 'work' / 'font' / 'atlas_pl.bin'
-ATLAS_SHA256 = '38ec24bd41ca23e5d6c0d8a2f62279c415ca089abe0c45954624d23c25644202'
+ATLAS_SHA256 = 'd7a31bb1578cf301d075c22137ec0df5418489255851e0feb3ac767d62297b26'
 VENDOR_SUBSET = ['extract_script.py', 'apply_script.py', 'verify_pointers.py',
                  'banlz.py', 'rewrap_dialogue.py', 'patch_renderer.py',
                  'patch_hwfont.py']

@@ -166,3 +166,22 @@ write test is part of P2. No runtime claims anywhere yet.
   and re-delivered to Drive `SRWZ`. Still awaiting owner
   screenshots of the first Stage 1 dialogue box — no runtime
   claim yet.
+- **Owner P3 attempt 2 (2026-12-28, kit v2): WORKS, ~90%.** First
+  runtime confirmation: the pangram renders in the Stage 1 first
+  dialogue box (Denzel line), all 18 Polish letters legible, no
+  ghosting/doubling. Owner verdict: glyphs look clipped a few
+  pixels at the left and bottom edges. Cause measured in the v1
+  atlas: ink was bbox-centred edge-to-edge in the 12x24 cell —
+  63/87 glyphs touched col 0, 46 reached col 11, ogonek glyphs
+  descended to row 23, acute capitals rose to row 1. The blit
+  source rect is the full cell, so border ink is eaten by
+  texture-edge filtering/clip. **P4 tuning (kit v3):** atlas
+  regenerated at em 18 / baseline 18 with a safe-box fit — ink
+  squeezed to <=10x21, centred in cols 1..10, rows 1..21 kept,
+  border cols/rows zeroed (0 verified unsafe glyphs; preview
+  sheet inspected). New atlas SHA-256 `d7a31bb1…97b26`; patched
+  ELF `14aace74…a460c` (sandbox twice, deterministic), STAGE
+  sample unchanged `3f13cb84…feafd8`. Kit zip (14 members,
+  45,134 B, SHA-256 `3d57b9d6…add5`) re-delivered to Drive
+  `SRWZ` as v3. Awaiting owner retest screenshot (dialogue box;
+  a menu/bold-path shot still wanted when convenient).
