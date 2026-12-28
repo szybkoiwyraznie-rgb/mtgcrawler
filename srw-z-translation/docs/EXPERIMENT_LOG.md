@@ -500,3 +500,30 @@ Weryfikacja tego checkpointu:
 Nie wykonano wykonania BAT na Windows, pełnego przebiegu na prawdziwym ISO,
 walidacji PCSX2 2.9.144 ani pakietu 4K. Finalny hash ZIP-a jest zapisywany w
 ignorowanym `local/dist/` receipt po ostatniej przebudowie, nie w samym ZIP-ie.
+
+## 2026-12-28 — audyt kolizji nazw i bezpieczny zapis replacementów
+
+Audyt pięciu lokalnych plików wykazał 14 nazw kandydackich współdzielonych
+przez 51 kandydatów. Porównanie bajtów wykazało, że wszystkie te grupy mają
+identyczne obrazy PNG; nie ma konfliktu różnej zawartości. Zmieniono jednak
+raport i zapis, aby takie duplikaty nie były niewidoczne: dodano
+`replacement_file`, per-rekordowe `replacement_pending`,
+`replacement_collision` i `replacement_conflict`, a także podsumowania
+`replacement_candidate_names`, `replacement_collision_names` i
+`replacement_conflict_names`. Przy konflikcie różnych bajtów kanoniczny plik
+jest usuwany z `replacements/`, wszystkie dostępne wersje trafiają do
+`conflicts/`, a każdy rekord grupy pozostaje pending. Naprawiono również
+brakujące tworzenie katalogu kolizji.
+
+Nowy pełny test: **39/39 OK w 7,281 s**. Nowy audyt
+`local/drive-samples-current-v2/report.json` (ignorowany lokalnie): 5 plików,
+76 obrazów, 273 dekodowane kandydaty, 168 nazw kandydackich, 168 bezpiecznych
+plików replacement, 68 pending, 14 nazw z identycznymi duplikatami,
+**0 konfliktów różnej treści**, 0 błędów; 57 warnings = 43 ograniczenia hash
+plus 14 jawnych duplikatów. `runtime_validated=false`,
+`all_bitmaps_verified=false`; `unresolved_records=0` nie jest dowodem
+runtime ani pełnego katalogu ISO.
+
+Ten wpis poprzedza ponowną przebudowę ZIP-a po zmianie batch i dokumentacji.
+Poprzedni ZIP z receiptu `8cc9ca0d...`/`d7e1531d...` jest już nieaktualny;
+owość i hash nowego artefaktu są zapisywane dopiero po smoke teście.

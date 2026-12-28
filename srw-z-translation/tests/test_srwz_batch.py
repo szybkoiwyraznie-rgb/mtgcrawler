@@ -7,6 +7,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -130,6 +131,50 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(report["summary"]["unresolved_records"], 1)
         self.assertIn("CLUT", report["records"][0]["reason"])
         self.assertFalse(list((output / "originals").glob("*.png")))
+
+    def test_identical_replacement_name_collision_is_visible(self):
+        inputs = self.root / "duplicate-inputs"
+        inputs.mkdir()
+        payload = make_tim2(texture.PSMCT32, 4, 4, tbw=4)
+        (inputs / "a.bin").write_bytes(payload)
+        (inputs / "b.bin").write_bytes(payload)
+        output = self.root / "duplicate-out"
+        report, output = self.invoke(
+            "--input-dir", str(inputs), "--output-dir", str(output), "--factor", "1"
+        )
+        self.assertEqual(report["summary"]["replacement_collision_names"], 1)
+        self.assertEqual(report["summary"]["replacement_conflict_names"], 0)
+        self.assertEqual(report["summary"]["replacement_pending"], 0)
+        self.assertEqual(len(list((output / "replacements").glob("*.png"))), 1)
+        collisions = [r for r in report["records"] if r.get("replacement_collision")]
+        self.assertEqual(len(collisions), 2)
+        self.assertTrue(all(r["replacement_file"] for r in collisions))
+        self.assertTrue(any("identical candidate" in warning for warning in report["warnings"]))
+
+    def test_conflicting_replacement_name_is_preserved_not_overwritten(self):
+        inputs = self.root / "conflict-inputs"
+        inputs.mkdir()
+        (inputs / "a.bin").write_bytes(make_tim2(
+            texture.PSMCT32, 4, 4, tbw=4, image=b"\0" * 64
+        ))
+        (inputs / "b.bin").write_bytes(make_tim2(
+            texture.PSMCT32, 4, 4, tbw=4, image=b"\1" * 64
+        ))
+        output = self.root / "conflict-out"
+        with mock.patch.object(texture, "replacement_name", return_value="same.png"):
+            report, output = self.invoke(
+                "--input-dir", str(inputs), "--output-dir", str(output), "--factor", "1"
+            )
+        self.assertEqual(report["summary"]["replacement_collision_names"], 1)
+        self.assertEqual(report["summary"]["replacement_conflict_names"], 1)
+        self.assertEqual(report["summary"]["replacement_pending"], 2)
+        self.assertEqual(report["summary"]["replacement_files"], 0)
+        self.assertFalse(list((output / "replacements").glob("*.png")))
+        preserved = [path for path in (output / "conflicts").rglob("*.png") if path.is_file()]
+        self.assertEqual(len(preserved), 2)
+        self.assertEqual(len({path.read_bytes() for path in preserved}), 2)
+        self.assertTrue(all(r["replacement_pending"] for r in report["records"]))
+        self.assertTrue(all(r["replacement_file"] is None for r in report["records"]))
 
     def test_direct_texa_preview_remains_replacement_pending(self):
         inputs = self.root / "inputs"

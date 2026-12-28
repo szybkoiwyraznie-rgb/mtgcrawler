@@ -63,8 +63,12 @@ hash wymaga jawnego `AlphaMode`; wartości domyślne przekazywane przez CLI są
 wyłącznie założeniem podglądu, nie dowodem runtime TEXA. Parser uwzględnia
 48-bajtowy nagłówek strukturalny dla `mip > 1` i odrzuca nieobsługiwany format
 alignment, ale sam łańcuch mipmap nadal nie jest dekodowany. W raporcie batch
-`replacement_pending` oddziela zdekodowany podgląd bez bezpiecznej nazwy od
-rekordu, którego nie udało się zdekodować.
+`replacement_name` pozostaje widoczna jako kandydacka nazwa PCSX2, a
+`replacement_file` oznacza tylko faktycznie zapisany bezpieczny plik.
+`replacement_pending` oddziela zdekodowany podgląd bez takiego pliku od rekordu,
+którego nie udało się zdekodować. Pola `replacement_collision` i
+`replacement_conflict` oraz `warnings` pokazują duplikaty nazw; przy różnej
+zawartości wszystkie kandydaty tej nazwy są pending i zachowywane w `conflicts/`.
 
 ## Użycie
 
@@ -102,9 +106,10 @@ python3 srw-z-translation/tools/xbrz.py scale \
 
 ## Hasze i nazwy PCSX2
 
-Hash obrazu i hash palety są obliczane osobno. Nazwa nie jest generowana
-automatycznie przez pipeline ekstrakcji, ponieważ wymaga potwierdzenia stanu
-runtime i skojarzenia palety.
+Hash obrazu i hash palety są obliczane osobno. Batch `srwz_batch.py` generuje
+tylko kandydackie nazwy, gdy wymagane hashe są obliczalne; nie jest to
+potwierdzenie stanu runtime ani skojarzenia palety. Jednoplikowy
+`srwz_pipeline.py` pozostawia decyzję nazwy jawnej dla operatora.
 
 PCSX2 v2.9.144 używa `%PRIx64` (bez wiodących zer) dla hashów i ośmiu cyfr
 hex dla pola bits. Bit 14 jest w tym źródle `unused0` i jest czyszczony; starsze

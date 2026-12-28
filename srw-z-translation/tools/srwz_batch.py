@@ -260,6 +260,12 @@ def _slug(value: str) -> str:
     return (value or "texture")[:100]
 
 
+def _conflict_directory(output: Path, name: str) -> Path:
+    # Do not make the audit directory itself look like a PNG file.
+    stem = name[:-4] if name.lower().endswith(".png") else name
+    return output / "conflicts" / _slug(stem)
+
+
 def candidate_id(source: str, view: View, picture: dict, suffix: str = "") -> str:
     """Stable, collision-resistant local filename stem."""
 
@@ -417,8 +423,8 @@ class BatchRunner:
         if previous is not None:
             if previous[1] == digest:
                 return True, None
-            conflict = self.output / "conflicts" / _slug(name)
-            conflict.parent.mkdir(parents=True, exist_ok=True)
+            conflict = _conflict_directory(self.output, name)
+            conflict.mkdir(parents=True, exist_ok=True)
             # Preserve both colliding outputs without overwriting either.
             target = conflict / f"{_slug(candidate)}.png"
             target.write_bytes(path.read_bytes())
@@ -429,6 +435,71 @@ class BatchRunner:
         self.replacement_owners[name] = (candidate, digest)
         return True, None
 
+    def _finalize_replacements(self) -> None:
+        """Make duplicate/conflicting PCSX2 names explicit and safe.
+
+        Several structural palette candidates can legitimately produce the
+        same GS hash and the same pixels.  They still need to be visible as
+        duplicate candidates.  If the same PCSX2 name has different output
+        bytes, no member of that group is presented as a ready replacement:
+        every available image is preserved under ``conflicts/`` and the
+        canonical file is removed from ``replacements/``.
+        """
+
+        groups: dict[str, list[dict]] = {}
+        for record in self.records:
+            name = record.get("replacement_name")
+            if record.get("status") == "decoded" and name:
+                groups.setdefault(name, []).append(record)
+        for name, group in groups.items():
+            if len(group) < 2:
+                continue
+            for record in group:
+                record["replacement_collision"] = True
+            output_hashes = []
+            for record in group:
+                hd = record.get("hd")
+                path = self.output / hd if hd else None
+                output_hashes.append(_file_sha256(path) if path and path.is_file() else None)
+            known_hashes = {digest for digest in output_hashes if digest is not None}
+            conflict = (
+                any(record.get("replacement_conflict") for record in group)
+                or len(known_hashes) != 1
+                or any(digest is None for digest in output_hashes)
+                or not (self.output / "replacements" / name).is_file()
+            )
+            if conflict:
+                conflict_dir = _conflict_directory(self.output, name)
+                conflict_dir.mkdir(parents=True, exist_ok=True)
+                for record, digest in zip(group, output_hashes):
+                    if digest is None:
+                        continue
+                    source = self.output / record["hd"]
+                    target = conflict_dir / f"{_slug(record['candidate_id'])}.png"
+                    if target.exists() and _file_sha256(target) != digest:
+                        target = conflict_dir / f"{_slug(record['candidate_id'])}-{digest[:12]}.png"
+                    target.write_bytes(source.read_bytes())
+                # The old canonical file is not safe when another candidate
+                # with this PCSX2 name has different bytes.
+                (self.output / "replacements" / name).unlink(missing_ok=True)
+                for record in group:
+                    record["replacement_file"] = None
+                    record["replacement_pending"] = True
+                    record["replacement_conflict"] = True
+                    if not record.get("replacement_error"):
+                        record["replacement_error"] = (
+                            "replacement name collision; candidate preserved in conflicts/"
+                        )
+                self.warnings.append(
+                    f"replacement name {name}: {len(group)} candidates have conflicting or "
+                    "incomplete outputs; all are pending and preserved in conflicts/"
+                )
+            else:
+                self.warnings.append(
+                    f"replacement name {name}: {len(group)} identical candidate outputs; "
+                    "one canonical file retained"
+                )
+
     def _unresolved(self, source: str, view: View, picture: dict, reason: str,
                     suffix: str = "") -> dict:
         record = {
@@ -438,6 +509,9 @@ class BatchRunner:
             "psm": picture["psm"], "dimensions": [picture["w"], picture["h"]],
             "mip": picture.get("mip"), "status": "unresolved", "reason": reason,
             "candidate_id": candidate_id(source, view, picture, suffix),
+            "replacement_name": None, "replacement_file": None,
+            "replacement_pending": True, "replacement_collision": False,
+            "replacement_conflict": False,
         }
         self.records.append(record)
         return record
@@ -505,10 +579,12 @@ class BatchRunner:
                 replacement_error = tex0_error or "TEX0 hash unavailable"
 
             replacement_written = False
+            collision_error = None
             if name and hd_path is not None:
                 replacement_written, collision_error = self._register_replacement(name, hd_path, cid)
                 if collision_error:
                     replacement_error = collision_error
+            replacement_file = f"replacements/{name}" if replacement_written else None
             record = {
                 "source": source, "view": view.label,
                 "container_offset": view.container_offset,
@@ -525,7 +601,13 @@ class BatchRunner:
                 "original": str(original.relative_to(self.output)),
                 "hd": str(hd_path.relative_to(self.output)) if hd_path is not None else None,
                 "tex0_hash": tex0_hash, "clut_hash": clut_hash,
-                "replacement_name": name if replacement_written else None,
+                # Keep the candidate name visible even when a collision or a
+                # missing TEXA/region prevents a safe output file.
+                "replacement_name": name,
+                "replacement_file": replacement_file,
+                "replacement_pending": not replacement_written,
+                "replacement_collision": False,
+                "replacement_conflict": bool(collision_error),
                 "replacement_error": replacement_error,
                 "scale": {"algorithm": "none" if self.args.factor == 1 else "xBRZ", "factor": self.args.factor},
             }
@@ -579,10 +661,19 @@ def _run(args: argparse.Namespace) -> dict:
             f"banlz_pictures={file_report['banlz_pictures']}", flush=True,
         )
     runner.errors.extend(source_errors)
+    runner._finalize_replacements()
     replacement_pending = sum(
-        r["status"] == "decoded" and not r.get("replacement_name")
+        r["status"] == "decoded" and bool(r.get("replacement_pending"))
         for r in runner.records
     )
+    collision_names = {
+        r["replacement_name"] for r in runner.records
+        if r.get("replacement_collision") and r.get("replacement_name")
+    }
+    conflict_names = {
+        r["replacement_name"] for r in runner.records
+        if r.get("replacement_conflict") and r.get("replacement_name")
+    }
     summary = {
         "files_read": len(runner.file_reports),
         "pictures_discovered": discovered,
@@ -590,10 +681,15 @@ def _run(args: argparse.Namespace) -> dict:
         "dry_run": bool(args.dry_run),
         "decoded_candidates": sum(r["status"] == "decoded" for r in runner.records),
         "unresolved_records": sum(r["status"] == "unresolved" for r in runner.records),
-        # A decoded preview can still lack a safe PCSX2 name (TEXA, region,
-        # palette or collision).  Keep that state visible instead of reporting
+        # A decoded preview can still lack a safe PCSX2 output file (TEXA,
+        # region, palette or collision).  Keep that state visible instead of reporting
         # zero unresolved records merely because a PNG was written.
         "replacement_pending": replacement_pending,
+        "replacement_candidate_names": len({
+            r["replacement_name"] for r in runner.records if r.get("replacement_name")
+        }),
+        "replacement_collision_names": len(collision_names),
+        "replacement_conflict_names": len(conflict_names),
         "replacement_files": len(list((runner.output / "replacements").glob("*.png"))) if (runner.output / "replacements").exists() else 0,
         "truncated": truncated,
         "runtime_validated": False,
@@ -612,6 +708,8 @@ def _run(args: argparse.Namespace) -> dict:
             "No ISO or extracted game file was modified or uploaded.",
             "Palette permutations are structural candidates, not inferred runtime associations.",
             "A replacement filename is not proof that PCSX2 will match a texture at runtime.",
+            "replacement_name is a candidate; replacement_file is present only for a safe canonical output.",
+            "Duplicate names and conflicting outputs are listed in warnings and replacement_collision/replacement_conflict.",
             "xBRZ is used whenever factor > 1; there is no NEAREST fallback.",
         ],
     }
@@ -627,9 +725,9 @@ def _run(args: argparse.Namespace) -> dict:
         "=============================\n\n"
         "originals/  decoded source-resolution candidates\n"
         "hd/         genuine xBRZ-scaled candidates (when factor > 1)\n"
-        "replacements/  candidates with computable PCSX2-style names\n"
+        "replacements/  safe canonical outputs with computable PCSX2-style names\n"
         "conflicts/  colliding names preserved instead of overwritten\n"
-        "report.json  complete source/error/unresolved audit; replacement_pending counts decoded previews without a safe replacement name\n\n"
+        "report.json  source/error/collision audit; replacement_name is a candidate and replacement_file is the safe output\n\n"
         "Copy replacements/ into PCSX2 textures/SLPS-25887/replacements/ "
         "and enable texture replacements only after reviewing report.json. "
         "No runtime association is claimed by this package.\n"

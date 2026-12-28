@@ -38,10 +38,13 @@ WYNIK
 -----
 originals/       zdekodowane kandydaty w rozdzielczości źródłowej
 hd/              prawdziwe xBRZ, gdy faktor > 1
-replacements/    kandydaty z obliczonymi nazwami PCSX2
-conflicts/       kolizje nazw zachowane zamiast nadpisywania
-report.json      źródła, hashe, błędy i wszystkie nierozstrzygnięte przypadki;
-                 replacement_pending oznacza podgląd bez bezpiecznej nazwy
+replacements/    bezpieczne kanoniczne pliki z kandydackimi nazwami PCSX2
+conflicts/       kolizje nazw zachowane zamiast nadpisywania; przy różnej
+                 zawartości żaden kandydat tej nazwy nie jest gotowym plikiem
+report.json      źródła, hashe, błędy, kolizje i nierozstrzygnięte przypadki;
+                 replacement_name jest nazwą kandydacką, replacement_file jest
+                 faktycznym bezpiecznym plikiem; replacement_pending oznacza
+                 podgląd bez takiego pliku
 manifest.json    skrót wyników
 iso-sha256.txt   suma kontrolna wejściowego ISO
 installer.log    log uruchomienia
@@ -71,7 +74,10 @@ są znane z wcześniejszej kontroli, można je przekazać przez zmienne:
 
 Nie należy wpisywać zgadywanych wartości tylko po to, by uzyskać nazwę.
 Przed testem w emulatorze przejrzyj report.json i sprawdź, które kandydaty
-mają replacement_name, a które mają replacement_error/unresolved.
+mają replacement_name, które mają replacement_file, oraz pola
+replacement_pending, replacement_collision i replacement_conflict. Identyczne
+duplikaty nazw są widoczne w warnings; konflikty różnej zawartości pozostają
+tylko w conflicts/ i mają replacement_pending=true.
 
 POCHODZENIE BIBLIOTEKI
 ----------------------
