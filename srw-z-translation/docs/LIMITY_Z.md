@@ -73,6 +73,19 @@ i w `tools/measure_limits_z.py`). Relokacja podniosłaby budżet bajtowy
 do pułapu kolumnowego (≤98) — nie jest zaimplementowana, więc jej
 nie obiecujemy (por. §Otwarte).
 
+**Dlaczego limity w pakiecie to zwykle nie 98 (wyjaśnienie dla
+tłumacza, dopisane 2026-12-28):** 102 kolumny to tylko sufit ekranu;
+realny limit to minimum budżetu bajtowego (slot, wiąże w 64 261
+z 70 635 wierszy) i kolumnowego. Krótka kwestia JP ma mały slot,
+więc limit jest mały (np. rec13: 「な、何だ、この音は！？」 → 37,
+bo slot po odjęciu mówcy i nawiasów ma ~37 bajtów; PL kosztuje
+1 B/znak tam, gdzie JP kosztowało 2 B/znak, więc zapas względem
+oryginału zawsze zostaje). Długie kwestie JP mają duże sloty
+i dochodzą do sufitu okna: 98 = 102 − 4 (nawiasy) przy braku
+tokenów. Relokacja podniosłaby każdy limit co najwyżej do tego
+sufitu — więcej niż 98 znaków PL w jednej kwestii ekran i tak
+nie pokaże.
+
 ## 2. Cytaty bitewne — SRVC: dokładnie tyle bajtów co oryginał
 
 Upstream (`vendor/retro-trans/tools/srvc_apply.py`, nagłówek pliku):

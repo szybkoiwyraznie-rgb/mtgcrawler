@@ -208,4 +208,7 @@ write test is part of P2. No runtime claims anywhere yet.
   (9 px wide); the other 85 glyphs are byte-identical. New atlas
   SHA-256 `7ab373de…a5a36`; patched ELF `431167db…ab9f`
   (sandbox-verified on a copy of the owner ELF; STAGE sample
-  unchanged). Awaiting owner retest screenshot.
+  unchanged). Owner retest 2026-12-28: confirmed working — font
+  displays cleanly, Ó/Ą no longer clipped. Dialogue path confirmed
+  in PCSX2; the menu/bold path remains unscreenshotted but is no
+  longer blocking.
