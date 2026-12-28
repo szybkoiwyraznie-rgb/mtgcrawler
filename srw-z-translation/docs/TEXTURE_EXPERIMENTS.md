@@ -145,10 +145,28 @@ referencji) zatrzymano proces i nie zapisano końcowego
 `shared-clut-probe.json`. Częściowy stdout zawierał znane kontrolne dopasowania
 KvM, ale nie wolno go odczytywać jako kompletnego wyniku skanowania.
 
+## Nowy zestaw wizualnej weryfikacji (2026-12-28)
+
+Wygenerowano i wgrano do Drive `SRWZ` nowy, odrębny zestaw **11 kandydatek
+V02–V07** z sześciu plików: `MtV_Item.BIN`, `MtV_ProP.BIN`, `NisVData.bin`,
+`KvMData.bin`, `jtim.bin` i `op0.bin`. Zawiera PSMT8/PSMT4, T32/T16, raw i
+BanLZ oraz różne wymiary; większość ma parę wariantów CLUT. Nie użyto
+`dumps.zip`, ISO ani odrzuconego kontrolnego portretu Rand. Dla BanLZ
+dekodowano poprawnie rozpakowany `view.data`; wcześniejsza lokalna próba z
+niewłaściwym strumieniem została odrzucona i nie wgrana.
+
+Pełne wejścia, offsety, hashe, nazwy artefaktów, Drive IDs, receipt uploadu i
+wynik negatywny `pcsx2-t16i4` są w
+[`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md). Arkusz kontaktowy
+i manifest mają odpowiednio ID `1_O3sRpStwg674chxkMfENMV1fnFEDR0y` i
+`1NPA6mNLKwXiDJWLLz6r_LwE7HP8NaKe7`. Dla wszystkich 16 uploadów MD5
+i rozmiary są zgodne z lokalnymi plikami. To nadal tylko kandydatki do oceny właściciela,
+nie walidacja PCSX2.
+
 ## Następny krok
 
-Właściciel obejrzy trzy wskazane arkusze na Drive i zapisze werdykt wizualny
-z dokładną nazwą arkusza/kandydata. Dopiero potem nowy algorytm dostaje własny
-arkusz i nowy wpis. Do ustalenia technicznego nadal pozostaje rzeczywisty model
-transferów GS, regionów, nakładania się, mipmap i stanu CLUT albo prawdziwy
-zrzut PCSX2/ISO.
+Właściciel ma sklasyfikować każdą kandydatkę V02–V07 jako **TEXTURE** albo
+**NOISE**, podając dokładną nazwę/`Candidate Drive ID`. Do czasu tego werdyktu
+nie przyjmujemy wizualnego potwierdzenia. Do ustalenia technicznego nadal
+pozostaje rzeczywisty model transferów GS, regionów, nakładania się, mipmap
+i stanu CLUT albo prawdziwy zrzut PCSX2/ISO.

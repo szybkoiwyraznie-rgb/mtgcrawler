@@ -607,3 +607,31 @@ Nowy indeks zawiera też listę wykonanych skanów „nie powtarzać”, wyniki
 katalogu/hashy/adresowania i ograniczenia dowodowe. Każdy kolejny zestaw
 kandydatów ma otrzymać nowy arkusz, manifest i wpis w dokumentacji przed
 kolejnymi wnioskami.
+
+## 2026-12-28 — nowy zestaw V02–V07 do oceny właściciela
+
+Pobraliśmy z Drive sześć różnych binarnych plików gry (`MtV_Item.BIN`,
+`MtV_ProP.BIN`, `NisVData.bin`, `KvMData.bin`, `jtim.bin`, `op0.bin`) i
+wygenerowaliśmy **11 kandydackich PNG-ów** z PSMT8/PSMT4, T32/T16, raw/BanLZ
+oraz wymiarów 256×256, 320×320, 512×256, 512×512 i 640×352. Większość ma
+parę jawnych wariantów permutacji CLUT. Nie użyto ISO, `dumps.zip`,
+referencyjnych PNG-ów ani odrzuconego kontrolnego portretu Rand.
+
+W trakcie kontroli poprawiono błąd pomocniczego skryptu: dla BanLZ użyto
+bajtów rozpakowanego widoku (`view.data`), a nie skompresowanego pliku.
+Stare lokalne obrazy V03/V04 zostały odrzucone i nie wgrane. Nowy zestaw ma
+arkusz kontaktowy, manifest z dokładnymi offsetami/hashami oraz receipt.
+Wgrano 16 plików do Drive `SRWZ`
+(`1HnENcLdKxc_2j3k5CBewUhyvYrXFhKl0`); lista zwróciła 16 plików bez
+następnej strony, a wszystkie MD5 i rozmiary są zgodne z lokalnymi. ZIP ma
+1 383 955 B, SHA-256
+`d95d47279b0bdf28c7885079b914852a14184a708f07298f0358a740a0a09e16`,
+`testzip()=None` i 14 członków.
+
+Zapisano także wynik negatywny: dla `KvMData.bin` TIM2 `0x41200` wariant
+`pcsx2-t16i4` zwrócił `IndexError('index 16 is out of bounds for axis 0 with
+size 16')`; nie utworzono ani nie wgrano tego obrazu. Po przebazowaniu
+syntetyczny suite wyniósł **47/47 OK**. Pełne dane są w
+[`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md). Oczekujemy
+werdyktu właściciela TEXTURE/NOISE dla poszczególnych Candidate Drive IDs;
+żaden obraz nie jest dowodem runtime.

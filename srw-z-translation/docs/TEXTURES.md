@@ -38,6 +38,12 @@ Szczegóły, komendy, hashe, audyt źródeł skanów i receipt paczki Drive są 
 `SRW_Z_TEXTURE_EXTRACT_INSTRUCTIONS.md` są historyczne: ich twierdzenia o
 „53 teksturach” i NEAREST nie są zatwierdzoną specyfikacją.
 
+Nowy zestaw wizualnej weryfikacji **V02–V07** z sześciu różnych BIN-ów został
+wgrany do Drive `SRWZ`: 11 kandydackich PNG-ów, arkusz kontaktowy, manifest,
+README i ZIP. Właściciel ma ocenić je jako TEXTURE albo NOISE; nie ma jeszcze
+werdyktu i nie jest to walidacja PCSX2. Pełne offsety, hashe, Drive IDs i
+wynik negatywny są w [`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md).
+
 ## Kolejne kroki
 
 1. Syntetyczne testy obejmują PSMT4HL/PSMT4HH (w tym PSM 36), PSMT8H,
