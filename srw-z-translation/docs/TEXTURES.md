@@ -46,6 +46,11 @@ negatywne. To nie jest
 walidacja PCSX2. Pełne offsety, hashe, Drive IDs, werdykt i wynik negatywny są
 w [`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md).
 
+Osobny test diagnostyczny **GS block-stream W02–W07** został wgrany do Drive
+jako arkusz, manifest, README, ZIP i receipt. Wstępnie pogarsza kontrole
+V02/V03/V05 i nie jest przyjmowany jako ogólny dekoder; właściciel ma
+potwierdzić werdykt. Szczegóły: [`GS_BLOCK_REVIEW_2026-12-28.md`](GS_BLOCK_REVIEW_2026-12-28.md).
+
 ## Kolejne kroki
 
 1. Syntetyczne testy obejmują PSMT4HL/PSMT4HH (w tym PSM 36), PSMT8H,

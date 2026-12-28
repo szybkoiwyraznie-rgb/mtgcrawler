@@ -164,12 +164,26 @@ i rozmiary są zgodne z lokalnymi plikami. Właściciel przekazał werdykt
 wizualny; szczegóły są w [`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md).
 To nadal nie jest walidacja PCSX2.
 
+## Diagnostyka GS block-stream (2026-12-28)
+
+Dla V02–V07 wykonano osobny test interpretacji surowego payloadu jako
+sekwencyjnego bloku GS z odczytem przez `GsLayout.pa`. Wstępna obserwacja
+agenta: pogarsza kontrole V02/V03/V05 i nie naprawia V04/V06/V07. Nie
+przyjmujemy tej ścieżki jako ogólnego dekodera; właściciel ma potwierdzić
+werdykt wizualny. Wgrano arkusz, manifest, README, ZIP i receipt do Drive
+`SRWZ`; szczegóły, hashe i ID są w
+[`GS_BLOCK_REVIEW_2026-12-28.md`](GS_BLOCK_REVIEW_2026-12-28.md).
+Arkusz: `1YlioGtQV1JCIKOGu7_ipiW_i_sKY8Ssb`; ZIP:
+`1_bhsS0H5KwAA4TehnV9hXuYICWgrzfzm`.
+
 ## Następny krok
 
 Właściciel ocenił **V02/V03/V05** jako tekstury, **V06** jako wyraźne elementy
 UI z zastrzeżeniem różnicy koloru, a **V04/V07** jako nieczytelne/szum. V05 ma
 tylko jedną wersję; nie ma drugiego wyniku dla nieudanego wariantu
 `pcsx2-t16i4`. Negatywne wyniki V04/V07 dotyczą tylko wybranych offsetów i
-założeń CLUT, nie całych plików. Następny krok techniczny to nowy, jawnie
-opisany test CLUT/regionów dla tych niejednoznaczności oraz rzeczywisty
-zrzut PCSX2/ISO do walidacji runtime.
+założeń CLUT, nie całych plików. Najpierw potrzebna jest ocena diagnostycznego
+zestawu GS-block oraz decyzja koloru V06 (`raw` versus `pcsx2-t32i4`). Dopiero
+potem sensowny jest ukierunkowany test skojarzenia CLUT dla V04/V07 na podstawie
+nowego dowodu strukturalnego lub niezależnego zrzutu PCSX2; nie kolejny szeroki
+skan. Ostateczna walidacja wymaga rzeczywistego zrzutu PCSX2/ISO.

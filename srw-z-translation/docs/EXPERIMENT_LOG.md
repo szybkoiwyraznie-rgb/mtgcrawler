@@ -655,3 +655,25 @@ runtime. V04/V07 nie wykluczają istnienia innych tekstur w tych plikach.
 Dla V06 nie wybieramy koloru bez dodatkowego wskazania właściciela lub
 niezależnego odniesienia. Pełny zapis znajduje się w
 [`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md).
+
+## 2026-12-28 — diagnostyka GS block-stream W02–W07
+
+Wykonano nowy, kontrolowany test: surowy payload indeksowany TIM2 skopiowano
+sekwencyjnie do wyzerowanej pamięci GS i odczytano przez `GsLayout.pa` z
+jawnymi `TBP0/TBW`. Dla BanLZ użyto rozpakowanego `view.data`. Nie modelowano
+runtime transferów, regionów, nakładania się, mipmap ani CLUT. Wstępna obserwacja
+agenta: ścieżka pogarsza pozytywne kontrole V02/V03/V05 i nie naprawia
+V04/V06/V07; nie przyjmujemy jej jako ogólnego dekodera. Właściciel ma
+potwierdzić werdykt wizualny.
+
+Wgrano 5 plików diagnostycznych do Drive `SRWZ`: arkusz
+`1YlioGtQV1JCIKOGu7_ipiW_i_sKY8Ssb`, manifest
+`1zaTjBjhYbseifpAhpEGOGjHsMmUdd6Cb`, README
+`1Ewo9hsvKeA_CkfqtjiSHWkug3lX2wY3B`, ZIP
+`1_bhsS0H5KwAA4TehnV9hXuYICWgrzfzm` i receipt
+`1l6eARoqG5UpdzRQkI3W-l_QEU0xJTMJp`. ZIP ma 1 743 776 B, SHA-256
+`e107fed91534cf0a90493d31453f62763f1ad2815c47654b7087d85b82b0a3c1`,
+`testzip()=None` i 14 członków. Osobne PNG-i są członkami ZIP-a, nie mają
+osobnych Drive ID. Lista zwróciła 5 plików bez następnej strony; MD5 i rozmiary
+są zgodne z lokalnymi. Pełne offsety, hashe i parametry są w
+[`GS_BLOCK_REVIEW_2026-12-28.md`](GS_BLOCK_REVIEW_2026-12-28.md).
