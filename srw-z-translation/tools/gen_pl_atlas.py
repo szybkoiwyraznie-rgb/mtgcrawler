@@ -57,6 +57,16 @@ def chars():
             PL)
 
 
+# Owner P3 v4 screenshot (2026-12-28): in PCSX2 the left contour of
+# Ó and Ą renders clipped even though their atlas ink starts at
+# col 1 like every other glyph (Ó's cell profile is byte-identical
+# in shape to 'O'); the engine's glyph blit apparently eats/fades
+# the first ink column, which only shows where the contour IS that
+# column (round O arc, A leg). Fit these two into cols 2..10
+# (9 px wide) so no critical ink sits in col 1.
+LEFT_CLIP_FIX = {'Ą', 'Ó'}
+
+
 def render_glyph(font, ch, baseline):
     ascent, _ = font.getmetrics()
     big = Image.new('L', (CW * K, CH * K), 0)
@@ -73,16 +83,52 @@ def render_glyph(font, ch, baseline):
         for x in range(CW):
             a = px[x, y]
             lv[y][x] = 3 if a >= 170 else 2 if a >= 100 else 1 if a >= 40 else 0
-    # integer-shift so the ink bbox is horizontally centred in the cell
+    # Safe-box fit (P4 tuning, owner P3 screenshot 2026-12-28):
+    # v1 centred the ink bbox edge-to-edge in the 12x24 cell (63/87
+    # glyphs touched col 0, ogonki reached row 23) and the owner saw
+    # strokes clipped at the left and bottom in PCSX2 ("90% działa,
+    # ucięte od lewej i od dołu po kilka pikseli"). The blit source
+    # rect is the full cell, so ink on the cell border is eaten by
+    # texture-edge filtering / 1px clip. Fit ink into cols 1..10,
+    # rows 1..21 instead: squeeze the bbox to <=10x21 if needed,
+    # keep the baseline row aligned, centre horizontally, and zero
+    # the border cols/rows to kill LANCZOS feather at the edge.
     ink = [(x, y) for y in range(CH) for x in range(CW) if lv[y][x]]
     if ink:
         xs = [p[0] for p in ink]
-        left, right = min(xs), max(xs)
-        dx = (CW - (right - left + 1)) // 2 - left
-        if dx:
-            lv = [[(lv[y][x - dx] if 0 <= x - dx < CW else 0)
-                   for x in range(CW)] for y in range(CH)]
-            ink = [(x, y) for y in range(CH) for x in range(CW) if lv[y][x]]
+        ys = [p[1] for p in ink]
+        left, right, top, bottom = min(xs), max(xs), min(ys), max(ys)
+        w, h = right - left + 1, bottom - top + 1
+        crop = Image.new('L', (w, h), 0)
+        cp = crop.load()
+        for yy in range(h):
+            for xx in range(w):
+                cp[xx, yy] = lv[top + yy][left + xx] * 85
+        maxw = 9 if ch in LEFT_CLIP_FIX else 10
+        nw, nh = min(w, maxw), min(h, 21)
+        if (nw, nh) != (w, h):
+            crop = crop.resize((nw, nh), Image.LANCZOS)
+        # baseline offset inside the (possibly squeezed) crop
+        base_off = (baseline - top) * nh / h
+        dy = int(round(baseline - base_off))
+        dy = max(1, min(dy, 22 - nh))          # keep rows 1..21
+        if ch in LEFT_CLIP_FIX:
+            dx = 2 + (9 - nw) // 2             # ink into cols 2..10
+        else:
+            dx = (CW - nw) // 2
+        cp = crop.load()
+        new = [[0] * CW for _ in range(CH)]
+        for yy in range(nh):
+            for xx in range(nw):
+                a = cp[xx, yy]
+                new[dy + yy][dx + xx] = (3 if a >= 170 else 2 if a >= 100
+                                         else 1 if a >= 40 else 0)
+        lv = new
+        for yy in range(CH):                   # hard border margins
+            lv[yy][0] = lv[yy][CW - 1] = 0
+        for xx in range(CW):
+            lv[0][xx] = lv[CH - 2][xx] = lv[CH - 1][xx] = 0
+        ink = [(x, y) for y in range(CH) for x in range(CW) if lv[y][x]]
     return lv, ink
 
 
@@ -99,8 +145,8 @@ def pack(lv):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--font', default='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')
-    ap.add_argument('--size', type=int, default=20, help='em size at 1x')
-    ap.add_argument('--baseline', type=int, default=20, help='baseline row in the 24-row cell')
+    ap.add_argument('--size', type=int, default=18, help='em size at 1x (18 since P4 tuning: v1 em20/bleed clipped in PCSX2)')
+    ap.add_argument('--baseline', type=int, default=18, help='baseline row in the 24-row cell (18 since P4 tuning)')
     ap.add_argument('--out', required=True, help='output prefix (no extension)')
     a = ap.parse_args()
 

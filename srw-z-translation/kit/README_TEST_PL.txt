@@ -8,8 +8,11 @@ oryginalu; oryginal NIE jest ruszany) i wstrzykuje do niej:
   * polska czcionke polszeroka (ta sama szerokosc co angielska,
     polskie znaki narysowane na literach lacinskich),
   * jedna probna kwestie dialogowa z polskim pangramem
-    ("Zazolc gesla jazn!" + wszystkie polskie znaki) w pierwszej
-    scenie gry (kwestia Henkena).
+    ("Zazolc gesla jazn!" + wszystkie polskie znaki) jako PIERWSZA
+    kwestia Stage 1 trasy RANDA (Breaker: "...掘り出し物のお宝…") — widac ja
+    od razu po wyborze bohatera RAND i rozpoczeciu gry.
+    (Kit v2/v3 mialy pangram w trasie Setsuko; kit v1 w kwestii
+    Henkena o konczeniu gry. Wyrzuc starsze obrazy *_PLTEST.)
 
 Wymagania
 ---------
@@ -24,8 +27,11 @@ Kroki
 1. Rozpakuj caly folder, uruchom PATCH_TEST.bat.
 2. Wskaz swoje ISO (okno wyboru pliku albo przeciagnij ISO na bata).
 3. Poczekaj (kopiowanie obrazu + patchowanie; pare minut).
-4. Uruchom *_PLTEST.iso w PCSX2, zacznij NOWA gre i dojdz do
-   pierwszej sceny dialogowej (pangram jest na poczatku).
+4. Uruchom *_PLTEST.iso w PCSX2 (dokladnie ten plik z nazwa
+   *_PLTEST, nie oryginal!), zacznij NOWA gre, wybierz bohatera
+   RAND i Stage 1: PIERWSZE okno dialogowe (Breaker — ten sam
+   tekst JP co na screenie referencyjnym) to polski
+   pangram. (Na trasie Setsuko pangramu juz nie ma.)
 5. Zrob screenshoty:
    - okno dialogowe z pangramem (najwazniejsze),
    - dla pewnosci: jakis ekran menu (czy nic sie nie wysypalo).

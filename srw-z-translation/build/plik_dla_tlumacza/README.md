@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 3
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 15
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -7,36 +7,49 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 ## 0. W skrócie
 
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **204 scen**, **99199 linii**
-   dialogu i narracji, w kolejności plików gry. Do wpisania: **66356 linii `PL:`**.
+   dialogu i narracji, w kolejności rozgrywki (chronologii gry —
+   legenda tras w `spis-scen.md`). Do wpisania: **66082 linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
-   Do wpisania: **28972 linii `PL:`** (razem w całym pakiecie
-   **95328**).
-3. Pod każdym japońskim tekstem jest linia `EN:` (SRW Z to japońska wersja oryginalna,
-   nie ma angielskiego w grze) i `PL:` — **polski wpisujesz po `PL:`**.
+   Do wpisania: **29537 linii `PL:`** (razem w całym pakiecie
+   **95619**).
+3. Każdy element ma tę samą budowę: krótkie linie kontekstu nad `limit:`
+   (tylko do czytania), potem `JP:` (tekst do przetłumaczenia) i `PL:`
+   (**polski wpisujesz po `PL:`**).
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
 
 ## 1. Jak wygląda jeden element
 
 ```text
-14. [Dialog - ヘンケン] 「ん…？」
-   limit: do 270 znaków
-   EN: (brak wersji angielskiej w grze)
+14. [Dialog]
+   mówi: ヘンケン
+   limit: do 61 znaków
+   JP: 「ん…？」
    PL:
 ```
 
-- Pierwsza linia: numer, kto mówi (`[Dialog - imię]`, `[Narracja - imię]`…)
-  i tekst japoński. Jeśli japoński ma kilka linii, kolejne linie są **wcięte trzema
-  spacjami**.
+Liczba przy `limit:` jest **inna dla każdego elementu** — to zmierzony budżet
+miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyjny.
+
+- Linie nad `limit:` (`mówi:`, `blok:`, `seria:`, `właściciel:`, `mechy:`, `część:`
+  itd.) — **tylko do czytania, nie tłumacz**: mówią, kogo lub czego dotyczy
+  element. Na górze każdego pliku jest o tym jedna uwaga — celowo nie
+  powtarzamy jej przy każdym elemencie. Nazwisk mówców w scenach nie
+  tłumaczysz; ich pisownię ustalasz raz w `00_postacie.md`.
+- `JP:` — **dokładnie ten tekst tłumaczysz**, nic więcej i nic z linii
+  kontekstowych. Jeśli tekst ma kilka linii, kolejne linie są **wcięte
+  trzema spacjami** pod `JP:`.
+- Nawiasów `「」` / `（…）` po `PL:` **nie wpisuj** — dopisuje je narzędzie
+  przy zapisie (limit przy kwestii już uwzględnia je w koszcie). Jeśli je
+  mimo to wpiszesz, narzędzie zdejmie je i dopisze raz — nic się nie podwoi.
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
-- `EN:` — SRW Z to japońska wersja oryginalna; w grze nie ma angielskiego.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
 
 ## 2. Zasady
 
-1. **Piszesz tylko po `PL:`.** Linia japońska nad `PL:` jest nienaruszalna — po niej
+1. **Piszesz tylko po `PL:`.** Blok `JP:` nad `PL:` jest nienaruszalny — po nim
    narzędzia znajdują miejsce w grze.
 2. **Nie zmieniasz numerów ani kolejności elementów** (`1.`, `2.`, `3.`).
 3. **Cały tekst jednej kwestii wpisujesz w jednej linii po `PL:`** — nie łamiesz linii
@@ -47,57 +60,109 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    tyle samo linii, a przejście w tym samym miejscu zdania.
 4. **Nie tłumaczysz tokenów gry** — zostają dokładnie takie, jakie są: `$n`, `$c`,
    `$F`, `$l`, `％`, `＃`, `{0}`, `《…》`. Wiersz `tokeny: zachowaj dokładnie: [...]`
-   pod elementem wylicza je wszystkie. `$n` to imię bohatera wpisywane przez grę,
-   `$c` — jego skrócona forma, `$F` — pełne imię i nazwisko.
+   pod elementem wylicza je wszystkie. `$n`/`$f` to imię bohatera wpisywane
+   przez grę (7 kolumn po rozwinięciu), `$F` — pełne imię i nazwisko (14 kolumn),
+   `$l` — 6 kolumn, a `$c` to **nazwa drużyny wpisana przez gracza** (długość
+   nieograniczona — przy `$c` zostaw w tekście wyraźny zapas).
 5. **Jedna nazwa — jedna pisownia** w całym pakiecie. Imiona i nazwy ustalasz w plikach
    `00_postacie.md` i tam ich potem używasz w dialogach.
 6. Tekst japoński pokazujemy **bez znaków, których nie widać**: bez wcięć, bez pustych
    linii, bez znaczników formatowania. To, jak tekst jest ustawiony na ekranie,
-   odtwarzają narzędzia — Ty piszesz sam tekst.
+   odtwarzają narzędzia — Ty piszesz sam tekst. (Nawiasy `「」` i `（…）`
+   dopisuje narzędzie — nie wpisuj ich po `PL:`.)
 
 ## 3. Limity
 
-`limit:` podaje **liczbę polskich znaków, jaka mieści się w grze**.
+`limit:` podaje **liczbę polskich znaków, jaka mieści się w grze w miejscu tego
+tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
+`docs/LIMITY_Z.md`); nie ma jednej liczby dla wszystkich kwestii.
 
-- **Dialogi i narracja (`sceny.zip`): `do 270 znaków`.**
-- **Nazwy i tabele (`widoki.zip`): `do N znaków`.** `N` to długość najdłuższego tekstu.
-- **Roboty i encyklopedia:** bez zmierzonego limitu — tłumaczysz pełny opis.
+- **Dialogi i narracja (`sceny.zip`):** okno gry to **3 linie × 34 kolumny**.
+  Limit przy kwestii to wyłącznie budżet wyświetlania: ile polskich znaków
+  mieści okno po odjęciu nawiasów (dopisywanych przez narzędzie)
+  i rozwinięć tokenów (`$n` zajmuje 7 kolumn,
+  `$F` 14, choć widać 2 znaki) — typowo **98 znaków**, mniej przy tokenach.
+  Długość tekstu **nie jest** ograniczona długością japońskiego oryginału:
+  jeśli polska kwestia jest dłuższa niż miejsce po oryginale w pliku gry,
+  narzędzie zapisujące dopisuje ją na koniec rekordu sceny i przepisuje
+  wskaźniki (relokacja), więc ogranicza Cię tylko okno ekranu. Jeśli Twój
+  tekst nie mieści się w oknie (po zawinięciu wychodzi więcej niż 3 linie),
+  **skróć sensownie** — narzędzie odrzuci taki tekst przed zapisem
+  i powie dlaczego.
+- **Cytaty bitewne (`02_cytaty_bitewne.md`):** gra pobiera je po przesunięciach
+  bajtowych, więc polski tekst musi mieć **dokładnie tyle bajtów co oryginał
+  japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
+  to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
+  (Cytaty tylko z puli COMPDATA mają limit długości oryginału JP.)
+- **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
+  długość oryginału japońskiego wyrażona w bajtach (polski znak = 1 bajt).
+  Trzymanie się tej liczby zawsze się mieści; dłuższe nazwy wymagają
+  przepakowania puli gry i będą obsługiwane osobno — nie przekraczaj limitu
+  bez konsultacji.
+- Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
+  z liczbą znaków. Przy `$c` (nazwa drużyny gracza) zostaw dodatkowy zapas.
+- **Imiona postaci, aliasy i serie (`00_postacie.md`, góra
+  `03_roboty.md`):** to słownik pisowni — wpisuj pełne polskie nazwy
+  (imię i nazwisko), bez sztywnego limitu bajtowego. Pola JP tych nazw
+  w encyklopedii gry są dokładne co do bajta (np. imię 兜甲児 to tylko
+  6 bajtów), więc polska pisownia często się w nie nie mieści; dłuższe
+  nazwy będzie trzeba przepakować w encyklopedii przy zapisie
+  (osobny krok po stronie narzędzi).
 
 ## 4. Polskie znaki
 
-`ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` działają. Poza nimi nie używaj innych znaków
-spoza zwykłego ASCII i japońskiej interpunkcji. Zamiast myślnika `—` pisz `-`.
+`ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` są przygotowane w polskiej czcionce
+projektu (glify w ELF gry, kodowanie jednym bajtem na znak w dialogach).
+Stanowczo: **oczekujemy na potwierdzenie w emulatorze PCSX2** — test na
+prawdziwej grze jeszcze nie wrócił, więc jeśli po patchu zobaczysz krzaczki
+albo brak znaków, zgłoś to ze screenami zamiast zgadywać. Poza polskimi
+literami nie używaj znaków spoza zwykłego ASCII i japońskiej interpunkcji.
+Zamiast myślnika `—` pisz `-`. Nawiasy `「」` i `（）` dopisuje narzędzie —
+nie wpisuj ich po `PL:`.
 
 ## 5. Pliki w pakiecie
 
 | Plik | Treść |
 |------|-------|
 | `README.md` | Te instrukcje |
-| `sceny.zip` | Fabula: dialogi i narracja z `stage.bin` |
+| `sceny.zip` | Fabuła w kolejności rozgrywki: prologi Setsuko i Rand, wspólna fabuła, rozgałęzienia (Pacyfik/Gallia, ścieżki A/B, ZEUTH/ZAFT) |
 | `widoki.zip` | 12 plików: postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
 | `spis-scen.md` | Spis wszystkich scen (w `sceny.zip`) |
 
 ## 6. Mechanizm patchowania
 
-Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip`. Patch składa się z
-dwóch skryptów w repozytorium:
+Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip` **i** z `widoki.zip`.
 
-**a) Dialogi (`stage.bin`)**
+**a) Dialogi (`stage.bin`) — działa**
 
     python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
 
-**b) Nazwy/opisy/UI (`compdata.bn` + ELF)**
+Narzędzie zawija polski tekst do okna 3×34, koduje polskie litery na bajty
+dialogowe, dokłada nawiasy i zapisuje kwestie do gry. Kwestie dłuższe niż
+miejsce po japońskim oryginale dopisuje na koniec rekordu sceny
+z przepisaniem wskaźników (relokacja), więc nie musisz skracać tekstu do
+długości oryginału — liczy się tylko okno ekranu (pkt 3). Przed zapisem
+odrzuca wyłącznie teksty, które nie mieszczą się w oknie (raport podpowie,
+które i dlaczego); na końcu weryfikuje strukturę wskaźników.
 
-    python3 tools/apply_pool.py <iso> --from names.json --write
+**b) Widoki (nazwy/opisy/UI/cytaty) — zwrot zbieramy, wgrywanie w budowie**
+
+Nie ma jeszcze narzędzia MD→gra dla widoków (pula COMPDATA, ELF, SRVC, ZKN,
+MAPNAME mają osobne mechanizmy i własne limity z pkt 3). Wypełnione
+pliki `widoki` przechowujemy i wgramy, gdy narzędzia powstaną — dlatego limity
+w widokach są konserwatywne (zapas po stronie oryginału JP).
 
 **c) Samodzielny bat**
 
-W katalogu `kit/` jest `PATCH_PL.bat` — uruchamia cały proces dialogów.
-Wskazujesz tylko folder z plikami MD i swoje ISO.
+W katalogu `kit/` jest `PATCH_PL.bat` — kopiuje Twoje ISO do nowej kopii
+(oryginał zostaje nietknięty), pyta o folder z plikami MD i o ISO, a potem
+przeprowadza kroki z pkt a) na kopii. Patch polskiej czcionki (ELF) jest
+osobnym krokiem `PATCH_TEST.bat` (polska czcionka potwierdzona w teście
+PCSX2 właściciela).
 
 ## 7. Pliki źródłowe
 
-- `stage.bin` — scenariusz główny (205 odcineków, dialogi i narracja)
+- `stage.bin` — scenariusz główny (204 sceny fabuły + rekord systemowy; kolejność w pakiecie wg wykresu scenariusza z `compdata.bn`)
 - `srvc.bin` — dialog bitwy (cytaty bitewne)
 - `compdata.bn` — nazwy, biosy, teksty interfejsu, opisy jednostek i broni
 - `HSFC.BIN` — synopsy etapów
@@ -107,4 +172,35 @@ Wskazujesz tylko folder z plikami MD i swoje ISO.
 
 ## 8. Wersja
 
-Wersja 3: pełny pakiet z wszystkimi tekstami z plików gry.
+Wersja 15: pełny pakiet z wszystkimi tekstami z plików gry; limity
+per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
+Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
+polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
+z wykresu scenariusza gry (trasa i odcinek każdej sceny są w jej nagłówku;
+szczegóły i legenda tras w `spis-scen.md`). Przy robotach są listy broni
+odtworzone z tabel gry (kolejność list broni w danych odpowiada kolejności
+rekordów mechów; dopasowanie zweryfikowano na sygnaturach broni), a pełna
+lista nazw broni z limitami jest w `04_bronie.md`. Limity scen są
+wyłącznie limitami wyświetlania (okno 3×34); dłuższe od oryginału teksty
+polskie obsługuje relokacja przy zapisie (pkt 6a). Widoki (v9)
+przebudowane: postacie to prawdziwe postacie z encyklopedii gry
+i mówcy scen (biosy w osobnym pliku), na górze pliku robotów jest
+lista serii, a każda broń pokazuje mech(y), z których pochodzi;
+cytaty bitewne są unikalne (bez powtórzeń). W v10: pliki robotów
+zawierają już tylko nazwy z seriami (opisy robotów przeniesione do
+biosów jako [Bio robota]); umiejętności, spirity, przedmioty
+i encyklopedia rozdzielają nazwę i opis na osobne elementy
+z osobnymi limitami; imiona/aliasy/serie to słownik pełnej pisowni
+bez sztywnego limitu bajtowego JP. Format każdego elementu jest
+jednoznaczny: krótkie linie kontekstu nad `limit:` (tylko do czytania —
+wyjaśnione raz na górze każdego pliku, bez powtarzania przy każdym
+elemencie), `JP:` (to tłumaczysz), `PL:` (tu piszesz po polsku);
+w scenach nazwisko mówcy (`mówi:`) jest tylko kontekstem, a nawiasy 「」
+dopisuje narzędzie (po `PL:` ich nie wpisujesz). W v14: cytaty z srvc.bin
+mają dodatkowo linię `blok:` z numerem bloku w srvc.bin (pewny klucz
+grupujący cytaty jednego mówcy). W v15: linia `mówi:` przy cytatach
+bitewnych podaje już tylko PEWNEGO pilota/mecha (z dokładnych nazw broni
+w całym bloku i encyklopedii ZKN) — przypuszczenia wycofano; brak linii
+`mówi:` oznacza, że mówca nie wynika pewnie z danych (patrz nagłówek
+pliku 02_cytaty_bitewne.md oraz LIMITY_Z.md §20).
+Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

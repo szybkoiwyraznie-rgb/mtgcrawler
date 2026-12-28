@@ -3,16 +3,35 @@
 
 Pipeline:
 1. Tłumacz przesyła pliki MD z PL: wypełnionymi (sceny.zip rozpakowane)
-2. Ten skrypt czyta pliki MD, parsuje PL: linie, i tworzy JSON
-   w formacie zrozumiałym przez apply_script.py (vendor)
-3. apply_script.py przepisuje tekst do ISO w miejscu
+2. Ten skrypt czyta pliki MD, parsuje PL: linie, zawija je do kubełka
+3. Własny writer przepisuje tekst do ISO: wiersze mieszczące się w slocie
+   w miejscu, dłuższe przez RELOKACJĘ (upstream retro-trans „opcja 3”:
+   dopisanie na koniec rekordu + przepisanie wskaźników BASE+off)
 4. verify_pointers.py zweryfikuje strukturę
 
+Per-element limits are measured, not decorative (docs/LIMITY_Z.md):
+the dialogue box is 3 lines x 34 columns with placeholders expanded
+($F=14, $n/$f=7, $l=6 cols). Rows longer than their original slot are
+relocated at write time (upstream option 3), so the display box is the
+only hard limit for the translator -- as in SRW Y/OE story text.
+This tool therefore, before emitting any JSON row:
+  * wraps the PL body into the 3x34 box (word-boundary, expanded cols),
+  * encodes Polish letters to the reserved 1-byte dialogue codes
+    (tools/pl_font_codes.json; ą -> '\\' etc.) -- raw ą/ę are NOT
+    cp932-encodable and the writer would refuse them,
+  * re-adds the 「」/（） brackets of the JP body (translator writes plain text),
+  * (no slot check any more: over-slot rows are relocated by apply_rows)
+and refuses to write if any row fails the box check or relocation
+(pass --force to apply the valid rows anyway). Speaker line stays
+locked, as upstream.
+
 Matching logic:
-  - MD files show the body text (「...」) with speaker in the label
+  - MD files show the body text under a JP: marker (v12); speaker is a
+    short 'mówi:' context line above limit: (older files: kontekst:
+    line, or speaker inside the label)
   - stage.bin rows are full: "speaker\n「body」"
   - We match by the JP body text, then construct the full row
-    as "speaker\n{pl_text}" for apply_script.py
+    as "speaker\n{pl_text}" for the relocation writer
 
 Usage:
     python3 tools/apply_pl_translation.py --md-dir <dir> --iso <iso> [--dry-run]
@@ -25,7 +44,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -40,6 +61,101 @@ KAGI = u'「'
 JP = re.compile(u'[぀-ゟ゠-ヿ一-鿿]')
 
 SPACE_RUN = re.compile(r'[ \t\u00a0\u2000-\u200a\u202f\u205f\u3000]+')
+
+# --- measured box/slot discipline (docs/LIMITY_Z.md §1) ---
+BOX_WIDTH, BOX_LINES = 34, 3
+EXPAND = {"$F": "x" * 14, "$n": "x" * 7, "$f": "x" * 7, "$l": "x" * 6}
+# Polish letters -> reserved 1-byte dialogue codes (pl_font_codes.json order).
+PL_RESERVED = dict(zip('ĄĆĘŁŃÓŚŹŻąćęłńóśźż',
+                       ['@', '#', '&', '*', '+', '<', '=', '>', '[',
+                        '\\', ']', '^', '_', '`', '{', '|', '}', '~']))
+
+
+def ecols(s: str) -> int:
+    """Display columns exactly as vendored apply_script.py counts them."""
+    for k, v in EXPAND.items():
+        s = s.replace(k, v)
+    return sum(2 if ord(c) > 0x2000 else 1 for c in s)
+
+
+def wrap_body(pl_text: str, open_b: str, close_b: str) -> list[str] | None:
+    """Greedy word wrap into the 3x34 box; brackets charged to first/last line.
+
+    Returns the wrapped lines (without brackets) or None if the text cannot
+    fit the box (single word wider than a line, or needs a 4th line).
+    """
+    words = pl_text.split()
+    if not words:
+        return None
+    if any(ecols(w) > BOX_WIDTH - 2 for w in words):
+        return None
+    lines, cur = [], ""
+    for w in words:
+        budget = BOX_WIDTH - (2 if not lines else 0)  # opening bracket on line 1
+        trial = w if not cur else cur + " " + w
+        if ecols(trial) <= budget or not cur:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    # closing bracket shares the last line: it must fit in BOX_WIDTH-2
+    if ecols(lines[-1]) > BOX_WIDTH - (2 if close_b else 0):
+        if len(lines) >= BOX_LINES:
+            return None
+        # move last word down one line
+        last_words = lines.pop().split(" ")
+        if len(last_words) < 2:
+            return None
+        lines.append(" ".join(last_words[:-1]))
+        lines.append(last_words[-1])
+    if len(lines) > BOX_LINES:
+        return None
+    return lines
+
+
+def build_row_text(speaker: str, jp_body: str, pl_text: str,
+                   slot: int) -> tuple[str | None, str]:
+    """Validate + encode one PL body. Returns (new_text, error_reason)."""
+    open_b, close_b = "", ""
+    if jp_body.startswith(KAGI) and jp_body.rstrip().endswith("」"):
+        open_b, close_b = KAGI, "」"
+    elif jp_body.startswith("（") and jp_body.rstrip().endswith("）"):
+        open_b, close_b = "（", "）"
+    text = pl_text.strip()
+    if open_b and text.startswith(open_b):
+        text = text[len(open_b):]
+    if close_b and text.endswith(close_b):
+        text = text[:-len(close_b)]
+    # Tokens and 《》 link markers must survive exactly as in JP.
+    for tok in ('$F', '$n', '$f', '$l', '$c'):
+        if jp_body.count(tok) != text.count(tok):
+            return None, (f'token {tok} musi zostać dokładnie '
+                          f'{jp_body.count(tok)} raz(y) jak w JP '
+                          f'(w PL jest {text.count(tok)})')
+    if (jp_body.count('《') != text.count('《')
+            or jp_body.count('》') != text.count('》')):
+        return None, ('nawiasy 《…》 muszą zostać po polsku w tej samej '
+                      'liczbie co w JP — tłumaczysz tylko tekst w środku')
+    lines = wrap_body(text, open_b, close_b)
+    if lines is None:
+        cols = ecols(text.replace("\n", " "))
+        return None, (f"nie mieści się w kubełku 3x34 (potrzeba "
+                      f"{cols} kolumn tekstu przed zawinięciem); skróć")
+    enc_lines = [''.join(PL_RESERVED.get(c, c) for c in line) for line in lines]
+    if enc_lines and open_b:
+        enc_lines[0] = open_b + enc_lines[0]
+    if enc_lines and close_b:
+        enc_lines[-1] = enc_lines[-1] + close_b
+    new_text = speaker + "\n" + "\n".join(enc_lines)
+    try:
+        new_text.encode("cp932")
+    except Exception as ex:
+        return None, f"niekodowalne cp932 po mapowaniu PL: {ex}"
+    # No slot check: rows longer than the original slot are relocated
+    # at write time by apply_rows (upstream option 3).
+    return new_text, ""
 
 
 def normalize_text(s: str) -> str:
@@ -93,48 +209,238 @@ def extract_all_rows(path: Path) -> list[dict]:
 def parse_md_pl(text: str) -> list[dict]:
     """Parse an MD file and extract PL translations with their JP source.
 
+    v12 format per element:
+        N. [Label]
+           short context lines (mówi:/seria:/właściciel:/... read-only)
+           limit: ...
+           JP: <text to translate> (+ indented continuation lines)
+           PL: <polish>
+    v11 files (kontekst: lines, JP before limit) and old-format files
+    (JP text right after the label, speaker inside the label as
+    [Dialog - X]) are still understood as fallbacks.
+
     Returns list of {'jp_body': ..., 'pl': ..., 'speaker': ...}
     """
     entries = []
-    lines = text.split('\n')
     current = None
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        m = re.match(r'^(\d+)\. \[(.+?)\] ', line)
+    in_jp = False
+    for line in text.split('\n'):
+        m = re.match(r'^(\d+)\. \[(.+?)\](?:[ \t]+(.*))?$', line)
         if m:
             if current:
                 entries.append(current)
             label = m.group(2)
-            # Extract speaker from label: "Dialog - デンゼル" or "Narracja - デンゼル"
             speaker = None
-            if ' - ' in label:
+            if ' - ' in label:  # old format: [Dialog - X]
                 speaker = label.split(' - ', 1)[1]
-            jp_first = line[m.end():]  # text after "N. [Label] "
-            current = {'jp_lines': [jp_first] if jp_first else [],
-                       'pl': None, 'speaker': speaker}
-        if current is not None:
-            stripped = line.strip()
-            if stripped.startswith('PL:'):
-                pl_text = stripped[3:].strip()
-                if pl_text:
-                    current['pl'] = pl_text
-            elif line.startswith('   ') and not line.startswith('   PL'):
-                cont = line[3:].strip()
-                if cont and not cont.startswith('limit:') \
-                   and not cont.startswith('tokeny:') \
-                   and not cont.startswith('EN:') \
-                   and not cont.startswith('(') \
-                   and not cont.startswith('_'):
-                    current['jp_lines'].append(cont)
-        i += 1
+            current = {'jp_lines': [], 'pl': None, 'speaker': speaker}
+            in_jp = False
+            rest = (m.group(3) or '').strip()
+            if rest:  # old format: JP text starts on the header line
+                current['jp_lines'].append(rest)
+                in_jp = True
+            continue
+        if current is None:
+            continue
+        stripped = line.strip()
+        if stripped.startswith('mówi:'):
+            in_jp = False
+            sp = stripped[5:].strip()
+            if sp and current['speaker'] is None:
+                current['speaker'] = sp
+            continue
+        if stripped.startswith('kontekst:'):
+            in_jp = False
+            km = re.search(r'mówi\s+(\S+)', stripped)
+            if km and current['speaker'] is None:
+                current['speaker'] = km.group(1)
+            continue
+        if stripped.startswith('JP:'):
+            in_jp = True
+            first = stripped[3:].strip()
+            if first:
+                current['jp_lines'].append(first)
+            continue
+        if stripped.startswith('PL:'):
+            in_jp = False
+            pl_text = stripped[3:].strip()
+            if pl_text:
+                current['pl'] = pl_text
+            continue
+        if stripped.startswith(('limit:', 'tokeny:', 'EN:', 'blok:', 'bloki:', '(')):
+            in_jp = False
+            continue
+        if in_jp and line.startswith('   '):
+            cont = line[3:].strip()
+            if cont:
+                current['jp_lines'].append(cont)
+
     if current:
         entries.append(current)
 
-    # Normalize
     for e in entries:
         e['jp_body'] = '\n'.join(e['jp_lines'])
     return entries
+
+
+# --- relocation writer (upstream retro-trans apply_fixes.py, "option 3") ---
+STAGE_BASE = 0x7566F0  # RAM base of a decompressed stage record (upstream)
+
+
+def _compress_record(args):
+    idx, plain = args
+    return idx, banlz.compress_record_optimal(plain)
+
+
+def apply_rows(iso_path, rows, stage_bin_path, write, force):
+    """Write translated rows into the ISO stage extent.
+
+    Rows that fit their slot are rewritten in place. Rows that outgrow
+    the slot are RELOCATED (upstream option 3): the new text is appended
+    at the end of the decompressed record, every 4-aligned pointer
+    (STAGE_BASE + old_offset) is rewritten to the new offset, and the old
+    slot is zeroed. Rows are located by re-resolving pointers from the
+    virgin record, so re-running on a patched ISO finds relocated rows.
+    Records are recompressed optimally and must fit their original
+    compressed span; overflows are reported as problems.
+
+    Returns (problems, stats); problems is a list of strings. When
+    problems exist and force is False, nothing is written.
+    """
+    import multiprocessing
+
+    from rewrap_dialogue import LBA, SECTOR, SIZE
+
+    f = open(iso_path, 'r+b' if write else 'rb')
+    f.seek(LBA * SECTOR)
+    raw = bytearray(f.read(SIZE))
+    items = banlz.decompress_all(bytes(raw))
+    virgin = banlz.decompress_all(Path(stage_bin_path).read_bytes())
+    before = {o: bytes(d) for o, d in items if d is not None}
+
+    by_rec = {}
+    for r in rows:
+        by_rec.setdefault(r['rec'], []).append(r)
+
+    problems, edited = [], {}
+    stats = {'inplace': 0, 'relocated': 0, 'unchanged': 0}
+    for rec, rec_rows in sorted(by_rec.items()):
+        if rec >= len(items) or items[rec][1] is None or virgin[rec][1] is None:
+            problems.append(f'rec{rec}: record missing')
+            continue
+        jb = bytes(virgin[rec][1])
+        eb = bytearray(items[rec][1])
+        ptr = {}
+        for i in range(0, len(jb) - 4, 4):
+            v = struct.unpack_from('<I', jb, i)[0] - STAGE_BASE
+            if 0 <= v < len(jb):
+                ptr.setdefault(v, []).append(i)
+        rec_changed = False
+        for r in rec_rows:
+            off = r['off']
+            for p2 in ptr.get(off, []):
+                if p2 + 4 <= len(eb):
+                    v = struct.unpack_from('<I', bytes(eb), p2)[0] - STAGE_BASE
+                    if 0 <= v < len(eb):
+                        off = v
+                        break
+            if off >= len(eb):
+                problems.append(f"rec{rec} off{r['off']}: offset past end")
+                continue
+            e = eb.find(b'\x00', off)
+            if e < 0:
+                e = len(eb)
+            k = e
+            while k < len(eb) and eb[k] == 0:
+                k += 1
+            try:
+                nb = r['text'].encode('cp932')
+            except Exception as ex:
+                problems.append(f"rec{rec} off{r['off']}: not cp932-encodable: {ex}")
+                continue
+            if nb == bytes(eb[off:e]):
+                stats['unchanged'] += 1
+                continue
+            if len(nb) < k - off:
+                eb[off:k] = nb + b'\x00' * (k - off - len(nb))
+                stats['inplace'] += 1
+                rec_changed = True
+                continue
+            # relocate: append at record end, repoint, zero old slot
+            new_off = len(eb)
+            eb += nb + b'\x00'
+            op = struct.pack('<I', STAGE_BASE + off)
+            npp = struct.pack('<I', STAGE_BASE + new_off)
+            cnt, j = 0, 0
+            while True:
+                j = eb.find(op, j)
+                if j < 0:
+                    break
+                if j % 4 == 0:
+                    eb[j:j + 4] = npp
+                    cnt += 1
+                    j += 4
+                else:
+                    j += 1
+            if cnt < 1:
+                del eb[new_off:]
+                problems.append(f"rec{rec} off{r['off']}: no pointer to repoint "
+                                f"(row cannot be relocated; shorten it)")
+                continue
+            for x in range(off, k):
+                eb[x] = 0
+            stats['relocated'] += 1
+            rec_changed = True
+        if rec_changed:
+            edited[rec] = bytes(eb)
+
+    if not write or not edited:
+        f.close()
+        return problems, stats
+    if problems and not force:
+        f.close()
+        return problems, stats
+
+    pool = multiprocessing.Pool(max(1, (os.cpu_count() or 4) - 2))
+    packed = dict(pool.map(_compress_record, list(edited.items())))
+    pool.close()
+    pool.join()
+    overflow = []
+    for rec in edited:
+        hdr = items[rec][0]
+        blob = packed[rec]
+        nxt = min([h for h, _ in items if h > hdr] or [len(raw)])
+        if len(blob) > nxt - hdr:
+            overflow.append(f'rec{rec}: recompressed {len(blob)} B > compressed '
+                            f'slot {nxt - hdr} B (record grew past its span; '
+                            f'shorten its rows)')
+    if overflow:
+        problems += overflow
+        if not force:
+            f.close()
+            return problems, stats
+        drop = {int(p.split(':')[0][3:]) for p in overflow}
+        edited = {r: b for r, b in edited.items() if r not in drop}
+        if not edited:
+            f.close()
+            return problems, stats
+    for rec in edited:
+        hdr = items[rec][0]
+        blob = packed[rec]
+        nxt = min([h for h, _ in items if h > hdr] or [len(raw)])
+        raw[hdr:hdr + len(blob)] = blob
+        for i in range(hdr + len(blob), nxt):
+            raw[i] = 0
+    check = {o: bytes(d) for o, d in banlz.decompress_all(bytes(raw))
+             if d is not None}
+    assert set(check) == set(before), 'record set changed'
+    changed = sorted(o for o in before if check[o] != before[o])
+    assert set(changed) <= {items[r][0] for r in edited}, \
+        'unexpected records changed'
+    f.seek(LBA * SECTOR)
+    f.write(bytes(raw))
+    f.close()
+    return problems, stats
 
 
 def main():
@@ -151,7 +457,9 @@ def main():
     parser.add_argument('--json-out', default='translation.json',
                         help='Output JSON file')
     parser.add_argument('--no-apply', action='store_true',
-                        help='Only generate JSON, do not run apply_script.py')
+                        help='Only generate JSON, do not write to the ISO')
+    parser.add_argument('--force', action='store_true',
+                        help='Apply valid rows even if some PL rows fail box checks or relocation')
     args = parser.parse_args()
 
     md_dir = Path(args.md_dir)
@@ -212,6 +520,7 @@ def main():
     unmatched = 0
     unmatched_samples = []
     output_rows = []
+    rejected = []  # (jp snippet, pl snippet, reason) -- box failures
     for entry in all_entries:
         jp_body = entry.get('jp_body', '')
         pl_text = entry.get('pl', '')
@@ -230,8 +539,14 @@ def main():
             full = row['text']
             parts = full.split('\n', 1)
             orig_speaker = parts[0] if parts else ''
-            # Construct new full text: speaker + new body
-            new_text = f'{orig_speaker}\n{pl_text}'
+            orig_body = parts[1] if len(parts) > 1 else jp_body
+            # Wrap to 3x34, encode PL letters, charge brackets. Over-slot
+            # rows are fine: the writer relocates them at apply time.
+            new_text, reason = build_row_text(orig_speaker, orig_body,
+                                              pl_text, row['slot'])
+            if new_text is None:
+                rejected.append((jp_body[:60], pl_text[:60], reason))
+                continue
             output_rows.append({
                 'rec': row['rec'],
                 'off': row['off'],
@@ -240,7 +555,12 @@ def main():
             })
             matched += 1
 
-    print(f'\nMatched: {matched}')
+    print(f'\nMatched (box OK): {matched}')
+    print(f'Rejected by box check: {len(rejected)}')
+    for jp_s, pl_s, reason in rejected[:15]:
+        print(f'  REJECT jp={jp_s!r} pl={pl_s!r}: {reason}')
+    if len(rejected) > 15:
+        print(f'  ... and {len(rejected) - 15} more')
     print(f'Unmatched: {unmatched}')
 
     if unmatched_samples:
@@ -248,46 +568,49 @@ def main():
         for s in unmatched_samples:
             print(f'  {s!r}')
 
-    # Write JSON
+    # Write JSON (report artifact; the writer below consumes rows directly)
     json_path = Path(args.json_out)
     output = {'rows': output_rows}
     with open(json_path, 'w', encoding='utf-8') as f:
         json.dump(output, f, ensure_ascii=False, indent=2)
     print(f'\nJSON written to {json_path} ({json_path.stat().st_size} bytes)')
 
+    if rejected and not args.force and not args.no_apply:
+        print(f'\nSTOP: {len(rejected)} PL rows fail the 3x34 box check (see above).')
+        print('JSON contains only the valid rows. Fix the rejected PL texts '
+              '(shorten) or re-run with --force to apply the rest anyway.')
+        sys.exit(1)
+
     if args.no_apply:
-        print('JSON generation complete. Run apply_script.py manually:')
-        print(f'  python {VENDOR}/apply_script.py {args.iso} {json_path} --write')
-        print(f'  python {VENDOR}/verify_pointers.py {args.iso} --min 85')
+        print('JSON generation complete (--no-apply). To write into the ISO '
+              'rerun without --no-apply; the same tool applies the rows, '
+              'relocating over-slot texts at record ends.')
         return
 
-    cmd = [sys.executable, str(VENDOR / 'apply_script.py'),
-           args.iso, str(json_path), '--write']
-    if args.dry_run:
-        cmd = cmd[:-1]
-
-    print(f'\nRunning: {" ".join(cmd)}')
-    result = subprocess.run(cmd, capture_output=True, text=True)
-    print(result.stdout)
-    if result.stderr:
-        print(result.stderr)
-
-    if result.returncode != 0:
-        print(f'\napply_script.py failed with exit code {result.returncode}')
-        print('JSON was generated but ISO was not modified.')
+    write = not args.dry_run
+    problems, stats = apply_rows(args.iso, output_rows, stage_path, write,
+                                 args.force)
+    print(f"\nApply: {stats['inplace']} in-place, {stats['relocated']} relocated, "
+          f"{stats['unchanged']} unchanged; {len(problems)} problem(s)")
+    for p in problems[:15]:
+        print(f'  PROBLEM {p}')
+    if len(problems) > 15:
+        print(f'  ... and {len(problems) - 15} more')
+    if problems and not args.force:
+        print('\nNothing written (problems above). Fix them or re-run with --force.')
+        sys.exit(1)
+    if not write:
+        print('\n(dry run - rerun without --dry-run to write)')
         return
-
-    if not args.dry_run:
-        print('\nVerifying pointers...')
-        cmd2 = [sys.executable, str(VENDOR / 'verify_pointers.py'),
-                args.iso, '--min', '85']
-        print(f'  Running: {" ".join(cmd2)}')
-        result2 = subprocess.run(cmd2, capture_output=True, text=True)
-        print(result2.stdout)
-        if result2.stderr:
-            print(result2.stderr)
-        if result2.returncode != 0:
-            print(f'\nverify_pointers.py returned exit code {result2.returncode}')
+    print('\nVerifying pointers...')
+    result2 = subprocess.run([sys.executable, str(VENDOR / 'verify_pointers.py'),
+                              args.iso, '--min', '85'],
+                             capture_output=True, text=True)
+    print(result2.stdout)
+    if result2.stderr:
+        print(result2.stderr)
+    if result2.returncode != 0:
+        print(f'\nverify_pointers.py returned exit code {result2.returncode}')
 
     print('\nDone!')
 

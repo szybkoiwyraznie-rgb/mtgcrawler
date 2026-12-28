@@ -17,6 +17,7 @@ Usage:
 """
 from __future__ import annotations
 
+import bisect
 import collections
 import json
 import os
@@ -38,17 +39,50 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 3
-
-NO_EN = '(brak wersji angielskiej w grze)'
+VERSION = 15
 
 KAGI = u'「'
 PAREN = u'（'
 JP = re.compile(u'[぀-ゟ゠-ヿ一-鿿]')
 
-SCENE_LINES = 3
-SCENE_CHARS_PER_LINE = 90
-SCENE_CHARS = SCENE_LINES * SCENE_CHARS_PER_LINE
+# Dialogue box (upstream apply_script.py / measure_limits_z.py, docs/LIMITY_Z.md):
+# 3 lines x 34 columns; placeholders expand at runtime. There is NO global
+# character budget for SRW Z scenes (the old flat 270 was copied from SRW Y,
+# whose engine wraps text entirely differently) -- each element carries its
+# own DISPLAY budget (3x34 minus brackets/tokens). The byte/slot budget
+# stopped limiting the translator in v8: apply_pl_translation.py relocates
+# over-slot rows at write time (upstream option 3), like SRW Y/OE.
+BOX_WIDTH, BOX_LINES = 34, 3
+EXPAND = {"$F": "x" * 14, "$n": "x" * 7, "$f": "x" * 7, "$l": "x" * 6}
+
+
+def ecols(s: str) -> int:
+    """Display columns exactly as vendored apply_script.py counts them."""
+    for k, v in EXPAND.items():
+        s = s.replace(k, v)
+    return sum(2 if ord(c) > 0x2000 else 1 for c in s)
+
+
+def jp_bytes(text: str) -> int:
+    try:
+        return len(text.encode("cp932"))
+    except Exception:
+        return len(text) * 2
+
+
+def stage_limit_chars(row_text: str, slot: int) -> int:
+    """Per-element PL character budget for a STAGE dialogue/narrative row.
+
+    Display budget only: 3x34 columns - brackets - placeholder expansion.
+    (v<=7 took min() with the in-place slot budget; dropped in v8 --
+    apply_pl_translation.py relocates over-slot rows, upstream option 3,
+    so story text is limited by the display box alone, as in SRW Y/OE.
+    docs/LIMITY_Z.md §12.)
+    """
+    parts = row_text.split("\n")
+    body = "\n".join(parts[1:]) if len(parts) > 1 else ""
+    token_extra = sum(ecols(t) - len(t) for t in TOKEN_RE.findall(body))
+    return max(0, BOX_LINES * BOX_WIDTH - 4 - token_extra)
 
 TOKEN_RE = re.compile(r'%[sd]|＠\d|％|＃|\{[^}]*\}|＜[^＞]+＞|\$[A-Za-z][A-Za-z0-9]*'
                       r'|\[[A-Za-z]+\d*:?\]|《[^》]*》')
@@ -406,8 +440,8 @@ def parse_narrative(text: str) -> tuple[str, str] | None:
     return speaker, body
 
 
-def scene_limit() -> str:
-    return f'do {SCENE_CHARS} znaków'
+def scene_limit(row_text: str, slot: int) -> str:
+    return f'do {stage_limit_chars(row_text, slot)} znaków'
 
 
 # ─── Scenes ───
@@ -440,21 +474,217 @@ def load_scenes() -> list[dict]:
     return sorted(scenes.values(), key=lambda s: s['key'])
 
 
-def group_name(scene_key: str) -> str:
-    m = re.search(r'stg_(\d+)', scene_key)
-    if m:
-        return f'odcinek-{m.group(1)[:2]}'
-    return f'odcinek-{scene_key[:10]}'
+# ─── Scenario chronology (gameplay order) ────────────────────────────────
+# Derived from the game's own scenario chart in COMPDATA.BN (48-byte
+# structs at record offset 0x5E150; see compdata_index.
+# extract_scenario_chart): 185 entries, entry n <-> STAGE record n+1.
+# Story structure (chart episode numbers, branch records with
+# byte7=0x63 stored after the main table, cross-checked against the
+# Akurasu timeline split map):
+#   * opening choice: Setsuko eps 1-9 (entries 0-11), Rand eps 1-9
+#     (entries 12-21); shared story from ep. 10 (entry 22)
+#   * ep. 15 split Pacific/Gallia: briefing+select records are entries
+#     153-155 (recs 154-156); Pacific eps 16-19 = entries 28-32,
+#     Gallia eps 16-19 = entries 33-38. Both passes are played; the
+#     game lets the player choose which goes first.
+#   * eps 21-25 protagonist variants (two records per episode)
+#   * eps 26-40 two branch passes (entries 49-71 and 72-100); splits
+#     at ep. 32: Gibraltar/Border on pass A (entries 156-158 = recs
+#     157-159), Renton/Ships on pass B (entries 159-161 = recs
+#     160-162). Again both passes are played, order chosen in game.
+#   * eps 41-47 shared, with short branch-copy records (entries
+#     162-179) belonging to stages id 33/39/81/82/83/97/102/103/105,
+#     placed right after the stage they belong to.
+#   * ep. 48+ ZEUTH/ZAFT split: entries 111-119 (ZEUTH eps 48-53),
+#     entries 120-152 (ZAFT eps 48-60); the shorter ZEUTH pass ends
+#     at ep. 53, the finale eps 54-60 are in the ZAFT pass.
+#   * records 181-204 have no (or only empty) chart entries: 181-184
+#     are "???" chart slots with near-empty records, 185 = guidance
+#     scenario (entry 184), 186 = second guidance record, 187-202 =
+#     empty padding records, 203-204 = off-chart tail records.
+CHRONOLOGY = (
+    [0]                                   # rec0: system texts
+    + [185, 186]                          # guidance (tutorial) scenarios
+    + list(range(1, 23))                  # opening: Setsuko 1-9, Rand 1-9
+    + list(range(23, 29))                 # shared eps 10-15
+    + [154, 155, 156]                     # Pacific/Gallia split at ep.15
+    + list(range(29, 40))                 # Pacific eps 16-19, Gallia 16-19
+    + [40, 163, 164]                      # ep.20 + its branch copies
+    + list(range(41, 50))                 # eps 21-25 (protagonist variants)
+    + [165, 166]                          # id39 branch copies (ep.25)
+    + list(range(50, 58))                 # branch pass A eps 26-32
+    + [157, 158, 159]                     # Gibraltar/Border split at ep.32
+    + list(range(58, 73))                 # branch pass A eps 33-40
+    + list(range(73, 85))                 # branch pass B eps 26-32
+    + [160, 161, 162]                     # Renton/Ships split at ep.32
+    + list(range(85, 102))                # branch pass B eps 33-40
+    + [102, 103, 104, 105, 106, 107, 108, 109, 167, 168,
+       110, 169, 175, 111, 170, 176]      # eps 41-47 + branch copies
+    + list(range(112, 121))               # ZEUTH eps 48-53
+    + list(range(121, 135))               # ZAFT eps 48-55
+    + [171, 172]                          # id97 branch copies
+    + list(range(135, 141))               # ZAFT eps 55-58
+    + [173, 174]                          # id102 branch copies
+    + [141, 142]                          # id103
+    + [177, 178]                          # id103 branch copies
+    + list(range(143, 147))               # id104 ep.60 + id105
+    + [179, 180]                          # id105 branch copies
+    + list(range(147, 154))               # finale eps 59-60
+    + [181, 182, 183, 184]                # empty "???" chart records
+    + list(range(187, 205))               # off-chart tail records
+)
+assert sorted(CHRONOLOGY) == list(range(205)), 'CHRONOLOGY must cover recs 0..204'
+
+SECTION_SYSTEM = ('00-system', 'System gry', 'system gry')
+SECTION_TUTORIAL = ('01-samouczek', 'Samouczek (poza tabelą odcinków)',
+                    'samouczek (poza fabułą)')
+SECTION_TECHNICAL = ('14-techniczne', 'Rekordy techniczne (poza wykresem scenariusza)',
+                     'poza wykresem scenariusza')
 
 
-def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict) -> list[str]:
+def _section_for_rec(rec: int) -> tuple[str, str, str]:
+    """(file base, section title, route label) for a STAGE record."""
+    if rec == 0:
+        return SECTION_SYSTEM
+    if rec in (185, 186):
+        return SECTION_TUTORIAL
+    if 1 <= rec <= 12:
+        return ('02-prolog-setsuko', 'Prolog — trasa Setsuko',
+                'Setsuko (prolog)')
+    if 13 <= rec <= 22:
+        return ('03-prolog-rand', 'Prolog — trasa Rand', 'Rand (prolog)')
+    if 23 <= rec <= 28:
+        return ('04-wspolna-odc-10-15', 'Wspólna fabuła — odcinki 10–15',
+                'wspólna fabuła')
+    if rec in (154, 155, 156):
+        return ('05-pacyfik-odc-16-19', 'Rozgałęzienie Pacyfik — odcinki 16–19',
+                'rozgałęzienie Pacyfik/Gallia (wybór)')
+    if 29 <= rec <= 33:
+        return ('05-pacyfik-odc-16-19', 'Rozgałęzienie Pacyfik — odcinki 16–19',
+                'Pacyfik')
+    if 34 <= rec <= 39:
+        return ('06-gallia-odc-16-19', 'Rozgałęzienie Gallia — odcinki 16–19',
+                'Gallia')
+    if rec in (163, 164, 165, 166):
+        return ('07-wspolna-odc-20-25', 'Wspólna fabuła — odcinki 20–25',
+                'wspólna fabuła — scena rozgałęzienia')
+    if 40 <= rec <= 49:
+        return ('07-wspolna-odc-20-25', 'Wspólna fabuła — odcinki 20–25',
+                'wspólna fabuła')
+    if rec in (157, 158, 159):
+        return ('08-sciezka-a-odc-26-32',
+                'Ścieżka A — odcinki 26–32 i wybór Gibraltar/pogranicze',
+                'rozgałęzienie Gibraltar/pogranicze (wybór)')
+    if 50 <= rec <= 57:
+        return ('08-sciezka-a-odc-26-32',
+                'Ścieżka A — odcinki 26–32 i wybór Gibraltar/pogranicze',
+                'ścieżka A (rozgałęzienie odc. 26–40)')
+    if 58 <= rec <= 72:
+        return ('09-sciezka-a-odc-33-40', 'Ścieżka A — odcinki 33–40',
+                'ścieżka A (rozgałęzienie odc. 26–40)')
+    if rec in (160, 161, 162):
+        return ('10-sciezka-b-odc-26-40',
+                'Ścieżka B — odcinki 26–40 i wybór Renton/statki',
+                'rozgałęzienie Renton/statki (wybór)')
+    if 73 <= rec <= 101:
+        return ('10-sciezka-b-odc-26-40',
+                'Ścieżka B — odcinki 26–40 i wybór Renton/statki',
+                'ścieżka B (rozgałęzienie odc. 26–40)')
+    if rec in (167, 168, 169, 170, 175, 176):
+        return ('11-wspolna-odc-41-47', 'Wspólna fabuła — odcinki 41–47',
+                'wspólna fabuła — scena rozgałęzienia')
+    if 102 <= rec <= 111:
+        return ('11-wspolna-odc-41-47', 'Wspólna fabuła — odcinki 41–47',
+                'wspólna fabuła')
+    if 112 <= rec <= 120:
+        return ('12-zeuth-odc-48-53', 'Rozgałęzienie ZEUTH — odcinki 48–53',
+                'ZEUTH (rozgałęzienie)')
+    if rec in (171, 172, 173, 174, 177, 178, 179, 180):
+        return ('13-zaft-odc-48-60',
+                'Rozgałęzienie ZAFT (domyślne) — odcinki 48–60',
+                'ZAFT (domyślne) — scena rozgałęzienia')
+    if 121 <= rec <= 153:
+        return ('13-zaft-odc-48-60',
+                'Rozgałęzienie ZAFT (domyślne) — odcinki 48–60',
+                'ZAFT (domyślne, rozgałęzienie)')
+    return SECTION_TECHNICAL
+
+
+def annotate_scenes(scenes: list[dict], chart: list[dict]) -> list[dict]:
+    """Attach chart/chronology data to scenes and sort by gameplay order."""
+    by_rec = {e['rec']: e for e in chart}
+    id_counts = collections.Counter(e['stage_id'] for e in chart)
+    order = {rec: i for i, rec in enumerate(CHRONOLOGY)}
+    for scene in scenes:
+        rec = scene['rec']
+        entry = by_rec.get(rec)
+        scene['chart'] = entry
+        base, title, route = _section_for_rec(rec)
+        scene['file_base'] = base
+        scene['section_title'] = title
+        scene['route'] = route
+        note = ''
+        if entry is not None:
+            if 162 <= entry['entry'] <= 179:
+                note = (f'scena rozgałęzienia przy odcinku {entry["episode"]} '
+                        f'(w wykresie gry: id {entry["stage_id"]})')
+            elif id_counts[entry['stage_id']] > 1 and entry['entry'] < 153:
+                note = (f'wariant odcinka — w wykresie gry scena '
+                        f'id {entry["stage_id"]} występuje '
+                        f'{id_counts[entry["stage_id"]]} razy (wersje alternatywne)')
+        elif rec == 186:
+            note = 'drugi wariant samouczka (brak wpisu w wykresie odcinków)'
+        elif 187 <= rec <= 202:
+            note = 'prawie pusty rekord techniczny'
+        elif rec >= 203:
+            note = 'rekord poza wykresem scenariusza'
+        scene['note'] = note
+    scenes.sort(key=lambda s: order.get(s['rec'], 10000 + s['rec']))
+    return scenes
+
+
+def build_series_map(zkn_all):
+    """Participant/robot name -> series title from ZKN encyclopedia (PRDC).
+
+    Speakers in dialogue use short forms (ガロード, レントン), while ZKN
+    CHFN holds full names (ガロード・ラン) and CHNN the short/nickname form,
+    so register full name, nickname AND given name (before '・') as keys."""
+    import compdata_index as cdi
+    # Exact speaker forms only (full name CHFN / nickname CHNN). A key
+    # claimed by several series (same-name doubles, e.g. Roberto in
+    # Zeta vs Orguss) is ambiguous scene-by-scene, so it stays bare
+    # instead of pointing at the wrong series.
+    candidates: dict[str, set] = {}
+    for e in zkn_all:
+        if e.get('kind') in ('CHAR', 'ROBO'):
+            series = cdi.zkn_entry_series(e)
+            if not series:
+                continue
+            fields = e.get('fields', {}) or {}
+            for key in (cdi.zkn_entry_name(e), fields.get('CHNN', '')):
+                if key:
+                    candidates.setdefault(key, set()).add(series)
+    return {k: next(iter(v)) for k, v in candidates.items() if len(v) == 1}
+
+
+def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict, name_to_series: dict) -> list[str]:
+    entry = scene.get('chart')
+    if entry is not None:
+        ep_line = f'{entry["episode"]} „{entry["title"]}"'
+    else:
+        ep_line = '— (brak wpisu w wykresie odcinków)'
     lines = [f'## Scena {seq}/{total} — {scene["key"]}',
              f'- odcinek: {scene["key"]}',
+             f'- trasa: {scene.get("route", "")}',
+             f'- odcinek gry: {ep_line}',
              f'- linii: {scene["lines"]}']
+    if scene.get('note'):
+        lines.append(f'- uwagi: {scene["note"]}')
     if scene.get('participants'):
         lines.append('- uczestnicy:')
         for name in scene['participants']:
-            lines.append(f'  - {name}')
+            series = name_to_series.get(name, '')
+            lines.append(f'  - {name} ({series})' if series else f'  - {name}')
     lines.append('')
 
     for index, row in enumerate(scene['rows'], start=1):
@@ -464,20 +694,25 @@ def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict) -> l
 
         if parsed_dlg:
             speaker, body = parsed_dlg
-            label_text = f'Dialog - {speaker}'
+            label_text = 'Dialog'
             jp = body
+            kto = f'mówi: {speaker}' if speaker else ''
         elif parsed_narr:
             speaker, body = parsed_narr
-            label_text = f'Narracja - {speaker}'
+            label_text = 'Narracja'
             jp = body
+            kto = f'mówi: {speaker}' if speaker else ''
         else:
             continue
 
         if not jp:
             continue
 
-        lines += render_text(f'{index}. [{label_text}] ', jp)
-        lines.append('   limit: ' + scene_limit())
+        lines.append(f'{index}. [{label_text}]')
+        if kto:
+            lines.append(f'   {kto}')
+        lines.append('   limit: ' + scene_limit(text, row['slot']))
+        lines += render_text('   JP: ', jp)
         found = tokens(jp)
         if found:
             lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
@@ -489,16 +724,15 @@ def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict) -> l
             continue
         seen_lines[jp] = index
 
-        lines.append('   EN: ' + NO_EN)
         lines.append('   PL:')
     lines += ['', '_koniec sceny_', '']
     return lines
 
 
-def build_scene_files(scenes: list[dict]) -> dict[str, str]:
+def build_scene_files(scenes: list[dict], name_to_series: dict) -> dict[str, str]:
     groups: dict[str, list[dict]] = collections.OrderedDict()
     for scene in scenes:
-        groups.setdefault(group_name(scene['key']), []).append(scene)
+        groups.setdefault(scene.get('file_base', '14-techniczne'), []).append(scene)
 
     files: dict[str, str] = {}
     total = len(scenes)
@@ -516,65 +750,93 @@ def build_scene_files(scenes: list[dict]) -> dict[str, str]:
         for number, chunk in enumerate(chunks):
             suffix = '' if len(chunks) == 1 else f'_{chr(ord("a") + number)}'
             seen_lines: dict = {}
+            section_title = chunk[0].get('section_title', '') if chunk else ''
             lines = [f'# {base}{suffix} — SRW Z', '',
-                     f'Każda kwestia: `limit: {scene_limit()}`. Polski tekst wpisujesz '
-                     'w jednej linii po `PL:` — łamaniem linii zajmują się narzędzia.', '']
+                     f'## {section_title}', '',
+                     'Sceny w tym pliku są w kolejności rozgrywki (chronologia gry). '
+                     'Trasa i odcinek gry każdej sceny są w jej nagłówku '
+                     '(patrz `spis-scen.md`).',
+                     'Format elementu: linia `mówi:` to tylko informacja, '
+                     'kto mówi — nazwisk mówców NIE tłumaczysz '
+                     '(pisownia w `00_postacie.md`). `JP:` to tekst do '
+                     'przetłumaczenia, polski wpisujesz po `PL:` w jednej '
+                     'linii (łamaniem linii 3×34 zajmują się narzędzia). '
+                     'Nawiasów 「」 po `PL:` nie wpisuj — dopisuje je '
+                     'narzędzie przy zapisie (limit już je uwzględnia). '
+                     '`limit:` to zmierzony budżet miejsca w grze '
+                     '(patrz README pakietu).', '']
             for scene in chunk:
                 seq += 1
-                lines += render_scene_block(seq, total, scene, seen_lines)
+                lines += render_scene_block(seq, total, scene, seen_lines, name_to_series)
             files[f'{base}{suffix}.md'] = '\n'.join(lines).rstrip() + '\n'
     return files
 
 
 def render_index(scenes: list[dict], zkn_all: list[dict]) -> str:
-    # Build participant → series lookup from encyclopedia
-    import compdata_index as cdi
-    name_to_series = {}
-    for e in zkn_all:
-        if e.get('kind') in ('CHAR', 'ROBO'):
-            name = cdi.zkn_entry_name(e)
-            series = cdi.zkn_entry_series(e)
-            if name and series and name not in name_to_series:
-                name_to_series[name] = series
+    name_to_series = build_series_map(zkn_all)
 
     groups: dict[str, list[dict]] = collections.OrderedDict()
     for scene in scenes:
-        groups.setdefault(group_name(scene['key']), []).append(scene)
+        groups.setdefault(scene.get('file_base', '14-techniczne'), []).append(scene)
+
+    def seq_of(rec: int) -> object:
+        for i, s in enumerate(scenes, start=1):
+            if s['rec'] == rec:
+                return i
+        return '?'
+
     lines = ['# Spis scen — SRW Z', '',
-             'Kolejność jest kolejnością plików gry.',
+             'Kolejność w tym spisie to **kolejność rozgrywki** (chronologia gry), '
+             'odtworzona z wykresu scenariusza zapisanego w danych gry '
+             '(tabela odcinków w COMPDATA.BN). Najpierw samouczek, potem prolog '
+             'wybranej trasy (Setsuko albo Rand — odcinki 1–9), dalej wspólna '
+             'fabuła. Przy rozgałęzieniach gra pozwala wybrać kolejność obu '
+             'ścieżek, więc obie są tu wypisane kolejno i oznaczone: '
+             'Pacyfik/Gallia (odc. 16–19), ścieżki A/B (odc. 26–40; wybory '
+             'Gibraltar/pogranicze oraz Renton/statki), ZEUTH/ZAFT (od odc. 48). '
+             'Sceny oznaczone „scena rozgałęzienia” w nagłówku to krótkie '
+             'warianty przy danym odcinku. Rekordy bez wpisu w wykresie '
+             '(samouczek, końcowe rekordy techniczne) są w sekcjach 01 i 14.',
+             f'Przykłady z otwarcia: Scena {seq_of(1)} to odcinek 1 trasy Setsuko; '
+             f'Scena {seq_of(13)} to odcinek 1 trasy Rand.',
              f'Numer sceny w nagłówku (`## Scena 12/{len(scenes)}`) jest numerem '
-             'w tym spisie.', '',
-             '## Grupy', '',
-             '| grupa | scen | linii |', '|---|---|---|']
+             'w tym spisie (kolejność chronologiczna).', '',
+             '## Sekcje', '',
+             '| plik | sekcja | scen | linii |', '|---|---|---|---|']
     for name, group in groups.items():
-        lines.append(f'| {name} | {len(group)} | {sum(s["lines"] for s in group)} |')
+        title = group[0].get('section_title', '') if group else ''
+        lines.append(f'| {name} | {title} | {len(group)} '
+                     f'| {sum(s["lines"] for s in group)} |')
     lines += ['', '## Sceny', '',
-              '| # | grupa | scena | linii | uczestnicy (seria) |',
-              '|---|-------|-------|-------|---------------------|']
+              '| # | plik | trasa | odcinek | scena | tytuł | linii '
+              '| uczestnicy (seria) |',
+              '|---|-------|-------|---------|-------|-------|-------|'
+              '---------------------|']
     for index, scene in enumerate(scenes, start=1):
+        entry = scene.get('chart')
+        ep = str(entry['episode']) if entry else '—'
+        title = entry['title'] if entry else '—'
         parts_list = []
-        for p in scene.get('participants', [])[:5]:
+        for p in scene.get('participants', []):
             series = name_to_series.get(p, '')
             if series:
                 parts_list.append(f'{p} ({series})')
             else:
                 parts_list.append(p)
         parts = ', '.join(parts_list)
-        if len(scene.get('participants', [])) > 5:
-            parts += '…'
-        lines.append(f'| {index} | {group_name(scene["key"])} | {scene["key"]} '
-                     f'| {scene["lines"]} | {parts} |')
+        lines.append(f'| {index} | {scene.get("file_base", "")} '
+                     f'| {scene.get("route", "")} | {ep} | {scene["key"]} '
+                     f'| {title} | {scene["lines"]} | {parts} |')
     return '\n'.join(lines) + '\n'
-
 
 # ─── View files ───
 
 VIEW_FILES = [
-    ('00_postacie.md', 'Postacie', 'names_short'),
+    ('00_postacie.md', 'Postacie', 'characters'),
     ('01_biosy.md', 'Biosy i opisy', 'bios'),
     ('02_cytaty_bitewne.md', 'Cytaty bitewne', 'battle_quotes'),
-    ('03_roboty.md', 'Roboty — mechy, serie, opisy, bronie', 'robots'),
-    ('04_bronie.md', 'Bronia — wszystkie bronie po mechach', 'weapons'),
+    ('03_roboty.md', 'Roboty — nazwy i serie', 'robots'),
+    ('04_bronie.md', 'Bronie — wszystkie bronie z przypisaniem do mechów', 'weapons'),
     ('05_umiejetnosci.md', 'Umiejętności', 'skills'),
     ('06_spirity.md', 'Spirity (duchy)', 'spirits'),
     ('07_przedmioty.md', 'Przedmioty i części', 'items'),
@@ -585,11 +847,119 @@ VIEW_FILES = [
 ]
 
 
-def categorize_view_rows(rows: list[dict], source: str) -> dict[str, list[dict]]:
+SKILL_KW = ['移動力', '命中率', '回避率', '気力', '精神', 'ダメージ',
+            '補正', '無効化', 'クリティカル', '援護', 'ヒット', 'サイズ差',
+            'レベル', 'ＥＮ', 'ＨＰ', '能力']
+UI_KW = ['選択', '確認', 'キャンセル', '決定', '戻る', 'メニュー', '一覧',
+         '表示', '設定', 'セーブ', 'ロード', '終了', '開始', '続行', '入力']
+
+
+def _sentence_like(text: str) -> bool:
+    return (text.endswith(('。', '！', '？'))
+            or 'ます。' in text or 'です。' in text)
+
+
+def build_characters(zkn_entries, speakers):
+    """Character list for 00_postacie.md / 01_biosy.md.
+
+    Names from the ZKN CHAR encyclopedia (CHFN full name, CHNN alias,
+    PRDC series, DSCR bio), plus scene speakers with no CHAR entry
+    (generic soldiers/officers etc.)."""
+    chars, seen_names = [], set()
+    for e in zkn_entries:
+        if e.get('kind') != 'CHAR':
+            continue
+        f = e.get('fields', {})
+        name = (f.get('CHFN') or '').strip()
+        if not name or name in seen_names:
+            continue
+        seen_names.add(name)
+        alias = (f.get('CHNN') or '').strip()
+        if alias == name or alias in ('', '－－－'):
+            alias = ''
+        desc = (f.get('DSCR') or f.get('DSC2') or '').strip()
+        desc = '\n'.join(line.lstrip('　 ')
+                          for line in desc.split('\n')).strip()
+        if desc in ('', '－－－'):
+            desc = ''
+        chars.append({'name': name, 'alias': alias,
+                      'series': (f.get('PRDC') or '').strip(), 'desc': desc})
+    known = set(seen_names) | {c['alias'] for c in chars if c['alias']}
+    for sp in speakers:
+        if not sp or sp in known or sp == '？？？' or '$' in sp:
+            continue
+        known.add(sp)
+        chars.append({'name': sp, 'alias': '', 'series': '', 'desc': ''})
+    return chars
+
+
+def _clean_desc(text: str) -> str:
+    """Strip leading ideographic-space indentation from encyclopedia text."""
+    return '\n'.join(line.lstrip('　 ')
+                      for line in (text or '').split('\n')).strip()
+
+
+def _piece_lines(index, label, jp_text, limit_text, seen, context=None):
+    """One translatable piece (name or description) of a split entity.
+
+    Uniform format: optional short context line(s) above `limit:`
+    (read-only orientation; explained once at the top of the file),
+    then JP (translate exactly this), then PL (Polish here)."""
+    lines = [f'{index}. [{label}]']
+    if context:
+        lines.append(f'   {context}')
+    lines.append(f'   limit: {limit_text}')
+    lines += render_text('   JP: ', jp_text)
+    key = (label, jp_text)
+    repeat = seen.get(key)
+    if repeat is not None:
+        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
+                     f'tłumaczenie dziedziczy się samo)')
+        return lines
+    seen[key] = index
+    lines.append('   PL:')
+    return lines
+
+
+def _name_limit_text(jp_name: str) -> str:
+    """Advisory limit line for spelling-glossary names (00/series).
+
+    ZKN name chunks are exact-length (measured: zero padding), so a
+    byte cap from the JP field would force truncated Polish names.
+    These elements are the spelling dictionary for the whole package;
+    longer Polish names will need ZKN repacking at apply time."""
+    return (f'pełna polska pisownia (pole JP ma tylko {jp_bytes(jp_name)} B; '
+            f'bez sztywnego limitu — patrz nagłówek pliku)')
+
+
+_STAT_START = ('移動力', '運動性', '照準値', '防御力', '回避率', '命中率',
+               'ＨＰ', 'ＥＮ', '射程', '装甲', '弾数', '機動力', '視認性', '必殺')
+
+
+def _desc_like(text: str) -> bool:
+    return text.startswith(_STAT_START) or _sentence_like(text)
+
+
+def categorize_view_rows(rows: list[dict], source: str,
+                         exclude_names=()) -> dict[str, list[dict]]:
+    """Route raw file strings into view categories.
+
+    Principles (v9 rebuild): weapon/mech names are excluded (they live
+    in 03_roboty/04_bronie from the index structures); any string with
+    「」 is a quote wherever it lives (battle_quotes, pool-flagged when
+    not from srvc.bin); SLPS remainder is abilities/spirits system text
+    (skills); compdata remainder splits by shape into parts (items),
+    part descriptions (items, labelled), and UI/misc sentences (ui).
+    """
     cats: dict[str, list[dict]] = collections.defaultdict(list)
+    exclude = set(exclude_names)
     for row in rows:
         text = row['text']
         if not is_clean_text(text):
+            continue
+        if any(ord(c) < 0x20 and c not in '\n\t' for c in text):
+            continue
+        if text in exclude:
             continue
         if source == 'HSFC':
             cats['synopses'].append(row)
@@ -597,68 +967,40 @@ def categorize_view_rows(rows: list[dict], source: str) -> dict[str, list[dict]]
         if source == 'mapname':
             cats['map_names'].append(row)
             continue
-        if source == 'srvc':
-            if KAGI in text:
+        if '「' in text:
+            if source in ('srvc', 'compdata', 'SLPS'):
+                row['pool_quote'] = source != 'srvc'
                 cats['battle_quotes'].append(row)
             continue
-        if source == 'SLPS':
-            has_newline = '\n' in text
-            length = len(text)
-            if any(kw in text for kw in ['移動力', '命中率', '回避率', '気力',
-                                         '精神', 'ダメージ', '補正', '無効化',
-                                         'クリティカル', '援護', 'ヒット',
-                                         'サイズ差', 'レベル']):
-                cats['skills'].append(row)
-            elif any(kw in text for kw in ['選択', '確認', 'キャンセル', '決定', '戻る',
-                                           'メニュー', '一覧', '表示', '設定']):
-                cats['ui'].append(row)
-            elif has_newline and length > 20:
-                cats['bios'].append(row)
-            elif length < 30:
-                cats['names_short'].append(row)
-            else:
-                cats['ui'].append(row)
+        if source == 'srvc':
             continue
-        # compdata.bn — pool strings. Weapons and mechs are extracted via
-        # the REAL index structures (compdata_index.py), NOT keyword matching.
-        # Here we only categorize the remaining pool strings (items, skills,
-        # UI, bios) by structural properties.
-        has_kagi = KAGI in text
-        has_newline = '\n' in text
-        length = len(text)
-
-        # Skill descriptions (multi-line with skill-related keywords)
-        if has_newline and length > 20 and any(kw in text for kw in [
-                '移動力', '命中率', '回避率', '気力', '精神', 'ダメージ',
-                '補正', '無効化', 'クリティカル', '援護', 'ヒット',
-                'サイズ差', 'レベル', 'ＥＮ', 'ＨＰ', '能力']):
-            cats['skills'].append(row)
-            continue
-
-        # UI text (menu commands, system messages)
-        if any(kw in text for kw in ['選択', '確認', 'キャンセル', '決定', '戻る',
-                                     'メニュー', '一覧', '表示', '設定', 'セーブ',
-                                     'ロード', '終了', '開始', '続行', '入力']):
-            cats['ui'].append(row)
-            continue
-
-        # Items (short, no newline, looks like an item/part name)
-        if not has_newline and length < 30 and not has_kagi:
+        if (source == 'compdata' and text.startswith(_STAT_START)
+                and '。' not in text):
+            # Part effect strings from the pool (移動力＋１ etc.) are
+            # part descriptions, not abilities — they sit right after
+            # their part name in pool order.
             cats['items'].append(row)
             continue
-
-        # Bios (multi-line, longer)
-        if has_newline and length > 30:
-            cats['bios'].append(row)
+        if any(kw in text for kw in SKILL_KW):
+            cats['skills'].append(row)
             continue
-
-        # Long text → UI
-        if length >= 60:
+        if any(kw in text for kw in UI_KW):
             cats['ui'].append(row)
             continue
-
-        # Short names (character/unit names from pool)
-        cats['names_short'].append(row)
+        if source == 'SLPS':
+            if 'データ' in text and 'システム' in text:
+                cats['ui'].append(row)
+            else:
+                cats['skills'].append(row)
+            continue
+        # compdata remainder: parts and part descriptions vs UI sentences
+        if '\n' in text:
+            cats['items'].append(row)
+        elif (len(text) <= 24 and not _sentence_like(text)
+                and text not in ('無し',)):
+            cats['items'].append(row)
+        else:
+            cats['ui'].append(row)
     return cats
 
 
@@ -666,22 +1008,50 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
     """Build robot and weapon view data from the REAL index structures.
 
     Uses compdata_index.py to extract:
-      - mech records with their weapon lists (via w[1] offset into weapon region)
-      - weapon records (pointer-indexed, w[0]==w[1]=name)
+      - mech records with their weapon lists (per-mech lists segmented
+        from the weapon array by slot index, assigned by anchored
+        ordinal alignment — see compdata_index.link_mech_weapons)
+      - weapon records (36-byte array; short and long names), each
+        attributed to its mech via mech_weapon_records
       - encyclopedia entries (ROBO/CHAR/KYWD with series from PRDC chunk)
 
-    Returns:
-      robots_data: list of {name, series, description, weapons: [...], configs: N}
-      weapons_data: list of {mech, weapon} pairs (one row per weapon per mech)
+    Returns (robots_data, weapons_data, series_list, exclude_names):
+      robots_data: [{name, series, pilot, description, weapons, configs}]
+      weapons_data: one row per weapon record (short, then long name
+        when different): {mech, mechs (all mechs using it), weapon}
+      series_list: unique PRDC franchise names, first-appearance order
+      exclude_names: weapon + mech names (excluded from pool routing)
     """
     import compdata_index as cdi
 
     cd = cdi.extract_all(str(compdata_path))
     mech_weapons = cdi.group_mech_weapons(cd['mech_weapons'])
+    segments = cdi.segment_weapon_lists(cd['weapons'])
+    mech_records = cdi.mech_weapon_records(cd['mechs'], segments)
 
-    # Build robot entries with series from encyclopedia
-    robo_zkn = {}
+    # Measured storage budget for mech names: pool slot sizes in COMPDATA.
+    slot_by_off = {}
+    try:
+        import pool as pool_mod
+        _rec0 = bytes(banlz.decompress_all(
+            compdata_path.read_bytes())[0][1])
+        slot_by_off = {s: l for s, _b, l in pool_mod.entries(_rec0)}
+    except Exception:
+        slot_by_off = {}
+    name_limit = {}
+    for m in cd['mechs']:
+        nm = m.get('name')
+        if nm and nm not in name_limit:
+            _off = m['name_ptr'] - 0x6D6800
+            name_limit[nm] = ((slot_by_off[_off] - 1)
+                              if _off in slot_by_off else jp_bytes(nm))
+
+    robo_zkn, series_list, seen_series = {}, [], set()
     for e in zkn_entries:
+        s = cdi.zkn_entry_series(e)
+        if s and s not in seen_series:
+            seen_series.add(s)
+            series_list.append(s)
         if e.get('kind') == 'ROBO':
             name = cdi.zkn_entry_name(e)
             if name:
@@ -690,23 +1060,47 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
     robots_data = []
     for mech_name, data in mech_weapons.items():
         zkn_entry = robo_zkn.get(mech_name)
+        # Spare-slot placeholder records (予備N) are not glossary
+        # robots. Every other mech name stays in the glossary even
+        # without an encyclopedia entry or an attributed weapon
+        # list (e.g. the Vector units, which have neither).
+        if re.fullmatch(r'予備\d+', mech_name):
+            continue
         series = cdi.zkn_entry_series(zkn_entry) if zkn_entry else ''
         desc = cdi.zkn_entry_description(zkn_entry) if zkn_entry else ''
         robots_data.append({
             'name': mech_name,
             'series': series,
+            'name_limit': name_limit.get(mech_name, jp_bytes(mech_name)),
             'description': desc,
             'weapons': data['weapons'],
             'configs': len(data['configs']),
         })
 
-    # Build weapons data: one row per (mech, weapon) pair
+    # Weapons view attribution: record -> mech (grouped config name),
+    # plus the union of mechs using each weapon string.
+    rec_mech = {}
+    union: dict[str, list[str]] = collections.defaultdict(list)
+    for mech, records in mech_records:
+        mname = mech.get('name') or ''
+        for r in records:
+            rec_mech[id(r)] = mname
+            for nm in {r['name'], r['name_long']}:
+                if mname and mname not in union[nm]:
+                    union[nm].append(mname)
     weapons_data = []
-    for robot in robots_data:
-        for w in robot['weapons']:
-            weapons_data.append({'mech': robot['name'], 'weapon': w})
-
-    return robots_data, weapons_data
+    for w in cd['weapons']:
+        weapons_data.append({'mech': rec_mech.get(id(w), ''),
+                             'mechs': union.get(w['name'], []),
+                             'weapon': w['name']})
+        if w.get('name_long') and w['name_long'] != w['name']:
+            weapons_data.append({'mech': rec_mech.get(id(w), ''),
+                                 'mechs': union.get(w['name_long'], []),
+                                 'weapon': w['name_long']})
+    exclude_names = ({w['name'] for w in cd['weapons']}
+                     | {w['name_long'] for w in cd['weapons']}
+                     | {m['name'] for m in cd['mechs'] if m.get('name')})
+    return robots_data, weapons_data, series_list, exclude_names
 
 
 def categorize_zkn(entries: list[dict]) -> dict[str, list[dict]]:
@@ -717,28 +1111,27 @@ def categorize_zkn(entries: list[dict]) -> dict[str, list[dict]]:
         if kind == 'ROBO':
             cats['robots'].append(entry)
         elif kind == 'CHAR':
-            cats['names_short'].append(entry)
+            pass  # characters/bios are built by build_characters (00/01 files)
         elif kind == 'KYWD':
             cats['keywords'].append(entry)
     return cats
 
 
-def view_limit(cats: str) -> str:
-    limits = {
-        'names_short': 'do 78 znaków',
-        'bios': 'do 200 znaków',
-        'battle_quotes': f'do {SCENE_CHARS} znaków',
-        'robots': 'bez zmierzonego limitu',
-        'weapons': 'do 40 znaków',
-        'skills': 'do 200 znaków',
-        'spirits': 'do 20 znaków',
-        'items': 'do 40 znaków',
-        'ui': 'do 60 znaków',
-        'keywords': 'bez zmierzonego limitu',
-        'synopses': 'do 300 znaków',
-        'map_names': 'do 30 znaków',
-    }
-    return limits.get(cats, 'bez zmierzonego limitu')
+def view_limit(cats: str, text: str, pool: bool = False) -> str:
+    """Per-element limit for view (non-STAGE) surfaces. Measured rules in
+    docs/LIMITY_Z.md §2-4; no invented category constants any more.
+
+    battle_quotes: upstream invariant is EXACT byte length vs the JP
+    string (srvc_apply.py) -- budget is this element's JP byte length
+    minus the 「」 brackets the apply tool adds back.
+    everything else: conservative JP-byte-length budget (1 B per PL char),
+    which always fits in place; pool repacking adds shared headroom.
+    """
+    n = jp_bytes(text or "")
+    if cats == 'battle_quotes' and not pool:
+        return (f'do {max(0, n - 4)} znaków (mniej wolno, więcej nie — '
+                f'ten sam rozmiar bajtowy co oryginał JP)')
+    return f'do {n} znaków (długość oryginału JP w bajtach)'
 
 
 def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[str]:
@@ -747,7 +1140,7 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
         'bios': 'Opis',
         'battle_quotes': 'Cytat bitewny',
         'robots': 'Robot',
-        'weapons': 'Bronia',
+        'weapons': 'Broń',
         'skills': 'Umiejętność',
         'spirits': 'Spirit',
         'items': 'Przedmiot',
@@ -756,41 +1149,36 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
         'synopses': 'Synopsis',
         'map_names': 'Nazwa mapy',
     }
-    label = label_map.get(cats, 'Tekst')
+    label = row.get('label') or label_map.get(cats, 'Tekst')
+    if cats == 'battle_quotes' and row.get('pool_quote') and not row.get('label'):
+        label = 'Cytat (pula gry)'
 
-    # Spirits: name is the label, description is the text
+    lines = [f'{index}. [{label}]']
     if cats == 'spirits' and 'name' in row:
-        name = row['name']
+        lines.append(f"   nazwa spirita: {row['name']}")
         text = row['text']
-        lines = [f'{index}. [{label}] {name}']
-        lines += render_text('   ', text)
-        lines.append('   limit: ' + view_limit(cats))
-        found = tokens(text)
-        if found:
-            lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
-        repeat = seen.get(name)
-        if repeat is not None:
-            lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
-                         f'tłumaczenie dziedziczy się samo)')
-            return lines
-        seen[name] = index
-        lines.append('   EN: ' + NO_EN)
-        lines.append('   PL:')
-        return lines
-
-    text = row['text']
-    lines = render_text(f'{index}. [{label}] ', text)
-    lines.append('   limit: ' + view_limit(cats))
+        key = row['name']
+    else:
+        text = row['text']
+        key = text
+    if cats == 'battle_quotes' and row.get('srvc_blocks'):
+        bl = row['srvc_blocks']
+        blabel = 'blok' if len(bl) == 1 else 'bloki'
+        lines.append(f'   {blabel}: ' + '、'.join(str(b) for b in bl))
+    if cats == 'battle_quotes' and row.get('speakers'):
+        lines.append('   mówi: ' + '、'.join(row['speakers']))
+    lines.append('   limit: ' + view_limit(cats, text,
+                                            pool=bool(row.get('pool_quote'))))
+    lines += render_text('   JP: ', text)
     found = tokens(text)
     if found:
         lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
-    repeat = seen.get(text)
+    repeat = seen.get(key)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
                      f'tłumaczenie dziedziczy się samo)')
         return lines
-    seen[text] = index
-    lines.append('   EN: ' + NO_EN)
+    seen[key] = index
     lines.append('   PL:')
     return lines
 
@@ -813,13 +1201,12 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
         if pilot:
             lines.append(f'   pilot: {pilot}')
         lines += render_text('   ', desc)
-        lines.append('   limit: ' + view_limit(cats))
+        lines.append('   limit: ' + view_limit(cats, desc))
         repeat = seen.get(title)
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
             return lines
         seen[title] = index
-        lines.append('   EN: ' + NO_EN)
         lines.append('   PL:')
         return lines
     elif cats == 'keywords':
@@ -830,13 +1217,12 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
         if source:
             lines.append(f'   źródło: {source}')
         lines += render_text('   ', desc)
-        lines.append('   limit: ' + view_limit(cats))
+        lines.append('   limit: ' + view_limit(cats, desc))
         repeat = seen.get(word)
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
             return lines
         seen[word] = index
-        lines.append('   EN: ' + NO_EN)
         lines.append('   PL:')
         return lines
     elif cats == 'names_short':
@@ -850,16 +1236,135 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
         if prdc:
             lines.append(f'   seria: {prdc}')
         lines += render_text('   ', desc)
-        lines.append('   limit: ' + view_limit(cats))
+        lines.append('   limit: ' + view_limit(cats, desc))
         repeat = seen.get(chfn)
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
             return lines
         seen[chfn] = index
-        lines.append('   EN: ' + NO_EN)
         lines.append('   PL:')
         return lines
     return []
+
+
+def _quote_skeleton(s: str) -> str:
+    """Consonant skeleton of a quote/weapon name for matching attack
+    cries against weapon names: drops small kana, ー, ッ and
+    punctuation and collapses repeats, so elongated cries
+    (ゲッタァァァビィィィム) match ゲッタービーム."""
+    out, prev = [], None
+    for ch in s:
+        if ch in 'ぁぃぅぇぉァィゥェォーっッゃゅょャュョ ' or \
+                ch in '「」『』（）()、。！!?？・…\n\t■□':
+            continue
+        if ch == prev:
+            continue
+        out.append(ch)
+        prev = ch
+    return ''.join(out)
+
+
+def srvc_speaker_map(rows: list[dict],
+                     zkn_all: list[dict]) -> dict[str, list[str]]:
+    """Attribute srvc.bin battle quotes to their pilot/mech.
+
+    Each srvc block is one pilot's quote set, and attack cries name
+    the speaker's own weapons. Attribution uses EXACT weapon/mech
+    name mentions only (no fuzzy skeleton matching), rarity-weighted
+    (1/mechs owning the weapon), accumulated over the whole block.
+    A pilot is named only when the top mech clears 2.0 with a 2x
+    margin, the ZKN encyclopedia gives that mech exactly one pilot,
+    and NO other mech with score >= 1.0 has a different known pilot
+    (the guard). Otherwise the mech alone is named when it clears
+    the same thresholds with no competing mech >= 1.0. Anything else
+    is left unattributed — the block number (Q9) stays the certain
+    grouping key. The table itself carries no pilot id (Q10 hunt).
+    Returns quote text -> ordered distinct speaker strings; texts
+    attributed to more than 3 pilots are generic cries and omitted.
+    """
+    import compdata_index as cdi
+    seg_path = D / 'srvc.seg'
+    srvc_rows = [r for r in rows
+                 if r.get('source') == 'srvc' and '「' in r['text']]
+    if not srvc_rows or not seg_path.is_file():
+        return {}
+    seg_bytes = seg_path.read_bytes()
+    seg = [struct.unpack_from('<I', seg_bytes, 4 * k)[0]
+           for k in range(len(seg_bytes) // 4)]
+    by_block: dict[int, list[str]] = collections.defaultdict(list)
+    for r in srvc_rows:
+        by_block[bisect.bisect_right(seg, r['off']) - 1].append(r['text'])
+
+    cd = cdi.extract_all(D / 'compdata.bn')
+    segments = cdi.segment_weapon_lists(cd['weapons'])
+    mwr = cdi.mech_weapon_records(cd['mechs'], segments)
+    weapon2mechs: dict[str, set] = collections.defaultdict(set)
+    mechname2mechs: dict[str, set] = collections.defaultdict(set)
+    for mech, ws in mwr:
+        mname = mech['name']
+        mechname2mechs[mname].add(mname)
+        for w in ws:
+            for nm in {w['name'], w.get('name_long') or ''}:
+                if nm and len(nm) >= 3:
+                    weapon2mechs[nm].add(mname)
+
+    mech2pilot: dict[str, set] = collections.defaultdict(set)
+    for e in zkn_all:
+        if e.get('kind') != 'ROBO':
+            continue
+        f = e.get('fields', {})
+        rbtn = (f.get('RBTN') or '').strip()
+        pltn = (f.get('PLTN') or '').strip()
+        if rbtn and pltn and pltn != '－－－':
+            mech2pilot[rbtn].add(pltn)
+
+    block_speaker: dict[int, str] = {}
+    for bi, texts in by_block.items():
+        scores: collections.Counter = collections.Counter()
+        for t in texts:
+            inner = t.replace('「', '').replace('」', '')
+            for wn, ms in weapon2mechs.items():
+                if wn in inner:
+                    wgt = 1.0 / len(ms)
+                    for m in ms:
+                        scores[m] += wgt
+            for mn, ms in mechname2mechs.items():
+                if len(mn) >= 4 and mn in inner:
+                    for m in ms:
+                        scores[m] += 2.0 / len(ms)
+        if not scores:
+            continue
+        top = scores.most_common(2)
+        s1 = top[0][1]
+        s2 = top[1][1] if len(top) > 1 else 0.0
+        mech = top[0][0]
+        if s1 < 2.0 or s1 < 2.0 * max(s2, 0.01):
+            continue
+        pilots = mech2pilot.get(mech, set())
+        if len(pilots) == 1:
+            pilot = next(iter(pilots))
+            # Guard: no mech with score >= 1.0 may carry a different
+            # known pilot — that would break the certain attribution.
+            conflict = any(
+                sc >= 1.0 and (mps := mech2pilot.get(m, set()))
+                and pilot not in mps
+                for m, sc in scores.items())
+            if not conflict:
+                block_speaker[bi] = f'{pilot}（{mech}）'
+                continue
+        # Mech alone: certain only with no competing mech >= 1.0.
+        if all(sc < 1.0 for m, sc in scores.items() if m != mech):
+            block_speaker[bi] = mech
+
+    acc: dict[str, list[str]] = collections.defaultdict(list)
+    for bi, texts in by_block.items():
+        sp = block_speaker.get(bi)
+        if not sp:
+            continue
+        for t in texts:
+            if sp not in acc[t]:
+                acc[t].append(sp)
+    return {t: sps for t, sps in acc.items() if len(sps) <= 3}
 
 
 def load_all_view_rows() -> list[dict]:
@@ -889,106 +1394,456 @@ def load_all_view_rows() -> list[dict]:
 
 
 def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
-    """Render a robot entry with series, description, and weapons."""
-    name = robot['name']
-    series = robot.get('series', '')
-    desc = robot.get('description', '')
-    weapons = robot.get('weapons', [])
-    configs = robot.get('configs', 0)
+    """One robot entry (03_roboty.md): name to translate + its series.
 
-    lines = [f'{index}. [Robot] {name}']
-    if series:
-        lines.append(f'   seria: {series}')
-    lines.append(f'   config: {configs}')
-    if weapons:
-        lines.append(f'   bronie ({len(weapons)}):')
-        for w in weapons:
-            lines.append(f'     - {w}')
-    lines += render_text('   ', desc) if desc else []
-    lines.append('   limit: ' + view_limit('robots'))
+    Descriptions live in 01_biosy.md ([Bio robota]), weapon lists with
+    attribution in 04_bronie.md. Limit is the measured pool slot size
+    of the mech name string in COMPDATA."""
+    name = robot['name']
+    lines = [f'{index}. [Robot]']
+    if robot.get('series'):
+        lines.append(f"   seria: {robot['series']}")
+    n = robot.get('name_limit') or jp_bytes(name)
+    lines.append(f'   limit: do {n} znaków (miejsce nazwy w puli gry)')
+    lines += render_text('   JP: ', name)
     repeat = seen.get(name)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
                      f'tłumaczenie dziedziczy się samo)')
         return lines
     seen[name] = index
-    lines.append('   EN: ' + NO_EN)
+    lines.append('   PL:')
+    return lines
+
+
+def render_series_element(index: int, name: str, seen: dict) -> list[str]:
+    """One franchise (series) name from the ZKN PRDC fields."""
+    lines = [f'{index}. [Seria]']
+    lines.append('   limit: ' + _name_limit_text(name))
+    lines += render_text('   JP: ', name)
+    repeat = seen.get(name)
+    if repeat is not None:
+        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
+                     f'tłumaczenie dziedziczy się samo)')
+        return lines
+    seen[name] = index
+    lines.append('   PL:')
+    return lines
+
+
+def render_char_element(index: int, ch: dict, seen: dict) -> list[str]:
+    """One character name (00_postacie.md); alias is its own element."""
+    name = ch['name']
+    lines = [f'{index}. [Postać]']
+    if ch['series']:
+        lines.append(f"   seria: {ch['series']}")
+    lines.append('   limit: ' + _name_limit_text(name))
+    lines += render_text('   JP: ', name)
+    repeat = seen.get(name)
+    if repeat is not None:
+        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
+                     f'tłumaczenie dziedziczy się samo)')
+        return lines
+    seen[name] = index
+    lines.append('   PL:')
+    return lines
+
+
+def render_alias_element(index: int, ch: dict, seen: dict) -> list[str]:
+    """One character alias/nickname (CHNN), right after its character."""
+    alias = ch['alias']
+    lines = [f'{index}. [Alias]']
+    lines.append(f"   postać: {ch['name']}")
+    if ch.get('series'):
+        lines.append(f"   seria: {ch['series']}")
+    lines.append('   limit: ' + _name_limit_text(alias))
+    lines += render_text('   JP: ', alias)
+    repeat = seen.get(alias)
+    if repeat is not None:
+        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
+                     f'tłumaczenie dziedziczy się samo)')
+        return lines
+    seen[alias] = index
+    lines.append('   PL:')
+    return lines
+
+
+def render_bio_element(index: int, ch: dict, seen: dict) -> list[str]:
+    """One biography (01_biosy.md): character or robot, with series.
+
+    Owner and series are short context lines above `limit:` (read-only
+    orientation, explained once at the top of the file); the JP block
+    is exactly the biography text to translate."""
+    label = 'Bio robota' if ch.get('robot') else 'Bio'
+    lines = [f'{index}. [{label}]']
+    lines.append(f"   właściciel: {ch['name']}")
+    if ch.get('series'):
+        lines.append(f"   seria: {ch['series']}")
+    lines.append('   limit: ' + view_limit('bios', ch['desc']))
+    lines += render_text('   JP: ', ch['desc'])
+    key = (label, ch['name'])
+    repeat = seen.get(key)
+    if repeat is not None:
+        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
+                     f'tłumaczenie dziedziczy się samo)')
+        return lines
+    seen[key] = index
     lines.append('   PL:')
     return lines
 
 
 def render_weapon_element(index: int, weapon_row: dict, seen: dict) -> list[str]:
-    """Render a weapon entry grouped by mech."""
-    mech = weapon_row['mech']
+    """Render a weapon entry with its mech attribution (context line)."""
     weapon = weapon_row['weapon']
-    lines = [f'{index}. [Bronia] {weapon}']
-    lines.append(f'   mech: {mech}')
-    lines.append('   limit: ' + view_limit('weapons'))
+    mechs = weapon_row.get('mechs') or (
+        [weapon_row['mech']] if weapon_row.get('mech') else [])
+    lines = [f'{index}. [Broń]']
+    if mechs:
+        lines.append('   mechy: ' + '、'.join(mechs))
+    lines.append('   limit: ' + view_limit('weapons', weapon))
+    lines += render_text('   JP: ', weapon)
     repeat = seen.get(weapon)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
                      f'tłumaczenie dziedziczy się samo)')
         return lines
     seen[weapon] = index
-    lines.append('   EN: ' + NO_EN)
     lines.append('   PL:')
     return lines
 
 
 def build_view_files(rows: list[dict], zkn_all: list[dict],
-                     spirits: list[dict], spirit_descs: list[dict]) -> dict[str, str]:
+                     spirits: list[dict], spirit_descs: list[dict],
+                     speakers: list[str]) -> dict[str, str]:
+    # Robots/weapons first: their name sets exclude pool duplicates below.
+    robots_data, weapons_data, series_list, exclude_names = \
+        build_index_based_robots_weapons(D / 'compdata.bn', zkn_all)
+    characters = build_characters(zkn_all, speakers)
+
     by_source = collections.defaultdict(list)
     for row in rows:
         by_source[row['source']].append(row)
 
     all_cats = collections.defaultdict(list)
     for source, src_rows in by_source.items():
-        c = categorize_view_rows(src_rows, source)
+        c = categorize_view_rows(src_rows, source, exclude_names)
         for cat, cat_rows in c.items():
             all_cats[cat].extend(cat_rows)
 
-    # ZKN entries (characters, keywords)
-    zkn_cats = categorize_zkn(zkn_all)
-    for cat, entries in zkn_cats.items():
+    # ZKN keyword entries (encyclopedia terms)
+    for cat, entries in categorize_zkn(zkn_all).items():
         all_cats[cat].extend(entries)
 
     # Spirits
     all_cats['spirits'] = spirits
     all_cats['skills'].extend(spirit_descs)
 
-    # Index-based robots and weapons (from compdata.bn index structures)
-    robots_data, weapons_data = build_index_based_robots_weapons(
-        D / 'compdata.bn', zkn_all)
+    # Battle-quote speakers (srvc blocks -> pilot/machine), Q6.
+    speaker_map = srvc_speaker_map(rows, zkn_all)
 
     files: dict[str, str] = {}
     for filename, title, cat in VIEW_FILES:
-        if cat == 'robots':
-            # Use index-based robot data
+        if cat == 'characters':
+            n_alias = sum(1 for c in characters if c['alias'])
             lines = [f'# {title} — SRW Z', '',
-                     f'{len(robots_data)} robotów. Wyświetlone w kolejności '
-                     f'indeksów z COMPDATA.BN.',
-                     'Każdy robot ma: nazwę, serię (franchise), opis, listę broni.',
-                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     f'{len(characters)} postaci z encyklopedii gry '
+                     f'(MtVZknPt) i mówców scen fabularnych. Każda postać '
+                     f'ma element z imieniem do przetłumaczenia; aliasy '
+                     f'mają własne elementy zaraz po postaci '
+                     f'({n_alias} aliasów). Biosy postaci: '
+                     f'01_biosy.md. Imiona i aliasy to słownik pisowni: '
+                     f'wpisuj pełne polskie nazwy — pola JP w encyklopedii '
+                     f'gry są krótkie (dokładnie tyle bajtów, ile ma '
+                     f'japońskie imię), więc sztywny limit bajtowy '
+                     f'uciąłby polskie imię i nazwisko. Dłuższe polskie '
+                     f'nazwy będzie trzeba przepakować w encyklopedii '
+                     f'gry przy zapisie; tutaj liczy się jedna spójna '
+                     f'pisownia w całym pakiecie.',
+                     'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen: dict = {}
-            for index, robot in enumerate(robots_data, start=1):
+            index = 0
+            for ch in characters:
+                index += 1
+                lines += render_char_element(index, ch, seen)
+                lines.append('')
+                if ch['alias']:
+                    index += 1
+                    lines += render_alias_element(index, ch, seen)
+                    lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'bios':
+            bios = [c for c in characters if c['desc']]
+            robot_bios = [{'name': r['name'], 'series': r['series'],
+                           'robot': True,
+                           'desc': _clean_desc(r['description'])}
+                          for r in robots_data if r.get('description')]
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(bios)} biosów postaci i {len(robot_bios)} '
+                     f'biosów robotów z encyklopedii gry. Każdy bio ma '
+                     f'w linii `właściciel:` (nad `limit:`) oraz '
+                     f'serię pochodzenia. Nazwy postaci są w 00_postacie.md, '
+                     f'a nazwy robotów (z serią) w 03_roboty.md.',
+                     'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            seen = {}
+            index = 0
+            for ch in bios + robot_bios:
+                index += 1
+                lines += render_bio_element(index, ch, seen)
+                lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'battle_quotes':
+            cat_rows = all_cats.get(cat, [])
+            uniq_map: dict[str, dict] = {}
+            for r in cat_rows:
+                uniq_map.setdefault(r['text'], r)
+            uniq = list(uniq_map.values())
+            for r in uniq:
+                r['speakers'] = speaker_map.get(r['text'], [])
+            # Certain grouping key (Q9): srvc.bin block numbers per
+            # quote text. One block = one in-game voice set; the
+            # mówI: line is only a weapon-based guess at the mech.
+            seg_path = D / 'srvc.seg'
+            if seg_path.is_file():
+                seg_bytes = seg_path.read_bytes()
+                seg_offs = [struct.unpack_from('<I', seg_bytes, 4 * k)[0]
+                            for k in range(len(seg_bytes) // 4)]
+                text_blocks: dict[str, set] = collections.defaultdict(set)
+                for r in cat_rows:
+                    if r.get('source') == 'srvc' and 'off' in r:
+                        bi = bisect.bisect_right(seg_offs, r['off']) - 1
+                        if bi >= 0:
+                            text_blocks[r['text']].add(bi)
+                for r in uniq:
+                    bl = sorted(text_blocks.get(r['text'], ()))
+                    if bl:
+                        r['srvc_blocks'] = bl
+            pool_n = sum(1 for r in uniq if r.get('pool_quote'))
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(uniq)} unikalnych cytatów bitewnych '
+                     f'z {len(cat_rows)} wystąpień w plikach gry '
+                     f'(srvc.bin oraz pula COMPDATA; w tym {pool_n} '
+                     f'cytatów tylko z puli). Każdy cytat jest tu tylko '
+                     f'raz — powtarzające się wystąpienia w grze '
+                     f'dziedziczą to tłumaczenie.',
+                     'Limity cytatów z srvc.bin są dokładne co do bajta; '
+                     'cytaty z puli COMPDATA mają limit długości oryginału JP. '
+                     'Przy cytatach z srvc.bin linia `blok:` (lub `bloki:`) '
+                     'podaje numer bloku w pliku srvc.bin — to pewny klucz: '
+                     'jeden blok to jeden zestaw cytatów jednego głosu w '
+                     'grze, więc cytaty z tego samego bloku mają tego '
+                     'samego mówcę. Linia `mówi:` (gdy jest) podaje '
+                     'PEWNEGO pilota (lub pewną maszynę), wynikającego z '
+                     'dokładnych nazw broni wymienionych w całym bloku i '
+                     'encyklopedii ZKN; gdy jej nie ma, mówca nie wynika '
+                     'pewnie z danych (nie zgadujemy) — ustal go z całego '
+                     'bloku po numerze `blok:`. Cytaty bez `blok:` to '
+                     'cytaty z puli COMPDATA; teksty z kilku bloków to '
+                     'wspólne okrzyki wielu pilotów. '
+                     'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`.', '']
+            seen = {}
+            for index, row in enumerate(uniq, start=1):
+                lines += render_view_element(index, row, cat, seen)
+                lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'robots':
+            # Series (franchise) names first, then the mechs themselves.
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(series_list)} serii (franczyz) oraz '
+                     f'{len(robots_data)} robotów. Tutaj tłumaczysz tylko '
+                     f'nazwy: serie (na górze) i nazwy robotów z serią '
+                     f'pochodzenia. Nazwy serii to słownik pisowni — '
+                     f'pełna polska nazwa, bez sztywnego limitu bajtowego '
+                     f'JP (patrz 00_postacie.md). Opisy robotów są '
+                     f'w 01_biosy.md ([Bio robota]), a bronie '
+                     f'z przypisaniem do mechów w 04_bronie.md.',
+                     'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            index = 0
+            seen_s: dict = {}
+            for sname in series_list:
+                index += 1
+                lines += render_series_element(index, sname, seen_s)
+                lines.append('')
+            lines.append('## Roboty')
+            lines.append('')
+            seen = {}
+            for robot in robots_data:
+                index += 1
                 lines += render_robot_element(index, robot, seen)
                 lines.append('')
             files[filename] = '\n'.join(lines).rstrip() + '\n'
             continue
 
         if cat == 'weapons':
-            # Use index-based weapon data
+            # Index-based weapon data, in game record order (records are
+            # grouped by mech list), each attributed to its mech(s).
             lines = [f'# {title} — SRW Z', '',
-                     f'{len(weapons_data)} pozycji broni (broń × mech). '
-                     f'Wyświetlone w kolejności indeksów z COMPDATA.BN.',
-                     'Każda broń ma nazwę i mech, który je posiadac.',
-                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     f'{len(weapons_data)} pozycji broni z danych gry '
+                     f'(kolejność jak w pliku gry — rekordy są pogrupowane '
+                     f'listami mechów; najpierw nazwa krótka, potem długa, '
+                     f'gdy rekord broni ma dwie nazwy; powtarzające się '
+                     f'nazwy mają oznaczenie powtórzenia i dziedziczą '
+                     f'tłumaczenie).',
+                     'Każda pozycja pokazuje w linii `mechy:` (nad `limit:`), '
+                     'z jakiego mecha pochodzi; gdy ta sama nazwa występuje '
+                     'u kilku mechów, linia wymienia wszystkie.',
+                     'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
-            seen: dict = {}
+            seen = {}
             for index, wrow in enumerate(weapons_data, start=1):
                 lines += render_weapon_element(index, wrow, seen)
                 lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'skills':
+            # Name and description are separate elements, each with its
+            # own limit. A multi-line entry is split only when the
+            # first line really looks like a name; wrapped sentences
+            # and stat-effect lines stay whole descriptions.
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(all_cats.get(cat, []))} wpisów. Nazwa '
+                     f'i opis umiejętności to osobne elementy z własnymi '
+                     f'limitami — nie mieszaj ich.',
+                     'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            seen = {}
+            index = 0
+            for row in all_cats.get(cat, []):
+                text = row['text']
+                first, _, rest = text.partition('\n')
+                _no_split_end = (
+                    first[-1:] in 'がにをのにはへとでやも'
+                    or first.endswith(('から', 'まで', 'より', 'する',
+                                       'される', 'なる', 'ます', 'です')))
+                if (rest and len(first) <= 30 and '。' not in first
+                        and not _sentence_like(first)
+                        and not _desc_like(first)
+                        and not _no_split_end):
+                    index += 1
+                    lines += _piece_lines(index, 'Umiejętność', first,
+                                          view_limit(cat, first), seen)
+                    lines.append('')
+                    index += 1
+                    lines += _piece_lines(index, 'Opis umiejętności', rest,
+                                          view_limit(cat, rest), seen,
+                                          context=f'umiejętność: {first}')
+                    lines.append('')
+                else:
+                    index += 1
+                    lines += _piece_lines(index, 'Umiejętność', text,
+                                          view_limit(cat, text), seen)
+                    lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'spirits':
+            # Spirit name and its description are separate elements,
+            # each with its own limit (the name limit is the tight one).
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(all_cats.get(cat, []))} spiritów. Każdy spirit '
+                     f'ma dwa elementy: nazwę i opis — z osobnymi limitami.',
+                     'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            seen = {}
+            index = 0
+            for sp in all_cats.get(cat, []):
+                index += 1
+                lines += _piece_lines(index, 'Spirit', sp['name'],
+                                      view_limit(cat, sp['name']), seen)
+                lines.append('')
+                index += 1
+                lines += _piece_lines(index, 'Opis spirita', sp['text'],
+                                      view_limit(cat, sp['text']), seen,
+                                      context=f"spirit: {sp['name']}")
+                lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'items':
+            # Pool parts come as name/description pairs in pool order.
+            # Names are their own elements; descriptions (stat-effect
+            # lines or sentences) are [Opis części] with the part named
+            # in kontekst.
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(all_cats.get(cat, []))} wpisów. Nazwa części '
+                     f'i jej opis to osobne elementy z własnymi limitami.',
+                     'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            seen = {}
+            index = 0
+            last_name = ''
+            for row in all_cats.get(cat, []):
+                text = row['text']
+                first, _, rest = text.partition('\n')
+                if rest and len(first) <= 24 and not _desc_like(first):
+                    index += 1
+                    lines += _piece_lines(index, 'Przedmiot', first,
+                                          view_limit(cat, first), seen)
+                    lines.append('')
+                    last_name = first
+                    index += 1
+                    lines += _piece_lines(index, 'Opis części', rest,
+                                          view_limit(cat, rest), seen,
+                                          context=f'część: {first}')
+                    lines.append('')
+                elif _desc_like(text):
+                    index += 1
+                    ctx = f'część: {last_name}' if last_name else None
+                    lines += _piece_lines(index, 'Opis części', text,
+                                          view_limit(cat, text), seen,
+                                          context=ctx)
+                    lines.append('')
+                else:
+                    index += 1
+                    lines += _piece_lines(index, 'Przedmiot', text,
+                                          view_limit(cat, text), seen)
+                    lines.append('')
+                    last_name = text
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'keywords':
+            # Term, its source series and its definition: three separate
+            # translatable pieces, each with its own limit.
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(all_cats.get(cat, []))} terminów. Każdy termin '
+                     f'ma osobne elementy: nazwę terminu, źródło (serię) '
+                     f'i definicję — z osobnymi limitami.',
+                     'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            seen = {}
+            index = 0
+            for e in all_cats.get(cat, []):
+                f = e.get('fields', {})
+                word = (f.get('WORD') or '').strip()
+                srce = (f.get('SRCE') or '').strip()
+                desc = _clean_desc(f.get('DSCR') or '')
+                if word:
+                    index += 1
+                    lines += _piece_lines(index, 'Termin', word,
+                                          view_limit(cat, word), seen)
+                    lines.append('')
+                if srce:
+                    index += 1
+                    lines += _piece_lines(index, 'Źródło', srce,
+                                          view_limit(cat, srce), seen,
+                                          context=f'termin: {word}')
+                    lines.append('')
+                if desc:
+                    index += 1
+                    lines += _piece_lines(index, 'Definicja', desc,
+                                          view_limit(cat, desc), seen,
+                                          context=f'termin: {word}')
+                    lines.append('')
             files[filename] = '\n'.join(lines).rstrip() + '\n'
             continue
 
@@ -997,11 +1852,10 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             continue
         lines = [f'# {title} — SRW Z', '',
                  f'{len(cat_rows)} elementów. Kolejność jest kolejnością gry.',
-                 'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści pole '
+                 'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści pole '
                  'w grze.', '']
         seen: dict = {}
-        is_zkn = cat in ('keywords',) or (cat == 'names_short' and
-             any(isinstance(r, dict) and 'fields' in r for r in cat_rows))
+        is_zkn = False
         for index, row in enumerate(cat_rows, start=1):
             if is_zkn and isinstance(row, dict) and 'fields' in row:
                 lines += render_zkn_element(index, row, cat, seen)
@@ -1035,36 +1889,49 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 ## 0. W skrócie
 
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **{scene_total} scen**, **{scene_lines} linii**
-   dialogu i narracji, w kolejności plików gry. Do wpisania: **{scene_slots} linii `PL:`**.
+   dialogu i narracji, w kolejności rozgrywki (chronologii gry —
+   legenda tras w `spis-scen.md`). Do wpisania: **{scene_slots} linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
    Do wpisania: **{view_slots} linii `PL:`** (razem w całym pakiecie
    **{scene_slots + view_slots}**).
-3. Pod każdym japońskim tekstem jest linia `EN:` (SRW Z to japońska wersja oryginalna,
-   nie ma angielskiego w grze) i `PL:` — **polski wpisujesz po `PL:`**.
+3. Każdy element ma tę samą budowę: krótkie linie kontekstu nad `limit:`
+   (tylko do czytania), potem `JP:` (tekst do przetłumaczenia) i `PL:`
+   (**polski wpisujesz po `PL:`**).
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
 
 ## 1. Jak wygląda jeden element
 
 ```text
-14. [Dialog - ヘンケン] 「ん…？」
-   limit: do 270 znaków
-   EN: (brak wersji angielskiej w grze)
+14. [Dialog]
+   mówi: ヘンケン
+   limit: do 61 znaków
+   JP: 「ん…？」
    PL:
 ```
 
-- Pierwsza linia: numer, kto mówi (`[Dialog - imię]`, `[Narracja - imię]`…)
-  i tekst japoński. Jeśli japoński ma kilka linii, kolejne linie są **wcięte trzema
-  spacjami**.
+Liczba przy `limit:` jest **inna dla każdego elementu** — to zmierzony budżet
+miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyjny.
+
+- Linie nad `limit:` (`mówi:`, `blok:`, `seria:`, `właściciel:`, `mechy:`, `część:`
+  itd.) — **tylko do czytania, nie tłumacz**: mówią, kogo lub czego dotyczy
+  element. Na górze każdego pliku jest o tym jedna uwaga — celowo nie
+  powtarzamy jej przy każdym elemencie. Nazwisk mówców w scenach nie
+  tłumaczysz; ich pisownię ustalasz raz w `00_postacie.md`.
+- `JP:` — **dokładnie ten tekst tłumaczysz**, nic więcej i nic z linii
+  kontekstowych. Jeśli tekst ma kilka linii, kolejne linie są **wcięte
+  trzema spacjami** pod `JP:`.
+- Nawiasów `「」` / `（…）` po `PL:` **nie wpisuj** — dopisuje je narzędzie
+  przy zapisie (limit przy kwestii już uwzględnia je w koszcie). Jeśli je
+  mimo to wpiszesz, narzędzie zdejmie je i dopisze raz — nic się nie podwoi.
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
-- `EN:` — SRW Z to japońska wersja oryginalna; w grze nie ma angielskiego.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
 
 ## 2. Zasady
 
-1. **Piszesz tylko po `PL:`.** Linia japońska nad `PL:` jest nienaruszalna — po niej
+1. **Piszesz tylko po `PL:`.** Blok `JP:` nad `PL:` jest nienaruszalny — po nim
    narzędzia znajdują miejsce w grze.
 2. **Nie zmieniasz numerów ani kolejności elementów** (`1.`, `2.`, `3.`).
 3. **Cały tekst jednej kwestii wpisujesz w jednej linii po `PL:`** — nie łamiesz linii
@@ -1075,57 +1942,109 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    tyle samo linii, a przejście w tym samym miejscu zdania.
 4. **Nie tłumaczysz tokenów gry** — zostają dokładnie takie, jakie są: `$n`, `$c`,
    `$F`, `$l`, `％`, `＃`, `{{0}}`, `《…》`. Wiersz `tokeny: zachowaj dokładnie: [...]`
-   pod elementem wylicza je wszystkie. `$n` to imię bohatera wpisywane przez grę,
-   `$c` — jego skrócona forma, `$F` — pełne imię i nazwisko.
+   pod elementem wylicza je wszystkie. `$n`/`$f` to imię bohatera wpisywane
+   przez grę (7 kolumn po rozwinięciu), `$F` — pełne imię i nazwisko (14 kolumn),
+   `$l` — 6 kolumn, a `$c` to **nazwa drużyny wpisana przez gracza** (długość
+   nieograniczona — przy `$c` zostaw w tekście wyraźny zapas).
 5. **Jedna nazwa — jedna pisownia** w całym pakiecie. Imiona i nazwy ustalasz w plikach
    `00_postacie.md` i tam ich potem używasz w dialogach.
 6. Tekst japoński pokazujemy **bez znaków, których nie widać**: bez wcięć, bez pustych
    linii, bez znaczników formatowania. To, jak tekst jest ustawiony na ekranie,
-   odtwarzają narzędzia — Ty piszesz sam tekst.
+   odtwarzają narzędzia — Ty piszesz sam tekst. (Nawiasy `「」` i `（…）`
+   dopisuje narzędzie — nie wpisuj ich po `PL:`.)
 
 ## 3. Limity
 
-`limit:` podaje **liczbę polskich znaków, jaka mieści się w grze**.
+`limit:` podaje **liczbę polskich znaków, jaka mieści się w grze w miejscu tego
+tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
+`docs/LIMITY_Z.md`); nie ma jednej liczby dla wszystkich kwestii.
 
-- **Dialogi i narracja (`sceny.zip`): `do {SCENE_CHARS} znaków`.**
-- **Nazwy i tabele (`widoki.zip`): `do N znaków`.** `N` to długość najdłuższego tekstu.
-- **Roboty i encyklopedia:** bez zmierzonego limitu — tłumaczysz pełny opis.
+- **Dialogi i narracja (`sceny.zip`):** okno gry to **3 linie × 34 kolumny**.
+  Limit przy kwestii to wyłącznie budżet wyświetlania: ile polskich znaków
+  mieści okno po odjęciu nawiasów (dopisywanych przez narzędzie)
+  i rozwinięć tokenów (`$n` zajmuje 7 kolumn,
+  `$F` 14, choć widać 2 znaki) — typowo **98 znaków**, mniej przy tokenach.
+  Długość tekstu **nie jest** ograniczona długością japońskiego oryginału:
+  jeśli polska kwestia jest dłuższa niż miejsce po oryginale w pliku gry,
+  narzędzie zapisujące dopisuje ją na koniec rekordu sceny i przepisuje
+  wskaźniki (relokacja), więc ogranicza Cię tylko okno ekranu. Jeśli Twój
+  tekst nie mieści się w oknie (po zawinięciu wychodzi więcej niż 3 linie),
+  **skróć sensownie** — narzędzie odrzuci taki tekst przed zapisem
+  i powie dlaczego.
+- **Cytaty bitewne (`02_cytaty_bitewne.md`):** gra pobiera je po przesunięciach
+  bajtowych, więc polski tekst musi mieć **dokładnie tyle bajtów co oryginał
+  japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
+  to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
+  (Cytaty tylko z puli COMPDATA mają limit długości oryginału JP.)
+- **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
+  długość oryginału japońskiego wyrażona w bajtach (polski znak = 1 bajt).
+  Trzymanie się tej liczby zawsze się mieści; dłuższe nazwy wymagają
+  przepakowania puli gry i będą obsługiwane osobno — nie przekraczaj limitu
+  bez konsultacji.
+- Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
+  z liczbą znaków. Przy `$c` (nazwa drużyny gracza) zostaw dodatkowy zapas.
+- **Imiona postaci, aliasy i serie (`00_postacie.md`, góra
+  `03_roboty.md`):** to słownik pisowni — wpisuj pełne polskie nazwy
+  (imię i nazwisko), bez sztywnego limitu bajtowego. Pola JP tych nazw
+  w encyklopedii gry są dokładne co do bajta (np. imię 兜甲児 to tylko
+  6 bajtów), więc polska pisownia często się w nie nie mieści; dłuższe
+  nazwy będzie trzeba przepakować w encyklopedii przy zapisie
+  (osobny krok po stronie narzędzi).
 
 ## 4. Polskie znaki
 
-`ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` działają. Poza nimi nie używaj innych znaków
-spoza zwykłego ASCII i japońskiej interpunkcji. Zamiast myślnika `—` pisz `-`.
+`ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` są przygotowane w polskiej czcionce
+projektu (glify w ELF gry, kodowanie jednym bajtem na znak w dialogach).
+Stanowczo: **oczekujemy na potwierdzenie w emulatorze PCSX2** — test na
+prawdziwej grze jeszcze nie wrócił, więc jeśli po patchu zobaczysz krzaczki
+albo brak znaków, zgłoś to ze screenami zamiast zgadywać. Poza polskimi
+literami nie używaj znaków spoza zwykłego ASCII i japońskiej interpunkcji.
+Zamiast myślnika `—` pisz `-`. Nawiasy `「」` i `（）` dopisuje narzędzie —
+nie wpisuj ich po `PL:`.
 
 ## 5. Pliki w pakiecie
 
 | Plik | Treść |
 |------|-------|
 | `README.md` | Te instrukcje |
-| `sceny.zip` | Fabula: dialogi i narracja z `stage.bin` |
+| `sceny.zip` | Fabuła w kolejności rozgrywki: prologi Setsuko i Rand, wspólna fabuła, rozgałęzienia (Pacyfik/Gallia, ścieżki A/B, ZEUTH/ZAFT) |
 | `widoki.zip` | 12 plików: postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
 | `spis-scen.md` | Spis wszystkich scen (w `sceny.zip`) |
 
 ## 6. Mechanizm patchowania
 
-Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip`. Patch składa się z
-dwóch skryptów w repozytorium:
+Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip` **i** z `widoki.zip`.
 
-**a) Dialogi (`stage.bin`)**
+**a) Dialogi (`stage.bin`) — działa**
 
     python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
 
-**b) Nazwy/opisy/UI (`compdata.bn` + ELF)**
+Narzędzie zawija polski tekst do okna 3×34, koduje polskie litery na bajty
+dialogowe, dokłada nawiasy i zapisuje kwestie do gry. Kwestie dłuższe niż
+miejsce po japońskim oryginale dopisuje na koniec rekordu sceny
+z przepisaniem wskaźników (relokacja), więc nie musisz skracać tekstu do
+długości oryginału — liczy się tylko okno ekranu (pkt 3). Przed zapisem
+odrzuca wyłącznie teksty, które nie mieszczą się w oknie (raport podpowie,
+które i dlaczego); na końcu weryfikuje strukturę wskaźników.
 
-    python3 tools/apply_pool.py <iso> --from names.json --write
+**b) Widoki (nazwy/opisy/UI/cytaty) — zwrot zbieramy, wgrywanie w budowie**
+
+Nie ma jeszcze narzędzia MD→gra dla widoków (pula COMPDATA, ELF, SRVC, ZKN,
+MAPNAME mają osobne mechanizmy i własne limity z pkt 3). Wypełnione
+pliki `widoki` przechowujemy i wgramy, gdy narzędzia powstaną — dlatego limity
+w widokach są konserwatywne (zapas po stronie oryginału JP).
 
 **c) Samodzielny bat**
 
-W katalogu `kit/` jest `PATCH_PL.bat` — uruchamia cały proces dialogów.
-Wskazujesz tylko folder z plikami MD i swoje ISO.
+W katalogu `kit/` jest `PATCH_PL.bat` — kopiuje Twoje ISO do nowej kopii
+(oryginał zostaje nietknięty), pyta o folder z plikami MD i o ISO, a potem
+przeprowadza kroki z pkt a) na kopii. Patch polskiej czcionki (ELF) jest
+osobnym krokiem `PATCH_TEST.bat` (polska czcionka potwierdzona w teście
+PCSX2 właściciela).
 
 ## 7. Pliki źródłowe
 
-- `stage.bin` — scenariusz główny (205 odcineków, dialogi i narracja)
+- `stage.bin` — scenariusz główny (204 sceny fabuły + rekord systemowy; kolejność w pakiecie wg wykresu scenariusza z `compdata.bn`)
 - `srvc.bin` — dialog bitwy (cytaty bitewne)
 - `compdata.bn` — nazwy, biosy, teksty interfejsu, opisy jednostek i broni
 - `HSFC.BIN` — synopsy etapów
@@ -1135,12 +2054,47 @@ Wskazujesz tylko folder z plikami MD i swoje ISO.
 
 ## 8. Wersja
 
-Wersja {VERSION}: pełny pakiet z wszystkimi tekstami z plików gry.
+Wersja {VERSION}: pełny pakiet z wszystkimi tekstami z plików gry; limity
+per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
+Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
+polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
+z wykresu scenariusza gry (trasa i odcinek każdej sceny są w jej nagłówku;
+szczegóły i legenda tras w `spis-scen.md`). Przy robotach są listy broni
+odtworzone z tabel gry (kolejność list broni w danych odpowiada kolejności
+rekordów mechów; dopasowanie zweryfikowano na sygnaturach broni), a pełna
+lista nazw broni z limitami jest w `04_bronie.md`. Limity scen są
+wyłącznie limitami wyświetlania (okno 3×34); dłuższe od oryginału teksty
+polskie obsługuje relokacja przy zapisie (pkt 6a). Widoki (v9)
+przebudowane: postacie to prawdziwe postacie z encyklopedii gry
+i mówcy scen (biosy w osobnym pliku), na górze pliku robotów jest
+lista serii, a każda broń pokazuje mech(y), z których pochodzi;
+cytaty bitewne są unikalne (bez powtórzeń). W v10: pliki robotów
+zawierają już tylko nazwy z seriami (opisy robotów przeniesione do
+biosów jako [Bio robota]); umiejętności, spirity, przedmioty
+i encyklopedia rozdzielają nazwę i opis na osobne elementy
+z osobnymi limitami; imiona/aliasy/serie to słownik pełnej pisowni
+bez sztywnego limitu bajtowego JP. Format każdego elementu jest
+jednoznaczny: krótkie linie kontekstu nad `limit:` (tylko do czytania —
+wyjaśnione raz na górze każdego pliku, bez powtarzania przy każdym
+elemencie), `JP:` (to tłumaczysz), `PL:` (tu piszesz po polsku);
+w scenach nazwisko mówcy (`mówi:`) jest tylko kontekstem, a nawiasy 「」
+dopisuje narzędzie (po `PL:` ich nie wpisujesz). W v14: cytaty z srvc.bin
+mają dodatkowo linię `blok:` z numerem bloku w srvc.bin (pewny klucz
+grupujący cytaty jednego mówcy). W v15: linia `mówi:` przy cytatach
+bitewnych podaje już tylko PEWNEGO pilota/mecha (z dokładnych nazw broni
+w całym bloku i encyklopedii ZKN) — przypuszczenia wycofano; brak linii
+`mówi:` oznacza, że mówca nie wynika pewnie z danych (patrz nagłówek
+pliku 02_cytaty_bitewne.md oraz LIMITY_Z.md §20).
+Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 
 
 def main():
     scenes = load_scenes()
+    import compdata_index as cdi
+    chart = cdi.extract_scenario_chart(D / 'compdata.bn')
+    scenes = annotate_scenes(scenes, chart)
+    print(f'Scenario chart entries: {len(chart)}')
     print(f'Scenes: {len(scenes)}')
     scene_lines = sum(s['lines'] for s in scenes)
     print(f'Scene lines: {scene_lines}')
@@ -1155,7 +2109,8 @@ def main():
             zkn_all.extend(entries)
     print(f'Total ZKN entries: {len(zkn_all)}')
 
-    scene_files = build_scene_files(scenes)
+    name_to_series = build_series_map(zkn_all)
+    scene_files = build_scene_files(scenes, name_to_series)
     scene_files['spis-scen.md'] = render_index(scenes, zkn_all)
     print(f'Scene files: {len(scene_files)}')
 
@@ -1170,7 +2125,13 @@ def main():
     all_view_rows = load_all_view_rows()
     print(f'View rows: {len(all_view_rows)}')
 
-    view_files = build_view_files(all_view_rows, zkn_all, spirits, spirit_descs)
+    speakers = []
+    for sc in scenes:
+        for p in sc.get('participants', []):
+            if p not in speakers:
+                speakers.append(p)
+    view_files = build_view_files(all_view_rows, zkn_all, spirits,
+                                  spirit_descs, speakers)
     print(f'View files: {len(view_files)}')
 
     scene_elements, scene_slots = count_slots(scene_files)

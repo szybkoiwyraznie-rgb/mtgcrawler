@@ -153,3 +153,62 @@ write test is part of P2. No runtime claims anywhere yet.
   aborts unless the source ISO extents hash to the recorded values and
   only ever writes a `*_PLTEST` copy. **Awaiting owner PCSX2
   screenshots — still no runtime claim.**
+- **Owner P3 attempt 1 (2026-12-28): no Polish in the Stage 1
+  intro — kit bug, not a font result.** The v1 sample row
+  (rec 0, off 129008) is Henken's "what, quit the game?" line from
+  the rec0 suspend/quit-message record — it never plays in the
+  Stage 1 opening the owner inspected (Rand route chosen). **Kit
+  v2** moves the pangram to the first dialogue line of Stage 1:
+  rec 1 (`stg_001.bin`) off 22288, speaker Denzel kept, slot 80 B;
+  patched STAGE extent SHA-256 `3f13cb84…feafd8` (sandbox-verified
+  twice, deterministic; patched ELF `7bfc9a20…b7ba` unchanged).
+  Kit zip rebuilt (14 members, 45,284 B, SHA-256 `380d2c65…ffa5`)
+  and re-delivered to Drive `SRWZ`. Still awaiting owner
+  screenshots of the first Stage 1 dialogue box — no runtime
+  claim yet.
+- **Owner P3 attempt 2 (2026-12-28, kit v2): WORKS, ~90%.** First
+  runtime confirmation: the pangram renders in the Stage 1 first
+  dialogue box (Denzel line), all 18 Polish letters legible, no
+  ghosting/doubling. Owner verdict: glyphs look clipped a few
+  pixels at the left and bottom edges. Cause measured in the v1
+  atlas: ink was bbox-centred edge-to-edge in the 12x24 cell —
+  63/87 glyphs touched col 0, 46 reached col 11, ogonek glyphs
+  descended to row 23, acute capitals rose to row 1. The blit
+  source rect is the full cell, so border ink is eaten by
+  texture-edge filtering/clip. **P4 tuning (kit v3):** atlas
+  regenerated at em 18 / baseline 18 with a safe-box fit — ink
+  squeezed to <=10x21, centred in cols 1..10, rows 1..21 kept,
+  border cols/rows zeroed (0 verified unsafe glyphs; preview
+  sheet inspected). New atlas SHA-256 `d7a31bb1…97b26`; patched
+  ELF `14aace74…a460c` (sandbox twice, deterministic), STAGE
+  sample unchanged `3f13cb84…feafd8`. Kit zip (14 members,
+  45,134 B, SHA-256 `3d57b9d6…add5`) re-delivered to Drive
+  `SRWZ` as v3. Awaiting owner retest screenshot (dialogue box;
+  a menu/bold-path shot still wanted when convenient).
+- **Route correction + kit v4 (2026-12-28).** Owner pointed out
+  the v2/v3 sample (rec1 Denzel) sits in the **Setsuko** route —
+  upstream `FINDINGS.md`: "record 1 is the Setsuko-route stage 1".
+  Rand-route Stage 1 is rec13/`stg_010.bin` (synopsis 13 "Beater
+  Service joins Garrod of Ameria..."). Pool order is NOT playback
+  order in rec13: the owner's screenshot shows the first Rand
+  window is **Breaker's** line (rec13 off 26416, slot 96 B), not
+  pool-first Gerava. Kit v4 moves the pangram there (speaker
+  kept); Denzel/Gerava rows stay JP. Patched STAGE
+  `004c6a3f…6831f`, ELF unchanged `14aace74` (v3 atlas). Zip
+  45,426 B, SHA-256 `6a44c44b…cd76`, Drive `SRWZ` as v4. Awaiting
+  owner first-window screenshot on Rand route.
+- **Kit v5 (2026-12-28).** Owner v4 screenshot: pangram renders
+  on the Rand route, all Polish letters working — "niemal
+  idealna", only the left edges of Ó and Ą look clipped. Atlas
+  data measured innocent (Ó's cell profile == 'O', ink cols
+  1..10 like everything else), so the engine blit eats/fades the
+  first ink column and it only shows where the contour is that
+  column (round O arc, A left leg). Fix in `gen_pl_atlas.py`
+  (`LEFT_CLIP_FIX`): Ą/Ó alone are now fitted into cols 2..10
+  (9 px wide); the other 85 glyphs are byte-identical. New atlas
+  SHA-256 `7ab373de…a5a36`; patched ELF `431167db…ab9f`
+  (sandbox-verified on a copy of the owner ELF; STAGE sample
+  unchanged). Owner retest 2026-12-28: confirmed working — font
+  displays cleanly, Ó/Ą no longer clipped. Dialogue path confirmed
+  in PCSX2; the menu/bold path remains unscreenshotted but is no
+  longer blocking.

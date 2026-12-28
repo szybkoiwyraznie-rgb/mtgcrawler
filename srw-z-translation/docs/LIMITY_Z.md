@@ -1,0 +1,678 @@
+# Limity tekstu w SRW Z — co zmierzono, a czego nie
+
+Odpowiedź na pytanie „ile można napisać w każdym elemencie” dla SRW Z.
+Dokument zastępuje liczby, które pakiet dla tłumacza (v3) podawał bez
+podstaw: `do 270 znaków` dla scen i cytatów bitewnych (stałe przepisane
+z pakietu SRW Y) oraz `78/200/40/20/60/300/30` dla widoków (stałe
+w `view_limit()` buildera, bez źródła). Tu każda liczba pochodzi z
+pomiaru na plikach właściciela narzędziem `tools/measure_limits_z.py`
+(2026-12-28) albo jest wprost oznaczona jako konserwatywny zastępnik
+JP-długości. Nic tu nie udaje testu w grze — patrz §Font i §Otwarte.
+
+## Wejścia pomiaru (Dysk właściciela, folder `SRWZ/rozpakowane ISO`)
+
+Pobrane 2026-12-28 do ignorowanego `local/inputs/data/`; hashe policzone
+lokalnie. `stage.bin` i `SLPS_258.87` zgodne co do bajta z zapisami
+z 2026-10-24 w `EXPERIMENT_LOG.md`.
+
+| plik | Drive id | bajty | SHA-256 |
+|---|---|---|---|
+| `DATA/stage.bin` | `1dG_w3QBS3AEE_HJaolVV0HjskpaJYRDd` | 3 910 128 | `9c56d42f…240dc` |
+| `SLPS_258.87` | `1p4ek8vUsC5ukrHWeZSopO6ehhWEo1q4y` | 3 471 624 | `6c4c81c4…9b50` |
+| `DATA/compdata.bn` | `1KCLgJ_xQwG52sDtNowZyo-kCYlI16Qk8` | 144 990 | `fd2ba668…ded34` |
+| `DATA/HSFC.BIN` | `1pdF3tIAZwZQbLk9adN0HfsXqUjE0aHyg` | 250 112 | `8af30997…ab23c` |
+| `btl/srvc.bin` | `1D8zYfhF---5GAXG4i7tyyleEP1-9b2GE` | 3 313 040 | `35a30d1e…297e` |
+| `btl/srvc.seg` | `1YlU9Dw6MV8hFbiRv7KV1qYzP6axz9YYi` | 1 416 | `f31e5fb9…528d2f987` |
+| `MAP/mapname.bin` | `1xpweb7EWbmmHja2MXC0Nj8JYDIcaU1JN` | 49 920 | `095abc61…498e` |
+| `DATA/MtVZknKW.bin` | `1YOdDfG0hJJCgMeu5mRQexvqaFd2qVR5C` | 29 936 | `d5eb84d5…226` |
+| `DATA/MtVZknPt.bin` | `1buKpD599Jpy-NjgEFaYiwLHzi7oIs83S` | 293 696 | `5dc3e827…d78b7` |
+| `DATA/MtVZknRt.bin` | `1yajZVjFkYv4xo4bUXPcwN8vB42G-IvMw` | 185 600 | `e78306a1…dd75` |
+
+## 1. Sceny — dialogi i narracja (`stage.bin`)
+
+Silnik (vendored `apply_script.py` / `TRANSLATING.md` upstream):
+kubełek **3 linie × 34 kolumny**; znak pełnoszeroki = 2 kolumny;
+placeholdery rozwijają się w runtime (`$F`=14, `$n`/`$f`=7, `$l`=6
+kolumn; `$c` = nazwa drużyny gracza, nieograniczona — zostaw zapas);
+wiersz = zablokowana linia mówcy + ciało; linki `《termin》` muszą się
+rozwiązywać w banku słów albo scena się wywala. Dłuższy tekst niż slot
+wymaga **relokacji** (upstream „opcja 3”: dopisanie na koniec rekordu
+z przepisaniem wskaźników) — vendored `apply_script.py` jej **nie robi**
+i odrzuca wszystko ponad slot. Nasz pipeline trzyma się więc dyscypliny
+in-place (slot), a budżet PL liczony jest w kodowaniu dialogowym
+1 bajt/znak (ASCII i polskie litery przez zarezerwowane bajty, patrz
+`tools/pl_font_codes.json`); mówca i nawiasy „」”/（） obciążają slot.
+
+Pomiar (99 199 stringów JP, 70 635 wierszy dialogowych/narracyjnych):
+
+| metryka | min | p25 | mediana | p75 | p95 | max |
+|---|---|---|---|---|---|---|
+| slot wiersza (B) | 16 | 48 | 80 | 96 | 112 | 144 |
+| budżet PL (znaki) — patrz wzór niżej | 3 | 37 | **61** | 83 | 98 | 98 |
+| budżet kolumnowy (znaki) | 75 | 98 | 98 | 98 | 98 | 98 |
+| ciało JP (znaki) | 3 | 17 | 28 | 38 | 49 | 69 |
+
+- Budżet bajtowy wiąże w 64 261 wierszach, kolumnowy w 6 374.
+- Budżet PL ≥ liczba znaków ciała JP w **każdym** wierszu (JP kosztuje
+  2 B/znak, PL 1 B/znak) — jest zapas względem oryginału, ale to zwykle
+  ~61 znaków, nie 270. 270 przekracza kubełek 2,6 raza
+  (3×34 = 102 kolumny minus nawiasy).
+- 21 053 wierszy JP samo przekracza kubełek liczony metodą
+  `apply_script.py` — upstream dokumentuje to zjawisko
+  (`rewrap_dialogue.py`: oryginalny wrapper liczył znaki, nie kolumny).
+
+**Wzór limitu w pakiecie, per element (od v8):**
+
+```
+N = 102 − 4 − Σ(ecols(token) − len(token))
+```
+
+(pakiet pokazuje samo `limit: do N znaków`; pełny wzór jest tutaj
+i w `tools/measure_limits_z.py`). Do v7 limit był
+`min(slot − (bajty_mówcy+1+4), kolumnowy)`; od v8 budżet bajtowy
+nie obowiązuje tłumacza, bo `tools/apply_pl_translation.py`
+relokuje dłuższe wiersze (upstream „opcja 3”: dopisanie na koniec
+rekordu + przepisanie wskaźników `BASE+off`, BASE=0x7566F0; §12).
+Tabela wyżej (budżet PL) jest pomiarem historycznym v6–v7.
+
+**Dlaczego limity w pakiecie v6–v7 to zwykle nie 98 (wyjaśnienie dla
+tłumacza, dopisane 2026-12-28; od v8 limity są wyłącznie kolumnowe,
+patrz §12):** 102 kolumny to tylko sufit ekranu;
+realny limit to minimum budżetu bajtowego (slot, wiąże w 64 261
+z 70 635 wierszy) i kolumnowego. Krótka kwestia JP ma mały slot,
+więc limit jest mały (np. rec13: 「な、何だ、この音は！？」 → 37,
+bo slot po odjęciu mówcy i nawiasów ma ~37 bajtów; PL kosztuje
+1 B/znak tam, gdzie JP kosztowało 2 B/znak, więc zapas względem
+oryginału zawsze zostaje). Długie kwestie JP mają duże sloty
+i dochodzą do sufitu okna: 98 = 102 − 4 (nawiasy) przy braku
+tokenów. Relokacja podniosłaby każdy limit co najwyżej do tego
+sufitu — więcej niż 98 znaków PL w jednej kwestii ekran i tak
+nie pokaże.
+
+## 2. Cytaty bitewne — SRVC: dokładnie tyle bajtów co oryginał
+
+Upstream (`vendor/retro-trans/tools/srvc_apply.py`, nagłówek pliku):
+sekwencje ataków są pobierane po offsetach bajtowych, więc każdy
+zamiennik musi mieć **dokładnie** długość bajtów ciągu JP; dłuższy
+przesuwa offsety i gra pokazuje złe/powtórzone linie (incydent 0.8.52).
+Krótszy dopełnia się. To jest przeciwieństwo „270 znaków”.
+
+Pomiar vendored parserem `srvc.py` na kopii właściciela:
+`srvc.seg` = 354 wpisy → 353 bloki; sentinel EOF = 3 313 040 =
+rozmiar pliku ✓; sparsowanych bloków 313, surowych (verbatim) 40;
+ciągów cytatowych 61 194 wystąpień, **25 815 unikalnych tekstów**;
+długość JP cytatu: mediana 34 B, p95 60 B, max 86 B. Pakiet v3 pokazywał
+54 295 elementów z naiwnego skanu całego pliku (23 704 slotów PL po
+deduplikacji) — ekstrakcja do poprawy (§Otwarte), ale limit per element
+jest już teraz liczony z własnej długości bajtowej JP tego elementu:
+`N = bajty_JP(ciąg) − 4` (nawiasy dokłada narzędzie; reszta to znaki PL
+po 1 B).
+
+## 3. Nazwy i opisy — pula COMPDATA: rozszerzanie istnieje, budżet jest wspólny
+
+Upstream (`TECHNICAL.md` §COMPDATA, vendored `pool.py`): pula stringów
+jest osiągana absolutnymi wskaźnikami RAM; wydłużenie w miejscu psuje
+następny string, ale pulę można **przepakować** z przepisaniem
+wskaźników. Pomiar na rekordzie JP właściciela (524 032 B):
+
+- wpisów puli: **3 435**; wskaźników w tabelach: **9 483**;
+- przepakowana ciasno pula kończy się na 515 184 → **8 848 B wolnego**
+  (tyle pula może łącznie urosnąć; upstream podaje 22 332 B — nasza
+  zmierzona wartość na czystym JP to 8 848 B i tej używamy);
+- **60** wskaźników-gierek na kroku tablicy wskazuje w dopełnienie
+  NUL albo w środek stringa (puste/podciągi celowe). `pool.repack()`
+  odmawia przepakowania bez ich naprawy — to jest dokładnie bug
+  upstream 0.8.81. Naprawa (`fix_pool_strays.py`) nie jest vendored;
+- wpis: mediana 16 B, max 265 B (slot z dopełnieniem: mediana 24 B).
+
+Kodowanie menu (ścieżka `0x13A290`): ASCII `0x2E–0x3D` (`.` i cyfry) to
+kody sterujące — kropki/cyfry idą formami pełnoszerokimi albo prywatnymi
+kodami half-width (vendored `patch.encode(..., "menu"/"menuhw")`).
+**Polskie litery w kodowaniu menu nie są zweryfikowane w grze** (§Font).
+
+Pakiet pokazuje dla elementów puli konserwatywny limit
+`N = bajty_JP(tego elementu)` (1 B/znak PL): mieści się zawsze, nawet
+bez przepakowania; przepakowanie dokłada wspólną rezerwę 8 848 B
+na dłuższe nazwy. Szerokości pól UI (ile gra realnie rysuje) nie są
+zmierzone — to jest dolna granica jak w SRW OE, nie zmierzona pojemność.
+
+## 4. Pozostałe powierzchnie
+
+- **`MAP/MAPNAME.BIN`** — 195 wpisów × stały krok 256 B = 49 920 B ✓.
+  Nazwa JP: mediana 20 B / 10 znaków, max 30 B / 15 znaków. Limit
+  w pakiecie: `N = bajty_JP(nazwy)` (konserwatywny; slot 256 B bywa
+  większy, ale szerokość pola nazwy na ekranie jest niezmierzona).
+- **`HSFC.BIN`** (synopsy) — 768 stringów JP; tylko 5 ma kształt
+  dialogowy mówca+ciało, więc synopsy **nie** są dialogami 3×34.
+  Proza JP: mediana 24 znaki, p95 107, max 123 znaki (241 B).
+  Format wyświetlania (intermission) niezmierzony; pakiet trzyma
+  konserwatywnie `N = bajty_JP(elementu)` przy dyscyplinie slotu banlz
+  jak STAGE (upstream `patch_hsfc_recaps.py` nie jest vendored).
+- **ZKN encyklopedia** (`MtVZkn*.bin`, XOR 0x5E, chunki TAG+len):
+  KW 52 × KYWD, Pt 411 × CHAR, Rt 321 × ROBO — 784 rekordy.
+  Pole `DSCR`: mediana 371–421 B wg pliku, max 1 238 B.
+  Czytelnik vendored (`zkn.py`) zna długości chunków, ale bezpieczne
+  rozszerzanie (przepisanie długości + slot skompresowanego rekordu
+  w archiwum) nie jest udowodnione po naszej stronie — pakiet trzyma
+  `N = bajty_JP(opisu)`.
+- **ELF (`SLPS_258.87`)** — stringi SJIS w miejscu (spirity/skille/UI);
+  vendored zestaw nie ma mechanizmu wydłużania stringów ELF.
+  Konserwatywnie `N = bajty_JP(elementu)`. Dokładny podział UI
+  ELF↔COMPDATA nadal do ustalenia (jak w `TEXT_SURFACES.md`).
+
+## 5. Font
+
+Źródłem wiedzy o rendererze jest retro-trans (`RENDERER.md`, `VWF.md`,
+`CUSTOM_FONT.md`; uwaga: dokumenty upstream nie są zgodne co do tego,
+czy shipping build jest half-width czy fullwidth-remap — rozstrzyga
+test, nie lektura). Nasze polskie glify (87 artów, kodowanie dialogowe
+zastrzeżonymi bajtami) to prototyp P1–P3 z 2026-10-24: land-markery
+renderera zweryfikowane bajtowo na ELF właściciela, próbka zdania
+wstrzyknięta w sandboxie. **Test właściciela w PCSX2 (P3) nie został
+wykonany** — brak twierdzeń runtime. Zdanie „polskie znaki działają”
+z README pakietu v3 było bez pokrycia; pakiet v4 mówi to wprost.
+Ścieżki menu/SRVC dla polskich liter to osobny krok P4.
+
+## 6. Co robią narzędzia po tej poprawce
+
+- `build_translator_package.py` — limit per element wg wzorów wyżej
+  (sceny: slot+kubełek; cytaty: dokładne bajty; reszta: bajty JP
+  elementu). Usunięto stałe `270`/`78`/`200`… i wersję podniesiono do 4.
+- `apply_pl_translation.py` — zawija PL do 3×34 (metoda kolumn
+  `apply_script.py`), koduje polskie litery na bajty dialogowe,
+  dokłada nawiasy „」”/（） jak oryginał, odrzuca przed zapisem
+  przekroczenia kolumn/linii/slotu z raportem (zamiast przepychać
+  wszystko do `apply_script.py`, który i tak by odmówił).
+- `kit/PATCH_PL.bat` — kopiuje ISO (oryginał nigdy nie jest pisany
+  w miejscu), przyjmuje katalog MD od użytkownika.
+- `vendor/retro-trans/PROVENANCE.md` — dopisano batch 3
+  (`pool.py`, `apply_pool.py`, `srvc*.py`, `zkn.py`) z hashami;
+  `srvc_apply.py` udokumentowano jako niekompletne domknięcie
+  (brak `srvc_fit`/`srvc_records`/`srvc_work`, ścieżka `E:\Projects\…`).
+
+## 7. Otwarte (świadome, nie ukryte)
+
+1. **Test P3 u właściciela** — font PL w PCSX2; bez niego żadne
+   „działa” dla polskich znaków (bramka z `AGENTS.md` projektu).
+2. **Kolumna EN (referencja retro-trans)** — decyzja właściciela
+   2026-10-24 (JP + EN + słownik OE). Pakiet v4 nadal pokazuje
+   placeholder. Uczciwe parowanie JP↔EN wymaga pointer-pairingu
+   upstream (`build_compare.py` na dwóch obrazach); offsetowe parowanie
+   upstream sam ostrzega jako ~30% błędne (`EXPORT_TRUST.md`).
+3. **Relokacja STAGE („opcja 3”)** — podniosłaby limit bajtowy do
+   kolumnowego; wymaga przepisywania wskaźników inline w bytecode
+   scenariusza. Nievendored upstream `apply_fixes.py`/`fix_terms_grow.py`
+   to opisany, ale niedostarczony mechanizm.
+4. **Ekstrakcja SRVC w builderze** — naiwny skan całego pliku zamiast
+   `srvc.parse` (obejmuje bloki surowe); apply SRVC nie istnieje
+   (niekompletny vendor). Limity per element są poprawne niezależnie.
+5. **Widoki zwrotne** — brak konwertera MD→pula/ELF/ZKN/MAPNAME.
+   Tłumacz może je wypełniać, ale wgranie czeka na narzędzia;
+   README pakietu mówi to wprost.
+6. **Szerokości pól UI** (COMPDATA/ELF/MAPNAME) — niezmierzone;
+   obecne limity to dolne granice z długości JP, jak klasa
+   „bez zmierzonego limitu pola” w SRW OE.
+7. **Stray-pointery puli (60)** — przepakowanie puli wymaga ich naprawy
+   albo świadomego `allow_stray` z audytem.
+
+## 8. Izolacja od PR #47 (tekstury)
+
+Prace nad limitami/pakietem (ten dokument, `measure_limits_z.py`,
+`build_translator_package.py`, `apply_pl_translation.py`,
+`kit/PATCH_PL.bat`, `build/plik_dla_tlumacza/*`, provenance vendora)
+są rozłączne z plikami PR #47 (`docs/TEXTURES.md`,
+`tools/experiments/*`, `tools/extract_upscale_all.py`,
+`tools/upscale_4k.py`). Celowo **nie** dotykamy współdzielonych
+`docs/EXPERIMENT_LOG.md`, `docs/STATUS.md` ani README projektu —
+wpisy tam dopisuje się po scaleniu obu PR-ów, żeby appendy na końcu
+pliku nie konfliktowały. Oba PR-y bazują na `main` (`e47a3ec`);
+kolejność scalania dowolna.
+
+## 9. Dostawa pakietu v4 na Drive (2026-12-28)
+
+Po akceptacji właściciela pakiet v4 wystawiono na Dysk dla Tłumacza:
+
+| | |
+|---|---|
+| plik na Drive | `plik_dla_tlumacza_v4.zip` (folder `SRWZ`) |
+| Drive id | `1dngQPiPDvhIb7eBwLSrDWQ5FY44a9uLG` |
+| rozmiar | 4 137 451 B |
+| SHA-256 | `57d2a54f46917d0ac03ccaee9a084d2b44977df9d83988e22e7f1095c3f43aff` |
+| MD5 (Drive = lokalny ✓) | `49f1caad2026c357a546d3e8199745fd` |
+| zawartość | `README.md` + `sceny.zip` (204 sceny, 66 356 `PL:`) + `widoki.zip` (28 972 `PL:`) |
+
+Źródło w repo: `build/plik_dla_tlumacza.zip` (odtwarzalny:
+`python3 tools/build_translator_package.py` na plikach z
+`local/inputs/data/`). Zwrot Tłumacza: wypełnione MD z `sceny.zip`
+i `widoki.zip` — dialogi wgrywamy `apply_pl_translation.py`,
+widoki czekają na narzędzia (§7 pkt 5).
+
+## 10. Pakiet v5 — poprawki po uwadze właściciela (2026-12-28)
+
+Właściciel znalazł w v4 trzy braki prezentacji (treść JP/limity były
+poprawne, sloty bez zmian: 66 356 + 28 972 = 95 328):
+
+1. **Chronologia/tras brak.** `spis-scen.md` miał kolejność plików gry
+   podaną drobnym drukiem, bez podziału na trasy Rand/Setsuko. Builder
+   sortuje sceny nazwą pliku (`stg_001, stg_002, …`), co z trasami
+   miesza się od początku (np. Scena 2 `stg_001` = Stage 1 Setsuko,
+   Scena 14 `stg_010` = Stage 1 Randa). W v5 spis mówi to wprost na
+   górze i daje te dwa przykłady otwarcia; **numeracja epizodów wg
+   tras celowo nie jest oznaczona** — wymaga wyprowadzenia z wykresu
+   scenariusza gry (osobne opracowanie), a nie zgadywania.
+2. **Serie przy uczestnikach tylko częściowo i tylko w spisie**
+   (pierwszych 5, czasem bez serii; nagłówki scen bez serii w ogóle).
+   W v5: serie z encyklopedii ZKN (PRDC) przy każdym uczestniku
+   w nagłówku sceny i w pełnym spisie (bez ucinania po 5). Klucze:
+   pełna nazwa CHFN i pseudonim CHNN — formy mówców dialogowych
+   (np. ガロード・ラン → ガロード). Klucz niejednoznaczny między
+   seriami (np. ロベルト: Zeta vs Orguss) zostaje bez serii, zamiast
+   wskazywać złą. Pokrycie: 7 606 / 8 333 linii uczestników (91,3%).
+3. **Spam `EN: (brak wersji angielskiej w grze)` przy każdej kwestii.**
+   W v5 linii-wypełniaczy nie ma wcale. Zamiast tego pakiet ma
+   prawdziwą kolumnę EN retro-trans (upstream `english_script.json`
+   z pinu `fed4c8b9…`, SHA-256
+   `9b362db777eecd3ee74b44982ddbc05b15df1d2c157d76a8389ab814e5046f9d`,
+   kopia w `local/inputs/`), dopasowaną po kluczach `(rec, off)`:
+   58 850 linii EN w scenach; brak linii EN = brak tej kwestii
+   w upstream EN. Widoki nadal bez kolumny EN (jedna uwaga w README).
+
+Dostawa v5 (Drive `SRWZ`): `plik_dla_tlumacza_v5.zip`,
+id `1oYLDZd3H995f2gazrF6j8yufU8P3cKzC`, 5 820 715 B, SHA-256
+`c8cdfe320c976c5109f8e54f57d3e37e969dde8be20eb814dd3458818ea1af92`
+(MD5 Drive = lokalny ✓). Tłumaczowi przekazać **v5 zamiast v4**.
+
+## 11. Pakiet tłumacza v6 — chronologia rozgrywki i uczciwe widoki
+
+V6 (builder `VERSION = 6`) poprawia dwie rzeczy zgłoszone po v5.
+
+**1. Kolejność scen = kolejność rozgrywki.** W COMPDATA.BN (offset
+rekordowy `0x5E150`) leży tabela scenariusza: 185 wpisów po 48 B;
+wpis n ↔ rekord STAGE.BIN n+1 (kotwice: rec1 = odc. 1 trasy Setsuko,
+rec13 = odc. 1 trasy Rand; zgodność z synopsami HSFC). Parser:
+`compdata_index.extract_scenario_chart`. Z tabeli wynika struktura:
+prologi Setsuko/Rand (odc. 1–9), wspólna fabuła od odc. 10, wybór
+Pacyfik/Gallia przy odc. 15, dwie ścieżki odc. 26–40 (wybory
+Gibraltar/pogranicze i Renton/statki przy odc. 32), ZEUTH/ZAFT od
+odc. 48. Pliki scen są teraz sekcjami tras (`00-system` …
+`14-techniczne`), nagłówki scen mają trasę, odcinek gry i tytuł JP,
+a `spis-scen.md` jest chronologiczny (Scena 1 = rec0 systemowa,
+Scena 4 = odc. 1 Setsuko, Scena 16 = odc. 1 Rand). Pełna tabela:
+`docs/CHRONOLOGIA_Z.md`. Ten sam zestaw scen i linii co v5
+(204 sceny, 99 199 linii — zweryfikowane); zmieniła się tylko
+kolejność i grupowanie plików, więc dziedziczenie powtórzeń w
+scenach lekko wzrosło (4 553 vs 4 279; sloty scen 66 082).
+
+**2. Listy broni przy mechach usunięte (były zmyślone).** Widoki v5
+tworzyły listy „mech → bronie” przez łączenie rekordów broni po
+kryterium przerwy >36 B. Rekordy broni (36 B) są jednak upakowane
+bez separatorów list (przerwa 36 B w 2 409/2 493 przypadkach), więc
+listy przechodziły przez granice mechów (mediana 37, maks. 479;
+Mazinger Z: 138 „broni”). Żadna reguła granic nie daje się
+zweryfikować na danych: pole wskaźnika mecha (`w1`) jest
+współdzielone przez niespokrewnione mechy (np. to samo `0x1838` u
+Mazingera Z, G-Falcon, Dortles Neo i rekordów „zapasowych”), więc
+nie jest unikalnym wskaźnikiem listy per mech. W `compdata_index`
+ekstrakcja broni bierze teraz najdłuższą siatkę stride-36 od
+`WEAPON_BASE`, a `link_mech_weapons` zwraca uczciwie puste listy
+z udokumentowaną refutacją. Efekt w pakiecie: `03_roboty.md` bez
+list broni; `04_bronie.md` = globalna tablica broni z gry
+(2 965 rekordów, 645 unikalnych nazw; powtórzenia dziedziczą
+tłumaczenie). Sloty widoków: 29 183 (v5: 28 972); łącznie 95 265.
+
+Dostawa v6 (Drive `SRWZ`): `plik_dla_tlumacza_v6.zip`,
+id `1V_g3cIxV63O_11XyBVYBYfkesz3V0k0B`, 5 614 759 B, SHA-256
+`2f9a24b9fd141cd5f25e9087307049507da77a206bc43b76cb2c519809ab477a`
+(MD5 Drive = lokalny ✓). Tłumaczowi przekazać **v6 zamiast v5**.
+
+## 12. v7–v8 (2026-12-28): bez angielskiego, listy broni, relokacja scen
+
+**v7:** pakiet wyłącznie JP→PL (zero odniesień angielskich, decyzja
+właściciela); listy broni przy mechach przywrócone z danych gry
+(tablica broni 2962×36 B; bajt slotu w rekordzie broni segmentuje
+714 list; tabela mechów 806 rekordów @0x4cae4 dopasowana
+wyrównaniem porządkowym z kotwicami sygnatur —
+`compdata_index.link_mech_weapons`, widoki: roboty 329 wpisów
+z listami krótkich nazw, bronie 3434 pozycji krótkie+długie).
+
+**v8 — limity scen tylko wyświetleniowe; relokacja zaimplementowana.**
+Właściciel: limity bajtowe po oryginale JP wykastrowałyby tłumaczenie;
+w SRW Y i SRW OE fabuła ma tylko limit wyświetlania. Upstream
+retro-trans SRW Z produkuje swoją angielską wersję właśnie tak
+(`docs/TECHNICAL.md` „Relocation (option 3)” + `tools/apply_fixes.py`):
+wiersz dłuższy od slotu dopisywany jest na koniec rozpakowanego
+rekordu stage.bin, wszystkie 4-wyrównane wskaźniki `0x7566F0+off`
+przepisywane na nowy adres, stary slot zerowany; „Byte budget is
+effectively gone for dialogue. The 34-column box is the real
+constraint.” Zaadoptowane 1:1 w `tools/apply_pl_translation.py`
+(writer `apply_rows`: wiersze lokalizowane przez re-resolve
+wskaźników z virgin rekordu — ponowne uruchomienie na spatchowanym
+ISO znajduje już zrelokowane wiersze; in-place gdy mieści się
+w slocie, relokacja gdy nie; rekordy kompresowane optymalnie
+i muszą zmieścić się w pierwotnych spannach skompresowanych —
+zmierzony zapas virgin rekordu przy kompresji optymalnej
++477…+1646 B (~3% spanchu); przekroczenie = głośny raport
+i brak zapisu bez `--force`).
+
+Limit scen w v8 = wyłącznie budżet kolumnowy z §1 (mediana 98,
+min 75 przy tokenach; kwestia rec13 o slocie 37 B ma teraz limit 98).
+Zweryfikowano syntetycznie na kopii `stage.bin` w sztucznym ISO:
+relokacja 1 wiersza (37 B slot → ~70 znaków PL) + 1 in-place;
+tylko rec13 zmieniony, 3 wskaźniki przepisane, stary slot zerowy,
+`verify_pointers --against` virgin: 80 986 wskaźników rozwiązanych
+przed i po, 0 zepsutych; ponowne uruchomienie = 2×unchanged.
+Test w grze (PCSX2) na prawdziwym ISO właściciela z jedną długą
+kwestią PL — do potwierdzenia przy okazji zwrotu tłumaczeń.
+
+Dostawa v8 (Drive `SRWZ`): `plik_dla_tlumacza_v8.zip`, id
+`144KsLUdEhvC5eQb4ujrrTCFzvkICniT6`, 3 799 188 B, SHA-256
+`46b84d48…c2db` (MD5 Drive = lokalny ✓). Tłumaczowi przekazać **v8
+zamiast v7** (v7 ma limity bajtowe scen i jest wycofany).
+
+## 13. v9 (2026-12-28): przebudowa widoków
+
+Właściciel po otwarciu pakietu v8: widoki do poprawy w całości —
+„postacie” były okrzykami bitewnymi z puli COMPDATA, „biosy”/
+„umiejętności”/„interfejs” zanieczyszczone cytatami, bronie oderwane
+od mechów, etykieta „Bronia”, brak listy serii do przetłumaczenia.
+Przebudowa sekcji widoków buildera:
+
+- **00_postacie** = prawdziwe postacie: CHAR encyklopedii ZKN
+  (CHFN imię, CHNN alias jako osobne elementy, PRDC seria w kontekście)
+  + mówcy scen bez wpisu CHAR. **01_biosy** = opisy CHAR (DSCR)
+  jako osobne elementy z własnym limitem.
+- **03_roboty**: na górze lista 34 serii (unikalne PRDC) jako elementy
+  `[Seria]`; roboty z pilotem (PLTN z wpisów ROBO).
+- **04_bronie**: etykieta `[Broń]`; każdy rekord broni przypisany
+  do mecha (`compdata_index.mech_weapon_records` — to samo
+  wyrównanie DP co listy w 03); element pokazuje `mechy:` z unią
+  mechów używających danej nazwy. 3434 pozycji, 716 unikalnych
+  nazw z `PL:`.
+- **Kategoryzacja puli COMPDATA/SLPS**: nazwy broni i mechów
+  wykluczone (żyją w 03/04); każdy string z `「」` to cytat
+  (z puli: etykieta „Cytat (pula gry)” i limit puli, nie SRVC);
+  reszta SLPS = umiejętności; pula rozróżnia części, opisy części
+  i teksty UI po kształcie. Cytaty: 24 035 unikalnych
+  z 54 627 wystąpień (srvc.bin + pula, 332 tylko z puli), każdy raz.
+
+Dostawa v9 (Drive `SRWZ`): `plik_dla_tlumacza_v9.zip`, id
+`1I9q0pbjZ2_L_xpRkVs8SxoREFSRsu17q`, 3 422 869 B, SHA-256
+`ac7bc901…a47462` (MD5 Drive = lokalny ✓). Tłumaczowi przekazać
+**v9 zamiast v8**.
+
+## 14. Pakiet v10 (2026-12-28) — poprawki widoków wg uwag właściciela a–l
+
+- a) v10 ląduje na Dysku w folderze **SRW/SRWZ** (v9 omyłkowo trafił do roota).
+- b) Imiona postaci, aliasy i nazwy serii: **słownik pisowni bez sztywnego
+  limitu bajtowego**. ZKN przechowuje nazwy jako pola długości dokładnie
+  równej nazwie JP (zero paddingu — zmierzone), więc np. limit 4–6 B dla
+  imienia 兜甲児 fizycznie uciąłby polską pisownię. W plikach widnieje
+  limit doradczy z faktyczną wielkością pola JP; dłuższe polskie nazwy
+  zażądają przepakowania chunków ZKN przy zapisie (osobny krok narzędziowy).
+- c) Biosy (01) mają w nagłówku elementu, czyj bio to jest, oraz linię
+  serii pochodzenia. Dodano 287 biosów robotów jako [Bio robota].
+- d) 03_roboty = wyłącznie nazwy robotów z seriami (limit = zmierzony
+  rozmiar slotu nazwy mecha w puli COMPDATA, np. マジンガーＺ: 15 znaków).
+  Opisy → 01, bronie z przypisaniem → 04.
+- f/g/h) Umiejętności, spirity, przedmioty: **nazwa i opis to osobne
+  elementy** z osobnymi limitami (spirity: para [Spirit]+[Opis spirita];
+  umiejętności dzielone tylko, gdy pierwsza linia wygląda na nazwę —
+  zdania urwane przykami i linie statystyk nie są dzielone; części:
+  pary nazwa→efekt w kolejności puli, np. ブースター → [Opis części]
+  移動力＋１ z kontekstem „część: ブースター”. Stringi efektów części
+  (start statystykowy, bez 。) przekierowano z umiejętności do przedmiotów.
+- j) Encyklopedia: termin / źródło / definicja jako 3 osobne elementy
+  z osobnymi limitami (koniec wspólnego limitu ~700 dla nazwy).
+- e/i/k/l) Bronie, interfejs, synopsy, nazwy map — bez zmian treści.
+
+Skład v10: 204 sceny / 66 082 slotów + 29 505 slotów widoków = 95 587.
+ZIP: 3 422 729 B, SHA-256 64d515cd8daf273e13d7703795d7ac47cdd5256ba6344585aa6c927dbd886322,
+MD5 6e74f782cdd33481089e778413f91f47. Parser PL zweryfikowany na wszystkich
+12 plikach widoków (round-trip OK).
+
+## 15. Pakiet v11 (2026-12-28) — jednoznaczny format elementu
+
+Uwaga właściciela: tłumacz nie wiedział, co tłumaczyć, a co jest kontekstem
+(ekran scen: mówca w etykiecie, nawiasy 「」; widoki: tekst JP w nagłówku elementu
+obok danych kontekstowych). Od v11 **każdy element w całym pakiecie** ma budowę:
+
+    N. [Label]
+       kontekst: ...   (wyłącznie do czytania — nigdy nie tłumacz)
+       JP: <dokładnie tekst do przetłumaczenia> (+ wcięte linie kontynuacji)
+       limit: ...
+       PL: <tu polski>
+
+- Sceny: etykieta to samo `[Dialog]`/`[Narracja]`; mówca przeniesiony do linii
+  `kontekst: mówi X — nazwisko tylko do czytania (pisownia w 00_postacie.md)`.
+  Nawiasy 「」/(…) są częścią JP i README każe zachować je w PL.
+- Widoki: właściciel/seria/mechy/część/termin to linie `kontekst:`; nagłówek
+  elementu nie zawiera już tekstu JP. Opisów dotycząca nazwa encji jest zawsze
+  w kontekście, nigdy w JP.
+- Parser `parse_md_pl` (apply_pl_translation.py) przepisany na format v11
+  (zbiera JP tylko z bloku `JP:`, mówcę z `kontekst: mówi …`), z fallbackiem
+  na stare pliki. Zweryfikowany: round-trip liczników na wszystkich plikach
+  scen i widoków, testy z wypełnionym PL (scena + bio), stary format.
+- Zmiana uboczna: dedup elementów opisowych kluczem (label, tekst JP) zamiast
+  samego opisu — np. dwie umiejętności różniące się pierwszą linią nie
+  dziedziczą już po sobie nawzajem (+25 slotów widoków).
+
+Skład v11: 204 sceny / 66 082 slotów + 29 530 slotów widoków = 95 612.
+Treści (które elementy i limity) bez zmian względem v10 — to wyłącznie
+przebudowa zapisu elementów i instrukcji.
+ZIP v11: 3 679 007 B, SHA-256 4d26254b31237a51725d075d9cbc034675601ff58b869116e8e565fe1edf097c,
+MD5 1d307d79cef0fc8f85a6d3fd61a7044d.
+
+## 16. Pakiet v12 (2026-12-28) — format bez powtarzanych instrukcji
+
+Uwaga właściciela do v11: ta sama instrukcja przy każdym elemencie („co linijkę
+powtarzasz to samo"). Od v12 objaśnienie jest **raz na górze każdego pliku**,
+a element ma tylko krótkie linie kontekstu nad `limit:` — dokładnie:
+
+    105. [Dialog]
+       mówi: デンゼル
+       limit: do 98 znaków
+       JP: 「スクランブルから１分１５秒で出撃か。
+       まあ合格点だな」
+       PL:
+
+- Sceny: `mówi: X` (zamiast długiej linii `kontekst:`), limit przed JP.
+  Uwaga na górze każdego pliku scen: nazwisko mówcy tylko do czytania
+  (pisownia w 00_postacie.md), nawiasy 「」 zachować po polsku.
+- Widoki: linie `seria:`/`właściciel:`/`postać:`/`mechy:`/`część:`/
+  `spirit:`/`termin:`/`umiejętność:` bez prefiksu `kontekst:`, limit przed JP;
+  uwaga formatu raz na górze pliku.
+- Parser: rozpoznaje linię `mówi:` (mówca), pliki v11 (`kontekst:`) nadal
+  rozumie. JP każdego elementu po parsowaniu identyczny z v11 (zweryfikowane
+  maszynowo na wszystkich plikach); mówcy narracji są teraz przechwytywani
+  (w v11 parser ich nie widział).
+- Uwaga środowiskowa: w trakcie pracy nad v12 workspace utracił katalog
+  `local/inputs/data/` (pliki gry właściciela). Pakiet v12 powstał przez
+  mechaniczną transformację plików v11 (format — treść i limity bez zmian);
+  builder i parser w repo są już w wersji v12. Do kolejnych przebudów od
+  danych gry trzeba przywrócić pliki wejściowe (stage.bin, compdata.bn,
+  SLPS_258.87, srvc.bin, HSFC.BIN, mapname.bin, MtVZknPt.bin, MtVZknRt.bin).
+
+ZIP v12: 3 503 683 B, SHA-256 579b5b9bc64f090acdf575e2805d2636414d9fa75f0b4b0607c465dc82301728,
+MD5 3966ae29be1b57109c7751fca82a3484.
+
+## 17. Odpowiedzi tłumaczowi (2026-12-28) — nawiasy, tokeny, $n, synopsy, cytaty, mechy
+
+Pytania tłumacza po przekazaniu pakietu v12; odpowiedzi i wdrożone poprawki kodu:
+
+1. **Nawiasy 「」/（）** — importer (build_row_text) zdejmuje je z PL, jeśli są,
+   i dopisuje raz; podwajania nie ma. Jednolita zasada (poprawione teksty
+   README/nagłówków w builderze): **po PL: pisz bez nawiasów**, limit kwestie
+   liczy już z nimi w koszcie (98 = 32+34+32 kolumn tekstu).
+2. **《…》** — markery linków zostają, treść w środku po polsku. Importer teraz
+   odrzuca PL o innej liczbie 《/》 niż JP (nowa walidacja).
+3. **$n / trasy** — warunku trasy per linia w pliku gry NIE ma: wspólne sceny to
+   jeden rekord, gra podstawia samo imię ($n). Etykiet `(wariant: …)` jak w Y
+   nie da się wygenerować ze Z. Zasada: w plikach wspólnych kwestie z $n po
+   polsku **neutralne rodzajowo**; w plikach trasowych (prologi Setsuko/Rand,
+   ścieżka A/B) rekord jest trasowy, więc formy rodzajowe zgodne z bohaterem
+   trasy są bezpieczne. Dodatkowo importer odrzuca PL, w którym zmieniła się
+   liczba tokenów $F/$n/$f/$l/$c względem JP (nowa walidacja).
+4. **Okno 3×34** — kolejnych linii NIE wcinamy: każda linia od lewej, maks.
+   34 kolumny; linia 1: budżet 32 (nawias otwierający = 2 kol.), ostatnia:
+   34−2 (zamykający). Limit 98 zakłada brak tokenów.
+5. **Synopsy** — potwierdzone: 621 kawałków po ~48 B, ciętych w pół słowa
+   (ostatni kawałek odcinka krótszy). Zgoda na zasady tłumacza: odcinek to
+   jeden ciąg, polski dzielić między słowami na te same elementy wg limitów.
+   Docelowo przy przebudowie (po przywróceniu plików gry) zapis synopsów do
+   zmiany (jeden element/odcinek albo jednolite limity slotów).
+6. **Cytaty bitewne bez mówcy** — słusznie, najważniejsze. Atrybucji mówców
+   nie da się zrobić bez srvc.bin (utracony przy restore workspace) — po
+   przywróceniu plików gry dołożę przy cytatach linię postaci (kontekst) z
+   tabel cytatów srvc. Do tego czasu cytaty zostają na koniec (etap 6).
+7. **„…”** — tak: 2 kolumny w oknie sceny (ecols: ord>0x2000) i 2 bajty cp932;
+   pojedynczy znak lepszy niż „...” (3 kolumny).
+8. **04_bronie `mechy:` przy maszynach oryginalnych** — prawdopodobne
+   przesunięcie: kotwice alignmentu w compdata_index kończą się na mechach
+   1–327, rejon końcowy (oryginały, m.in. Virgola/Gunleon) jest ekstrapolowany
+   z dryfu (349→577). Weryfikacja i poprawa po przywróceniu compdata.bn;
+   od tłumacza poprosiliśmy o 2–3 konkretne przykłady (broń / mech pokazany /
+   mech oczekiwany). Linie `seria:` w 03_roboty nie są tym dotknięte (z ZKN).
+
+Stan: poprawki tekstów buildera i walidacja importera w kodzie; pakiet ZIP
+bez zmian do czasu przywrócenia plików wejściowych i przebudowy.
+
+## 18. Pakiet v13 (2026-12-28) — binarki z Drive, Q6 mówcy cytatów, Q8 ogon mechów
+
+Pliki gry przywrócone z Google Drive (folder SRWZ → „rozpakowane ISO”:
+DATA/ z compdata.bn/stage.bin/HSFC.BIN/MtVZkn*, btl/ z srvc.bin/srvc.seg,
+MAP/ z mapname.bin, korzeń z SLPS_258.87) — tematyka §17 pkt 6 i 8
+rozstrzygnięta, pakiet przebudowany od gry (nie transformacją).
+
+**Q8 — alignment mech→broń w ogonie.** Kotwice DP kończyły się na mechu 327;
+ekstrapolowany dryf trafiał w ogon o ~38 segmentów (prawdziwy dryf od
+Nirvash the END (714) to 75–92). Naprawa: jawne nadpisania
+`_ALIGN_OVERRIDES` w compdata_index.py (99 mechów), zweryfikowane sygnaturami
+broni z opisów encyklopedii ZKN: Balgola 733–748 ↔ segmenty 655–670
+(1号機=レイ・ストレイターレット, 2号機=バーレイ・サイズ, 3号機=ジャック・カーバー,
+改=listy zintegrowane, Glory=ザ・グローリー・スター), Gunleon 749–753 ↔ 671–675
+(ライアット・ジャレンチ), Nirvash the END 714–717 ↔ 639–641
+(バスクード・クライシス), Chaos Leone/Anguis/Capel/Lemures/Shuroga
+(パイソン・シュート, バーン・レオン・グラップル, ディスキャリバー) przy stałym
+dryfie 78, Rick Dias (クレイ・バズーカ), Nike Kick (３連ショットキャノン);
+główne formy Aquarion (duże listy 592–597 przed blokiem Geo w tabeli broni).
+Mechy bez własnej listy broni: 光球 (785–788) i sloty zapasowe 予備.
+Wszystkie 2962 rekordy broni nadal przypisane; kotwice ≤327 bez zmian.
+Ograniczenie: mechy 675–713 (Kerubim兵/Vectors/Nirvash/Terminus/月光号/
+モンスーノ) nie mają jednoznacznie przypisanych list (kolejność tabeli broni
+≠ kolejność tabeli mechów w tym regionie) — ich bronie w 04_bronie.md są
+przypisane DP do mechów Aquarion/Kerubim z nazwami (błąd na poziomie
+konfiguracji, nie ma tu broni oryginalnych). Glosariusz 03_roboty:
+wszystkie nazwy mechów poza slotami zapasowymi 予備N (wraca 7 nazw:
+Vectors×6 i 収穫獣, dodane: 光球, ？？？, キャタレンジャー, ザンブル,
+ザンベース, ビアルⅠ世/Ⅲ世).
+
+**Q6 — mówcy cytatów bitewnych.** Blok srvc.bin = zestaw cytatów jednego
+pilota; okrzyki ataku nazywają własne bronie mówcy. Builder (srvc_speaker_map)
+punktuje bloki przeciw listom broni mechów (dopasowanie szkieletowe nazw
+pozwalające na wydłużone okrzyki, ważenie rzadkością, bonus za nazwę mecha,
+kara za wołaczowe wzmianki pilotów-adresatów — linie wsparcia). Akceptacja
+tylko przy wyraźnej przewadze: poziom A (≥3.0 i ≥2× następny) podaje
+`mówi: <pilot>（<mech>）`, poziom B (≥1.5×) samą maszynę. Wynik: 17 346
+unikalnych tekstów w 02_cytaty_bitewne.md ma linię `mówi:` (z 23 703 tekstów
+srvc); teksty mówione przez >3 przypisanych pilotów to generyczne okrzyki
+i celowo bez atrybucji (18 tekstów). Cytaty z puli COMPDATA bez zmian.
+
+Pakiet: VERSION 13, 95 619 slotów, ZIP 3 538 696 B,
+SHA-256 b822005dbef0f2ab85f2f1248c554659538a114ec995bf3b4172fa196c7bed9c.
+Teksty JP identyczne z v12 we wszystkich plikach poza 03_roboty.md
+(+7 nazw, nic usunięte); w 02 dodane linie `mówi:`, w 04 poprawione
+linie `mechy:` dla maszyn oryginalnych.
+
+## 19. Q9 (2026-12-28) — mówcy cytatów: brak ID pilota w srvc.bin, numery bloków w v14
+
+Pytanie Tłumacza po v13: linia `mówi:` łączy różne postacie pod jedną
+maszyną (przykłady: „反撃しろ！ 各砲座は奴を狙え！” z nr 1501 pod
+マリン・レイガン; pod ハマーン・カーン także 「レコアさん、見てて下さいよ！」
+i 「パプテマス様はやらせない！」; pod ラクス・クライン
+「シン、詰めが甘いぞ！」; ケルビム兵 1450 kwestii z pilotami Aquariona).
+Czy w srvc.bin jest identyfikator pilota (jak w Y v8)?
+
+Śledztwo (proby /tmp/probe_q9*.py):
+
+1. **Nagłówek bloku (8 B)** to tylko marker `0x4F00`, liczba grup i
+   liczby linii (n1/n2); tabela grup to trójki (pierwsza linia, liczba,
+   tag `0xFF`) partycjonujące linie bloku. Żadnego pola pilota nie ma.
+2. **Rekordy mechów compdata** (17 słów): dla 150 par blok↔mech poziomu A
+   żadne pole (ani bajt/słowo) nie równa się numerowi bloku (max 1–2
+   trafienia = przypadek).
+3. **Kolejność bloków ≠ kolejność CHAR** encyklopedii: 49,4% inwersji
+   (61 par z jednoznacznym pilotem) — losowo.
+4. Tabela par w SLPS (72 wpisy `(i, wartość)`, wartości do 381 > 353
+   bloków) to nie mapa pilot→blok (test z indeksami CHAR: 0/61 trafień);
+   uporządkowane listy u16 w compdata to indeksy puli stringów.
+   Przypisanie pilot→blok musi siedzieć w tabeli zestawów głosowych
+   pilotów w danych gry (tabela pilotów compdata nie jest jeszcze
+   zdekodowana; nazwy pilotów w rekordzie compdata występują rzadko:
+   108/411 substringów CHFN) — to osobny projekt RE, poza zasięgiem
+   pakietu tłumacza.
+
+Odpowiedź Tłumaczowi: pewnego ID pilota z srvc.bin nie da się wyjąć;
+zastosowano jego wariant awaryjny — **pakiet v14** dokłada przy każdym
+cytecie z srvc.bin linię `blok: N` (numery bloków, gdy tekst występuje
+w kilku: `bloki: …`), pewny klucz grupujący (jeden blok = jeden zestaw
+głosowy w grze). Pokrycie: 23 703 unikalne teksty srvc (w tym 2 752
+z kilku bloków = wspólne okrzyki). Linia `mówi:` zostaje jako
+przypuszczenie wg broni, z poprawionym ostrzeżeniem w nagłówku 02
+(gdy treść przeczy `mówi:`, decyduje blok). Kontrola na przykładach
+Tłumacza: 「レコアさん…」 = blok 60, 「パプテマス様はやらせない！」 =
+blok 104 — różni mówcy (w v13 oba błędnie pod ハマーン・カーン);
+「反撃しろ！…」 (nr 1501) = blok 17; 「シン、詰めが甘いぞ！」 = blok 12.
+Importer pomija linie `blok:`/`bloki:` (przetestowano). Teksty JP
+identyczne z v13 we wszystkich plikach; sloty bez zmian (95 619).
+
+Pakiet v14: 3 556 421 B, SHA-256
+8117af76822d8757b72313374e9b472f39b2ddced2073121cc93d11b3b1c22d5.
+
+## 20. Q10 (2026-12-28) — polowanie na tabelę pilot→blok: brak ID pilota w danych; v15 pewne przypisanie
+
+Wniosek Tłumacza (portret pilota przy cytacie bitewnym w grze ⇒
+połączenie pilot→blok musi istnieć w danych) sprawdzono wyczerpująco.
+**Takiej tabeli nie ma.** Gra nie potrzebuje mapy pilot→blok: portret
+pochodzi z obiektu atakującego **jednostki** (mech+pilot z danych
+rozstawienia sceny), a tekst cytatu pobierany jest z sekwencji
+związanych z **bronią** (komórki srvc pobierane po offsetach bajtowych
+z tabel wykonywalnych, por. uwaga w vendored `srvc_apply.py`).
+Dowody negatywne (każde miejsce przeszukane lane po lane przeciw
+28 parom CHAR→blok i 150 parom tier-A z atrybucji Q6):
+
+- **srvc.bin**: nagłówek bloku (marker+liczniki+grupowanie) i komórki
+  indeksu `[clip_id][section_tag][f2][0]` nie niosą pilota;
+  section_tag.bajt0 = nr bloku (samoodniesienie), f2 = offset stringa
+  puli (potwierdzone 171/171 i 103/103 na blokach 4 i 17).
+- **compdata** (rekord 0x7FF00): tabela 933×176 B przy 0x2160
+  (lane+96 = indeks CHAR 0..410, lane+98 = 0..830, zero wskaźników
+  puli; żaden lane/bitpole nie koresponduje z blokiem, 0/28);
+  tabela cytatów 780×8 B przy 0x900 (linie porażki/odwrotu pilotów;
+  brak klucza łączącego); rekordy mechów/broni (lane≠blok, Q9);
+  chunky ZKN CHAR `VOIC`/`LOOK` (lane i bitpola 8–16 bit: 0 kandydatów);
+  regiony 0x80–0x900, 0x2A360–0x31410 i obie przerwy między tabelami:
+  nazw pilotów w compdata nie ma poza tekstami cytatów.
+- **SLPS_258.87**: skany tablic u16 indeksowanych indeksem CHAR
+  (stride 2–128) i indeksem rekordu mecha — brak mapy na blok
+  (≥4 trafienia: 0); tabela par 144 przy 0x31CCF2 to nie mapa
+  pilot→blok (0/61, Q9); ciągi wskaźników na komórki srvc nie tworzą
+  statycznych tabel sekwencji (prawdopodobnie budowane w RAM).
+- **Pozostałe pliki ISO**: MtV_ProS/ProP i NisVData to grafika
+  (TIM2); twp.seg to indeks archiwum graficznego; pliki stage.bin
+  zawierają skompilowany kod scenariuszy (MIPS) — rozstawienie
+  jednostek nie zostało zdekodowane (osobny projekt RE; dałoby pary
+  mech→pilot z rozstawień, nadal nie mapę pilot→blok).
+
+Zamiast zgadywania pakiet **v15** podaje w linii `mówi:` tylko
+**pewnych** mówców, wyliczonych ściśle z danych: dokładne nazwy broni
+i mechów wymienione w cytatach całego bloku (wagi rzadkościowe
+1/#mechów), mech z encyklopedii ZKN o jednoznacznym pilocie, oraz
+strażnik: żaden inny mech o wadze ≥1,0 nie ma innego znanego pilota.
+Zero konfliktów z dawną atrybucją tier-A na wspólnych blokach
+(40/40). Pokrycie: 8 449 linii `mówi:` (4 077 z pewnym pilotem,
+4 372 z pewnym mechem) przy 23 703 liniach `blok:`; pozostałe bloki
+bez `mówi:` grupuje pewny numer bloku. Teksty JP identyczne z v14;
+sloty bez zmian (95 619).
+
+Pakiet v15: 3 549 063 B, SHA-256
+32181ca716fe63043f129b55770b97f2d8daa37780c4ad794aa47501f337e5b3.
