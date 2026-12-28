@@ -3,21 +3,25 @@
 
 COMPDATA.BN decompresses (banlz) to one big record. Within that record:
 
-  WEAPON RECORDS (region starts ~0x328c4)
+  WEAPON RECORDS (one dense array from 0x328c0)
     Each record = 36 bytes (9 u32 words):
-      w[0] = w[1] = pointer to weapon name in string pool
-      w[2]..w[7] = stats (damage, range, EN cost, etc.)
-      w[8] = flags
-    Detection: w[0] == w[1] and w[0] is a valid pool pointer.
-    Stride between records = 36 bytes. Gaps > 36 mark new weapon lists.
+      w[0] = flags/small ints, w[1] = short weapon name pointer,
+      w[2] = long weapon name pointer (same string for most records,
+      a different, fuller name for ~480), w[3] low byte = slot index
+      inside the owning mech's list (bit 6 = combination weapon),
+      w[4]..w[8] = stats.
+    Per-mech lists are consecutive runs: the slot index strictly
+    increases inside a list (gaps = empty slots) and resets at each
+    new list. 2962 records, 714 lists on the vanilla disc.
 
   MECH RECORDS (region starts 0x4cae4)
     Each record = 68 bytes (17 u32 words):
       w[0]  = pointer to mech name in string pool
-      w[1]  = byte offset from WEAPON_BASE to this config's weapon list
-      w[2]..w[16] = stats, flags, config data
-    WEAPON_BASE = 0x31410 (so w[1] + WEAPON_BASE = absolute record offset
-    of the first weapon in this config's list).
+      w[1]  = HP (round hundreds — NOT a weapon pointer; measured,
+      the same values recur across unrelated mechs)
+      w[16] = sequential record number (table is 806 records)
+    Mech->list assignment is ordinal (lists follow mech-table order)
+    with 92 list-less records; see link_mech_weapons.
 
   STRING POOL (0x61680–0x7FF00, 3,435 entries, 8-byte aligned)
     All names, descriptions, UI text live here. Pointers are absolute
@@ -97,139 +101,243 @@ def make_resolver(entries, start_to_idx):
 def extract_weapon_records(rec, resolve):
     """Extract all weapon records from the record.
 
-    Returns a list of dicts: {pos, name, words}
+    Returns a list of dicts: {pos, name, name_long, slot, combo, words}
+    where name is the short (selection-screen) name (word 1),
+    name_long the long name (word 2; equal to name for most records),
+    slot is word3 & 0x3f (position inside the owner's list, gaps =
+    empty weapon slots) and combo is word3 bit 6.
 
-    The weapon region is one dense array of 36-byte records on a single
-    stride grid (found by taking the longest run of stride-36 positions
-    whose first word resolves to a short pool string, starting at or
-    after WEAPON_BASE). 2963 records on the vanilla disc. The old
-    scan-until-gap approach drifted in phase and picked up records from
-    neighbouring structures, so it is gone.
-
-    Note: per-mech weapon LISTS cannot be recovered from the mech
-    records' w[1] field — the same w[1] values recur for unrelated
-    mechs (e.g. 0x1838 for Mazinger Z, G-Falcon, Dautress Neo...), so
-    w[1] is not a per-mech list pointer. See link_mech_weapons.
+    The grid phase is anchored on the first Mazinger Z weapon record
+    at record offset 0x32c44 (measured): the longest run of stride-36
+    positions whose word 1 resolves to a short pool string, starting
+    at or after WEAPON_BASE. 2962 records on the vanilla disc.
     """
-    def _slot_name(pos):
+    def _name_at(pos, word):
         if pos < 0 or pos + WEAPON_REC_STRIDE > len(rec):
             return None
-        name = resolve(struct.unpack_from('<I', rec, pos)[0])
+        v = struct.unpack_from('<I', rec, pos + 4 * word)[0]
+        name = resolve(v)
         if name and len(name) < 50 and '\n' not in name and name != 'ダミー':
             return name
         return None
 
-    best = None  # (length, start)
-    for phase in range(WEAPON_REC_STRIDE):
-        start = WEAPON_BASE + ((phase - WEAPON_BASE) % WEAPON_REC_STRIDE)
-        pos = start
-        length = 0
-        run_start = None
-        while pos + WEAPON_REC_STRIDE <= len(rec):
-            if _slot_name(pos) is not None:
-                if run_start is None:
-                    run_start = pos
-                length += 1
-                if best is None or length > best[0]:
-                    best = (length, run_start)
-            else:
-                run_start = None
-                length = 0
-            pos += WEAPON_REC_STRIDE
-    if best is None:
-        return []
-    _, grid_start = best
+    anchor_phase = 0x32C44 % WEAPON_REC_STRIDE
+    start0 = WEAPON_BASE + ((anchor_phase - WEAPON_BASE) % WEAPON_REC_STRIDE)
+    best = []
+    run = []
+    pos = start0
+    while pos + WEAPON_REC_STRIDE <= len(rec):
+        if _name_at(pos, 1) is not None:
+            run.append(pos)
+        else:
+            if len(run) > len(best):
+                best = run
+            run = []
+        pos += WEAPON_REC_STRIDE
+    if len(run) > len(best):
+        best = run
     weapons = []
-    pos = grid_start
-    while True:
-        name = _slot_name(pos)
-        if name is None:
-            break
+    for pos in best:
         words = [struct.unpack_from('<I', rec, pos + i * 4)[0]
                  for i in range(9)]
-        weapons.append({'pos': pos, 'name': name, 'words': words})
-        pos += WEAPON_REC_STRIDE
+        short = _name_at(pos, 1)
+        long = _name_at(pos, 2) or short
+        weapons.append({
+            'pos': pos,
+            'name': short,
+            'name_long': long,
+            'slot': words[3] & 0x3F,
+            'combo': bool(words[3] & 0x40),
+            'words': words,
+        })
     return weapons
 
 
+def segment_weapon_lists(weapons):
+    """Split the flat weapon array into per-mech lists.
+
+    A new list starts where the slot index does not increase
+    (slot <= previous slot): slot numbers strictly increase inside a
+    list, with gaps where weapon slots are empty. 714 lists on the
+    vanilla disc.
+    """
+    segments = []
+    cur = []
+    prev_slot = None
+    for w in weapons:
+        if prev_slot is not None and w['slot'] <= prev_slot:
+            segments.append(cur)
+            cur = []
+        cur.append(w)
+        prev_slot = w['slot']
+    if cur:
+        segments.append(cur)
+    return segments
+
+
 def extract_mech_records(rec, resolve, weapons=None):
-    """Extract all mech records from the record.
+    """Extract the mech (unit) table: 68-byte records from MECH_REC_START.
 
-    Returns a list of dicts: {pos, name, name_ptr, words, weapon_offset}
-    where weapon_offset = w[1] (byte offset from WEAPON_BASE to weapon list).
-
-    If weapons is provided, only records whose weapon_offset points to an
-    actual weapon record position are included (filters out UI strings at
-    the tail of the region that happen to have pool-pointer names).
+    The table is a clean sequential run: word 16 is the record number
+    (1, 2, 3, ...); the run ends at the first mismatch. 806 records on
+    the vanilla disc. Word 0 is the name pool pointer; word 1 is HP
+    (kept under the historical key 'weapon_offset' — it is NOT a
+    weapon list pointer; see link_mech_weapons).
     """
     mechs = []
     pos = MECH_REC_START
-    weapon_positions = set(w['pos'] for w in weapons) if weapons else None
+    expected = 1
     while pos + MECH_REC_STRIDE <= len(rec):
-        v = struct.unpack_from('<I', rec, pos)[0]
-        name = resolve(v)
-        if name and len(name) < 40 and '\n' not in name:
-            words = [struct.unpack_from('<I', rec, pos + i * 4)[0]
-                     for i in range(17)]
-            w1 = words[1]
-            # Filter: weapon_offset must be non-zero, not 0xFFFF, and must
-            # point to an actual weapon record (if weapons list is provided)
-            if w1 == 0 or w1 == 0xFFFFFFFF:
-                pos += MECH_REC_STRIDE
-                continue
-            if weapon_positions is not None:
-                target = WEAPON_BASE + w1
-                # Check if target is close to an actual weapon record position
-                # (within 72 bytes — allows for header/padding before first weapon)
-                found = any(abs(wp - target) < 72 for wp in weapon_positions)
-                if not found:
-                    pos += MECH_REC_STRIDE
-                    continue
-            mechs.append({
-                'pos': pos,
-                'name': name,
-                'name_ptr': v,
-                'words': words,
-                'weapon_offset': w1,
-            })
-            pos += MECH_REC_STRIDE
-        else:
-            pos += 4
+        words = [struct.unpack_from('<I', rec, pos + i * 4)[0]
+                 for i in range(17)]
+        if words[16] != expected:
+            break
+        mechs.append({
+            'pos': pos,
+            'name': resolve(words[0]),
+            'name_ptr': words[0],
+            'words': words,
+            'weapon_offset': words[1],
+            'index': expected,
+        })
+        expected += 1
+        pos += MECH_REC_STRIDE
     return mechs
 
 
-def link_mech_weapons(mechs, weapons):
-    """Link each mech config to its weapon list.
+# Ordinal-alignment anchors (mech record no. -> weapon list no.), each
+# verified by a signature weapon belonging to that mech (Mazinger Z's
+# ブレストファイヤー lists, Zambot 3's ザンボット・ブロー lists, Turn A's
+# 月光蝶, Big O zone via soft pairs...). Drift = mech_no - list_no.
+_ALIGN_ANCHORS = {
+    1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7, 8: 8, 9: 9, 10: 10,
+    11: 11, 12: 12, 13: 13, 14: 14, 15: 15, 16: 16,
+    34: 34, 35: 35, 36: 36, 37: 37, 38: 38, 45: 39, 61: 55,
+    63: 57, 64: 58, 65: 59, 66: 60, 67: 61,
+    102: 91, 103: 92, 104: 93, 105: 94, 106: 95, 107: 96, 117: 105,
+    128: 111, 129: 112, 130: 113, 131: 114,
+    318: 300, 319: 301, 327: 308,
+}
+_ALIGN_SOFT = {
+    (348, 330): 40, (349, 330): 40, (350, 330): 40,
+    (391, 374): 40, (392, 374): 40, (393, 374): 40,
+    (575, 546): 40, (576, 546): 40, (577, 546): 40,
+    (578, 546): 40, (579, 546): 40,
+}
+_ALIGN_DRIFT_PTS = [(16, 0), (38, 0), (45, 6), (63, 6), (102, 11),
+                    (117, 12), (128, 17), (318, 18), (327, 19),
+                    (349, 19), (577, 31)]
 
-    Returns a list of (mech, [weapon_names]) tuples.
 
-    NO linkage is produced on purpose. The previous implementation
-    assumed w[1] is a byte offset from WEAPON_BASE to the mech's weapon
-    list and collected records until a >36-byte gap. Both halves are
-    wrong on the vanilla disc (measured 2026-12-28):
+def _mech_core(name):
+    """Kana run of a mech name (for name-substring evidence), or None."""
+    if not name:
+        return None
+    kana = ''.join(ch for ch in name
+                   if '\u3040' <= ch <= '\u309f'
+                   or '\u30a0' <= ch <= '\u30ff'
+                   or ch in '\u3005\u30fc')
+    return kana if len(kana) >= 4 else None
 
-    * Weapon lists are stored back-to-back in one dense stride-36
-      array with no separator gaps, so "collect until gap" chains
-      through neighbouring mechs' lists — that is how mechs ended up
-      with ~130 weapons each in the translator package.
-    * w[1] is not a per-mech list pointer: the same w[1] values recur
-      for unrelated mechs (0x1838 for Mazinger Z, G-Falcon, Dautress
-      Neo, Blaze Zaku Phantom...), and WEAPON_BASE + w[1] lands on a
-      plausible record start for only ~7% of the 912 named stride
-      records (60 records / 17 starts, mostly coincidental hits in a
-      dense array). Signature checks fail (Great Mazinger's Scarlet
-      Beam lands in Mazinger Z's supposed territory, ∀ Gundam's
-      records point at the array start, Gunleon's at Mazinger
-      weapons). The real mech->list linkage must live elsewhere in
-      the game data (not in w[1]); deriving it needs game-code work,
-      not more guessing at this field.
 
-    Until that linkage is known, returning empty lists is the honest
-    behaviour: the package omits per-mech weapon lists instead of
-    fabricating them. The complete weapon array is still extracted
-    (extract_weapon_records) and shown as the global weapon list.
+def _interp_drift(i):
+    pts = _ALIGN_DRIFT_PTS
+    if i <= pts[0][0]:
+        return float(pts[0][1])
+    for (a, da), (b, db) in zip(pts, pts[1:]):
+        if i <= b:
+            return da + (db - da) * (i - a) / (b - a)
+    (a, da), (b, db) = pts[-2], pts[-1]
+    return db + (db - da) * (i - b) / (b - a)
+
+
+def link_mech_weapons(mechs, segments):
+    """Assign each mech config its weapon list (short names).
+
+    segments: output of segment_weapon_lists (list of lists of weapon
+    record dicts). Returns [(mech, [short weapon names])] in mech
+    order; configs without a list get an empty list.
+
+    Method (measured on the vanilla disc): the 714 weapon lists follow
+    mech-table order, but 92 of the 806 mech records have no list of
+    their own. No mech-record field points at the list (word 1 is HP;
+    every candidate offset was measured against the segment starts and
+    refuted — shared values across unrelated mechs are HP coincidence),
+    so the assignment is an ordinal alignment (dynamic programming)
+    anchored on signature-weapon pairs (_ALIGN_ANCHORS/_ALIGN_SOFT,
+    verified by weapons belonging to exactly that mech), with a capped
+    name-substring bonus (list contains a weapon named after the mech)
+    and a penalty for drift far from the anchor-interpolated curve.
+    Exact at the anchored regions; in the far tail it is the best
+    ordinal fit — configs of the same mech may swap lists there, which
+    does not affect the per-name grouped view (group_mech_weapons).
     """
-    return [(m, []) for m in mechs]
+    n, m = len(mechs), len(segments)
+    seg_names = [[w['name'] for w in seg] for seg in segments]
+    w2seg = collections.defaultdict(set)
+    for j, names_ in enumerate(seg_names):
+        for wn in names_:
+            w2seg[wn].add(j)
+    flat = list(w2seg)
+    cand = [dict() for _ in range(n)]
+    for i, mech in enumerate(mechs):
+        core = _mech_core(mech.get('name'))
+        if core:
+            hits = collections.Counter()
+            for wn in flat:
+                if core in wn:
+                    for j in w2seg[wn]:
+                        hits[j] += 1
+            for j, v in hits.items():
+                cand[i][j] = 1.0 + min(4, v)
+    for (mi, sj), v in _ALIGN_SOFT.items():
+        if 1 <= mi <= n and 1 <= sj <= m:
+            cand[mi - 1][sj - 1] = cand[mi - 1].get(sj - 1, 1.0) + v
+    for mi, sj in _ALIGN_ANCHORS.items():
+        if 1 <= mi <= n and 1 <= sj <= m:
+            cand[mi - 1][sj - 1] = 300.0
+    gap_mech, gap_seg, dev_p = 5.0, 10.0, 0.3
+    dp = [[0.0] * (m + 1) for _ in range(n + 1)]
+    bt = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        dp[i][0] = dp[i - 1][0] - gap_mech
+        bt[i][0] = 2
+    for j in range(1, m + 1):
+        dp[0][j] = dp[0][j - 1] - gap_seg
+        bt[0][j] = 3
+    for i in range(1, n + 1):
+        ci = cand[i - 1]
+        dpi, dpim = dp[i], dp[i - 1]
+        ed = _interp_drift(i)
+        for j in range(1, m + 1):
+            dev = dev_p * abs((i - j) - ed)
+            best = dpim[j - 1] + ci.get(j - 1, 1.0) - dev
+            b = 1
+            v = dpim[j] - gap_mech
+            if v > best:
+                best, b = v, 2
+            v = dpi[j - 1] - gap_seg
+            if v > best:
+                best, b = v, 3
+            dpi[j] = best
+            bt[i][j] = b
+    align = {}
+    i, j = n, m
+    while i > 0 or j > 0:
+        b = bt[i][j] if i > 0 and j > 0 else (2 if i > 0 else 3)
+        if i > 0 and j > 0 and b == 1:
+            align[i] = j
+            i, j = i - 1, j - 1
+        elif i > 0 and (j == 0 or b == 2):
+            align[i] = None
+            i -= 1
+        else:
+            j -= 1
+    out = []
+    for idx, mech in enumerate(mechs, start=1):
+        sj = align.get(idx)
+        out.append((mech, list(seg_names[sj - 1]) if sj else []))
+    return out
 
 
 def group_mech_weapons(mech_weapons):
@@ -323,7 +431,8 @@ def extract_all(compdata_path):
 
     weapons = extract_weapon_records(rec, resolve)
     mechs = extract_mech_records(rec, resolve, weapons)
-    mech_weapons = link_mech_weapons(mechs, weapons)
+    segments = segment_weapon_lists(weapons)
+    mech_weapons = link_mech_weapons(mechs, segments)
 
     weapon_display = extract_display_names(rec, WPN_LO, WPN_HI)
     unit_display = extract_display_names(rec, UNIT_LO, UNIT_HI)

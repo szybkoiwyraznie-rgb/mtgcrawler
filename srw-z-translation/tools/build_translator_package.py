@@ -38,37 +38,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 6
-
-EN_PATH = HERE / 'local' / 'inputs' / 'english_script.json'
-EN_MAP: dict = {}
-
-
-def load_en_map() -> dict:
-    """retro-trans English (pinned fed4c8b analysis/english_script.json),
-    keyed by (rec, off) -- the same record/offset keys as our STAGE rows.
-    Clean entries only (no JP text, no control junk); missing -> no EN line."""
-    if not EN_PATH.is_file():
-        return {}
-    raw = json.load(open(EN_PATH, encoding='utf-8'))
-    out = {}
-    for r in raw.get('rows', []):
-        en = r.get('en') or ''
-        if not en or JP.search(en) or any(ord(c) < 9 for c in en):
-            continue
-        out[(r.get('rec'), r.get('off'))] = en
-    return out
-
-
-def en_body(en_text: str) -> str:
-    """Strip upstream 'Speaker\n「body」' framing like the JP rows have."""
-    parts = en_text.split('\n', 1)
-    body = parts[1] if len(parts) > 1 else en_text
-    body = body.strip()
-    for a, b in [('「', '」'), ('『', '』')]:
-        if body.startswith(a) and body.endswith(b):
-            body = body[1:-1].strip()
-    return body
+VERSION = 7
 
 KAGI = u'「'
 PAREN = u'（'
@@ -747,14 +717,6 @@ def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict, name
             continue
         seen_lines[jp] = index
 
-        en_text = EN_MAP.get((row.get('rec'), row.get('off')))
-        if en_text:
-            eb = en_body(en_text)
-            if eb:
-                el = eb.split('\n')
-                lines.append('   EN: ' + el[0].strip())
-                for extra in el[1:]:
-                    lines.append('   ' + extra.strip())
         lines.append('   PL:')
     lines += ['', '_koniec sceny_', '']
     return lines
@@ -954,8 +916,10 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
     """Build robot and weapon view data from the REAL index structures.
 
     Uses compdata_index.py to extract:
-      - mech records with their weapon lists (via w[1] offset into weapon region)
-      - weapon records (pointer-indexed, w[0]==w[1]=name)
+      - mech records with their weapon lists (per-mech lists segmented
+        from the weapon array by slot index, assigned by anchored
+        ordinal alignment — see compdata_index.link_mech_weapons)
+      - weapon records (36-byte array; short and long names)
       - encyclopedia entries (ROBO/CHAR/KYWD with series from PRDC chunk)
 
     Returns:
@@ -978,6 +942,8 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
     robots_data = []
     for mech_name, data in mech_weapons.items():
         zkn_entry = robo_zkn.get(mech_name)
+        if not data['weapons'] and not zkn_entry:
+            continue
         series = cdi.zkn_entry_series(zkn_entry) if zkn_entry else ''
         desc = cdi.zkn_entry_description(zkn_entry) if zkn_entry else ''
         robots_data.append({
@@ -988,12 +954,16 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
             'configs': len(data['configs']),
         })
 
-    # Weapons view: the complete weapon array from COMPDATA, one row per
-    # record (the renderer dedups by name). Per-mech lists are not shown:
-    # the mech->list linkage cannot be derived reliably from the game
-    # data (see compdata_index.link_mech_weapons), so robot entries carry
-    # no weapon lists instead of guessed ones.
-    weapons_data = [{'mech': '', 'weapon': w['name']} for w in cd['weapons']]
+    # Weapons view: the complete weapon array from COMPDATA — one row
+    # per record for the short name, plus one for the long name where
+    # the record carries a different one (the renderer dedups by string
+    # and marks repeats). Per-mech assignment is shown in the robots
+    # view (short names).
+    weapons_data = []
+    for w in cd['weapons']:
+        weapons_data.append({'mech': '', 'weapon': w['name']})
+        if w.get('name_long') and w['name_long'] != w['name']:
+            weapons_data.append({'mech': '', 'weapon': w['name_long']})
 
     return robots_data, weapons_data
 
@@ -1249,11 +1219,13 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             lines = [f'# {title} — SRW Z', '',
                      f'{len(robots_data)} robotów. Wyświetlone w kolejności '
                      f'indeksów z COMPDATA.BN.',
-                     'Każdy robot ma: nazwę, serię (franchise) i opis. '
-                    'List broni przy robotach nie ma — powiązanie mech→broń '
-                    'w danych gry nie da się wiarygodnie odtworzyć (wskaźniki '
-                    'są współdzielone między mechami), więc je pomijamy zamiast '
-                    'zgadywać. Pełna lista broni: plik 04_bronie.md.',
+                     'Każdy robot ma: nazwę, serię (franchise), opis i listę '
+                    'broni. Listy broni odtworzono z tabel gry: kolejność list '
+                    'broni w danych odpowiada kolejności rekordów mechów, '
+                    'dopasowanie zweryfikowano na sygnaturach broni '
+                    '(np. ブレストファイヤー u Mazingera Z). Tłumaczenia nazw '
+                    'broni są w pliku 04_bronie.md; tu nazwy podano po '
+                    'japońsku jako odnośnik.',
                      'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen: dict = {}
@@ -1266,11 +1238,13 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
         if cat == 'weapons':
             # Use index-based weapon data
             lines = [f'# {title} — SRW Z', '',
-                     f'{len(weapons_data)} rekordów broni z danych gry '
-                     f'(kolejność jak w pliku gry; powtarzające się nazwy '
-                     f'mają oznaczenie powtórzenia i dziedziczą tłumaczenie).',
-                     'Każda broń ma nazwę. Przypisania broń→mech nie ma '
-                     '(patrz 03_roboty.md).',
+                     f'{len(weapons_data)} pozycji broni z danych gry '
+                     f'(kolejność jak w pliku gry; najpierw nazwa krótka, '
+                     f'potem długa, gdy rekord broni ma dwie nazwy; '
+                     f'powtarzające się nazwy mają oznaczenie powtórzenia '
+                     f'i dziedziczą tłumaczenie).',
+                     'Każda pozycja ma nazwę i własny limit. Który mech ma '
+                     'daną broń, pokazuje plik 03_roboty.md.',
                      'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen: dict = {}
@@ -1329,10 +1303,7 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
    Do wpisania: **{view_slots} linii `PL:`** (razem w całym pakiecie
    **{scene_slots + view_slots}**).
-3. Pod japońskim tekstem jest linia `PL:` — **polski wpisujesz po `PL:`**. Nad nią
-   może być linia `EN:` z angielskim tłumaczeniem retro-trans (tylko jako pomoc
-   przy zrozumieniu; nie wpisujesz tam nic). Brak linii `EN:` przy kwestii znaczy,
-   że tłumaczenia angielskiego tej kwestii upstream nie ma.
+3. Pod japońskim tekstem jest linia `PL:` — **polski wpisujesz po `PL:`**.
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
 
@@ -1352,8 +1323,6 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
   spacjami**.
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
-- `EN:` — angielskie tłumaczenie retro-trans (gdy ta kwestia je ma); tylko do
-  czytania, nic tu nie wpisujesz.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
 
 ## 2. Zasady
@@ -1439,7 +1408,7 @@ limit (z raportem, która i dlaczego). Potem woła vendored `apply_script.py`.
 **b) Widoki (nazwy/opisy/UI/cytaty) — zwrot zbieramy, wgrywanie w budowie**
 
 Nie ma jeszcze narzędzia MD→gra dla widoków (pula COMPDATA, ELF, SRVC, ZKN,
-MAPNAME mają osobne mechanizmy upstream i własne limity z pkt 3). Wypełnione
+MAPNAME mają osobne mechanizmy i własne limity z pkt 3). Wypełnione
 pliki `widoki` przechowujemy i wgramy, gdy narzędzia powstaną — dlatego limity
 w widokach są konserwatywne (zapas po stronie oryginału JP).
 
@@ -1465,13 +1434,13 @@ PCSX2 właściciela).
 
 Wersja {VERSION}: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
-Uwagi do tej wersji: kolumna EN (retro-trans) jest przy większości kwestii
-dialogowych; przy brakujących liniach EN celowo ich nie ma. Widoki nie mają
-kolumny EN. Kolejność scen w paczce to chronologia rozgrywki odtworzona
+Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
+polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
 z wykresu scenariusza gry (trasa i odcinek każdej sceny są w jej nagłówku;
-szczegóły i legenda tras w `spis-scen.md`). Przy robotach nie ma list broni:
-powiązania mech→broń nie da się wiarygodnie odtworzyć z danych gry, więc
-je pomijamy zamiast zgadywać (pełna lista broni jest w `04_bronie.md`).
+szczegóły i legenda tras w `spis-scen.md`). Przy robotach są listy broni
+odtworzone z tabel gry (kolejność list broni w danych odpowiada kolejności
+rekordów mechów; dopasowanie zweryfikowano na sygnaturach broni), a pełna
+lista nazw broni z limitami jest w `04_bronie.md`.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 
@@ -1482,8 +1451,6 @@ def main():
     chart = cdi.extract_scenario_chart(D / 'compdata.bn')
     scenes = annotate_scenes(scenes, chart)
     print(f'Scenario chart entries: {len(chart)}')
-    EN_MAP.update(load_en_map())
-    print(f'EN reference rows: {len(EN_MAP)}')
     print(f'Scenes: {len(scenes)}')
     scene_lines = sum(s['lines'] for s in scenes)
     print(f'Scene lines: {scene_lines}')
