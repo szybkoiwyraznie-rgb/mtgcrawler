@@ -39,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 14
+VERSION = 15
 
 KAGI = u'「'
 PAREN = u'（'
@@ -1269,12 +1269,16 @@ def srvc_speaker_map(rows: list[dict],
     """Attribute srvc.bin battle quotes to their pilot/mech.
 
     Each srvc block is one pilot's quote set, and attack cries name
-    the speaker's own weapons, so blocks are scored against mech
-    weapon lists (rarity-weighted skeleton matches; mech-name
-    mentions as a bonus; vocative pilot mentions as a penalty —
-    those are addressees, e.g. in support lines). A block counts
-    only with a clear margin: tier A (score >= 3 and >= 2x runner-up)
-    names pilot+machine, tier B (>= 1.5x) the machine alone.
+    the speaker's own weapons. Attribution uses EXACT weapon/mech
+    name mentions only (no fuzzy skeleton matching), rarity-weighted
+    (1/mechs owning the weapon), accumulated over the whole block.
+    A pilot is named only when the top mech clears 2.0 with a 2x
+    margin, the ZKN encyclopedia gives that mech exactly one pilot,
+    and NO other mech with score >= 1.0 has a different known pilot
+    (the guard). Otherwise the mech alone is named when it clears
+    the same thresholds with no competing mech >= 1.0. Anything else
+    is left unattributed — the block number (Q9) stays the certain
+    grouping key. The table itself carries no pilot id (Q10 hunt).
     Returns quote text -> ordered distinct speaker strings; texts
     attributed to more than 3 pilots are generic cries and omitted.
     """
@@ -1294,22 +1298,15 @@ def srvc_speaker_map(rows: list[dict],
     cd = cdi.extract_all(D / 'compdata.bn')
     segments = cdi.segment_weapon_lists(cd['weapons'])
     mwr = cdi.mech_weapon_records(cd['mechs'], segments)
-    sk2mechs: dict[str, set] = collections.defaultdict(set)
-    name_sk2mechs: dict[str, set] = collections.defaultdict(set)
+    weapon2mechs: dict[str, set] = collections.defaultdict(set)
+    mechname2mechs: dict[str, set] = collections.defaultdict(set)
     for mech, ws in mwr:
         mname = mech['name']
-        sk = _quote_skeleton(mname)
-        if len(sk) >= 4:
-            name_sk2mechs[sk].add(mname)
-        targets = {mname}
+        mechname2mechs[mname].add(mname)
         for w in ws:
-            targets.add(w['name'])
-            if w.get('name_long'):
-                targets.add(w['name_long'])
-        for t in targets:
-            tk = _quote_skeleton(t)
-            if len(tk) >= 3:
-                sk2mechs[tk].add(mname)
+            for nm in {w['name'], w.get('name_long') or ''}:
+                if nm and len(nm) >= 3:
+                    weapon2mechs[nm].add(mname)
 
     mech2pilot: dict[str, set] = collections.defaultdict(set)
     for e in zkn_all:
@@ -1320,57 +1317,43 @@ def srvc_speaker_map(rows: list[dict],
         pltn = (f.get('PLTN') or '').strip()
         if rbtn and pltn and pltn != '－－－':
             mech2pilot[rbtn].add(pltn)
-    pilot2mechs: dict[str, set] = collections.defaultdict(set)
-    for m, ps in mech2pilot.items():
-        for p in ps:
-            pilot2mechs[p].add(m)
-    char_names: dict[str, str] = {}
-    for e in zkn_all:
-        if e.get('kind') != 'CHAR':
-            continue
-        f = e.get('fields', {})
-        chfn = (f.get('CHFN') or '').strip()
-        chnn = (f.get('CHNN') or '').strip()
-        if chfn:
-            char_names[chfn] = chfn
-        if chnn and len(chnn) >= 2:
-            char_names[chnn] = chfn
-    voc = ('君', 'さん', 'ちゃん', '殿', '先生', '隊長', '大尉', '少尉',
-           '中尉', '少佐', '大佐', '将軍', '元帥', '博士')
 
     block_speaker: dict[int, str] = {}
     for bi, texts in by_block.items():
         scores: collections.Counter = collections.Counter()
         for t in texts:
-            s = _quote_skeleton(t)
-            for sk, ms in sk2mechs.items():
-                if sk in s:
+            inner = t.replace('「', '').replace('」', '')
+            for wn, ms in weapon2mechs.items():
+                if wn in inner:
                     wgt = 1.0 / len(ms)
                     for m in ms:
                         scores[m] += wgt
-            for sk, ms in name_sk2mechs.items():
-                if sk in s:
+            for mn, ms in mechname2mechs.items():
+                if len(mn) >= 4 and mn in inner:
                     for m in ms:
                         scores[m] += 2.0 / len(ms)
-            for nm, chfn in char_names.items():
-                if nm in t:
-                    tail = t.split(nm, 1)[1]
-                    if tail[:2] in voc or tail[:1] in ('！', '!', '？'):
-                        for m in pilot2mechs.get(chfn, ()):
-                            scores[m] -= 1.5
         if not scores:
             continue
         top = scores.most_common(2)
         s1 = top[0][1]
         s2 = top[1][1] if len(top) > 1 else 0.0
         mech = top[0][0]
-        if s1 >= 3.0 and s1 >= 2.0 * max(s2, 0.01):
-            pilots = mech2pilot.get(mech, set())
-            if len(pilots) == 1:
-                block_speaker[bi] = f'{next(iter(pilots))}（{mech}）'
-            else:
-                block_speaker[bi] = mech
-        elif s1 >= 3.0 and s1 >= 1.5 * max(s2, 0.01):
+        if s1 < 2.0 or s1 < 2.0 * max(s2, 0.01):
+            continue
+        pilots = mech2pilot.get(mech, set())
+        if len(pilots) == 1:
+            pilot = next(iter(pilots))
+            # Guard: no mech with score >= 1.0 may carry a different
+            # known pilot — that would break the certain attribution.
+            conflict = any(
+                sc >= 1.0 and (mps := mech2pilot.get(m, set()))
+                and pilot not in mps
+                for m, sc in scores.items())
+            if not conflict:
+                block_speaker[bi] = f'{pilot}（{mech}）'
+                continue
+        # Mech alone: certain only with no competing mech >= 1.0.
+        if all(sc < 1.0 for m, sc in scores.items() if m != mech):
             block_speaker[bi] = mech
 
     acc: dict[str, list[str]] = collections.defaultdict(list)
@@ -1654,12 +1637,12 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      'podaje numer bloku w pliku srvc.bin — to pewny klucz: '
                      'jeden blok to jeden zestaw cytatów jednego głosu w '
                      'grze, więc cytaty z tego samego bloku mają tego '
-                     'samego mówcę. Linia `mówi:` (gdy jest) to tylko '
-                     'przypuszczenie na podstawie nazw broni, wskazujące '
-                     'maszynę — piloci z tej samej serii dzielą czasem te '
-                     'same bronie, więc mówca z `mówi:` bywa błędny; gdy '
-                     'treść cytatu przeczy `mówi:`, decyduje numer bloku '
-                     '(ustal mówcę z całego bloku). Cytaty bez `blok:` to '
+                     'samego mówcę. Linia `mówi:` (gdy jest) podaje '
+                     'PEWNEGO pilota (lub pewną maszynę), wynikającego z '
+                     'dokładnych nazw broni wymienionych w całym bloku i '
+                     'encyklopedii ZKN; gdy jej nie ma, mówca nie wynika '
+                     'pewnie z danych (nie zgadujemy) — ustal go z całego '
+                     'bloku po numerze `blok:`. Cytaty bez `blok:` to '
                      'cytaty z puli COMPDATA; teksty z kilku bloków to '
                      'wspólne okrzyki wielu pilotów. '
                      'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`.', '']
@@ -2097,10 +2080,11 @@ elemencie), `JP:` (to tłumaczysz), `PL:` (tu piszesz po polsku);
 w scenach nazwisko mówcy (`mówi:`) jest tylko kontekstem, a nawiasy 「」
 dopisuje narzędzie (po `PL:` ich nie wpisujesz). W v14: cytaty z srvc.bin
 mają dodatkowo linię `blok:` z numerem bloku w srvc.bin (pewny klucz
-grupujący cytaty jednego mówcy); linia `mówi:` przy cytatach bitewnych jest
-przypuszczeniem na podstawie nazw broni i może mylić pilotów z tej samej
-serii — gdy treść przeczy `mówi:`, decyduje numer bloku (patrz nagłówek
-pliku 02_cytaty_bitewne.md).
+grupujący cytaty jednego mówcy). W v15: linia `mówi:` przy cytatach
+bitewnych podaje już tylko PEWNEGO pilota/mecha (z dokładnych nazw broni
+w całym bloku i encyklopedii ZKN) — przypuszczenia wycofano; brak linii
+`mówi:` oznacza, że mówca nie wynika pewnie z danych (patrz nagłówek
+pliku 02_cytaty_bitewne.md oraz LIMITY_Z.md §20).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 

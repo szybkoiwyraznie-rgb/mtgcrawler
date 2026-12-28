@@ -627,3 +627,52 @@ identyczne z v13 we wszystkich plikach; sloty bez zmian (95 619).
 
 Pakiet v14: 3 556 421 B, SHA-256
 8117af76822d8757b72313374e9b472f39b2ddced2073121cc93d11b3b1c22d5.
+
+## 20. Q10 (2026-12-28) — polowanie na tabelę pilot→blok: brak ID pilota w danych; v15 pewne przypisanie
+
+Wniosek Tłumacza (portret pilota przy cytacie bitewnym w grze ⇒
+połączenie pilot→blok musi istnieć w danych) sprawdzono wyczerpująco.
+**Takiej tabeli nie ma.** Gra nie potrzebuje mapy pilot→blok: portret
+pochodzi z obiektu atakującego **jednostki** (mech+pilot z danych
+rozstawienia sceny), a tekst cytatu pobierany jest z sekwencji
+związanych z **bronią** (komórki srvc pobierane po offsetach bajtowych
+z tabel wykonywalnych, por. uwaga w vendored `srvc_apply.py`).
+Dowody negatywne (każde miejsce przeszukane lane po lane przeciw
+28 parom CHAR→blok i 150 parom tier-A z atrybucji Q6):
+
+- **srvc.bin**: nagłówek bloku (marker+liczniki+grupowanie) i komórki
+  indeksu `[clip_id][section_tag][f2][0]` nie niosą pilota;
+  section_tag.bajt0 = nr bloku (samoodniesienie), f2 = offset stringa
+  puli (potwierdzone 171/171 i 103/103 na blokach 4 i 17).
+- **compdata** (rekord 0x7FF00): tabela 933×176 B przy 0x2160
+  (lane+96 = indeks CHAR 0..410, lane+98 = 0..830, zero wskaźników
+  puli; żaden lane/bitpole nie koresponduje z blokiem, 0/28);
+  tabela cytatów 780×8 B przy 0x900 (linie porażki/odwrotu pilotów;
+  brak klucza łączącego); rekordy mechów/broni (lane≠blok, Q9);
+  chunky ZKN CHAR `VOIC`/`LOOK` (lane i bitpola 8–16 bit: 0 kandydatów);
+  regiony 0x80–0x900, 0x2A360–0x31410 i obie przerwy między tabelami:
+  nazw pilotów w compdata nie ma poza tekstami cytatów.
+- **SLPS_258.87**: skany tablic u16 indeksowanych indeksem CHAR
+  (stride 2–128) i indeksem rekordu mecha — brak mapy na blok
+  (≥4 trafienia: 0); tabela par 144 przy 0x31CCF2 to nie mapa
+  pilot→blok (0/61, Q9); ciągi wskaźników na komórki srvc nie tworzą
+  statycznych tabel sekwencji (prawdopodobnie budowane w RAM).
+- **Pozostałe pliki ISO**: MtV_ProS/ProP i NisVData to grafika
+  (TIM2); twp.seg to indeks archiwum graficznego; pliki stage.bin
+  zawierają skompilowany kod scenariuszy (MIPS) — rozstawienie
+  jednostek nie zostało zdekodowane (osobny projekt RE; dałoby pary
+  mech→pilot z rozstawień, nadal nie mapę pilot→blok).
+
+Zamiast zgadywania pakiet **v15** podaje w linii `mówi:` tylko
+**pewnych** mówców, wyliczonych ściśle z danych: dokładne nazwy broni
+i mechów wymienione w cytatach całego bloku (wagi rzadkościowe
+1/#mechów), mech z encyklopedii ZKN o jednoznacznym pilocie, oraz
+strażnik: żaden inny mech o wadze ≥1,0 nie ma innego znanego pilota.
+Zero konfliktów z dawną atrybucją tier-A na wspólnych blokach
+(40/40). Pokrycie: 8 449 linii `mówi:` (4 077 z pewnym pilotem,
+4 372 z pewnym mechem) przy 23 703 liniach `blok:`; pozostałe bloki
+bez `mówi:` grupuje pewny numer bloku. Teksty JP identyczne z v14;
+sloty bez zmian (95 619).
+
+Pakiet v15: 3 549 063 B, SHA-256
+32181ca716fe63043f129b55770b97f2d8daa37780c4ad794aa47501f337e5b3.

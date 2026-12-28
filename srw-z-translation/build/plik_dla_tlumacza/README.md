@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 14
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 15
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -172,7 +172,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 14: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 15: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -198,8 +198,9 @@ elemencie), `JP:` (to tłumaczysz), `PL:` (tu piszesz po polsku);
 w scenach nazwisko mówcy (`mówi:`) jest tylko kontekstem, a nawiasy 「」
 dopisuje narzędzie (po `PL:` ich nie wpisujesz). W v14: cytaty z srvc.bin
 mają dodatkowo linię `blok:` z numerem bloku w srvc.bin (pewny klucz
-grupujący cytaty jednego mówcy); linia `mówi:` przy cytatach bitewnych jest
-przypuszczeniem na podstawie nazw broni i może mylić pilotów z tej samej
-serii — gdy treść przeczy `mówi:`, decyduje numer bloku (patrz nagłówek
-pliku 02_cytaty_bitewne.md).
+grupujący cytaty jednego mówcy). W v15: linia `mówi:` przy cytatach
+bitewnych podaje już tylko PEWNEGO pilota/mecha (z dokładnych nazw broni
+w całym bloku i encyklopedii ZKN) — przypuszczenia wycofano; brak linii
+`mówi:` oznacza, że mówca nie wynika pewnie z danych (patrz nagłówek
+pliku 02_cytaty_bitewne.md oraz LIMITY_Z.md §20).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
