@@ -228,6 +228,68 @@ _ALIGN_DRIFT_PTS = [(16, 0), (38, 0), (45, 6), (63, 6), (102, 11),
                     (117, 12), (128, 17), (318, 18), (327, 19),
                     (349, 19), (577, 31)]
 
+# Explicit mech -> weapon-list overrides for the tail, where the
+# weapon table order diverges from the mech table order (verified
+# against ZKN encyclopedia weapon mentions). Value 0 = the mech
+# record has no weapon list of its own. Overridden mechs/segments
+# are removed from the DP pool in _align_mech_segments. Two blocks
+# are affected: (a) Aquarion main forms — their big lists sit before
+# the Geo block in the weapon table while the mech records follow
+# Geo; (b) everything from Nirvash the END (714) to the end of the
+# table, where the true drift is 75-92, not the ~40 extrapolated
+# from the last anchor at 577. Family blocks in (b) line up 1:1 at
+# constant drift 78 (Balgola 16=16, Gunleon 5=5, Chaos 52=52).
+_ALIGN_OVERRIDES = {
+    # Aquarion main forms (ZKN signatures: ソーラー拳/星空剣/
+    # ルナティックアーチェリー big lists, segs 592-597).
+    643: 592, 644: 593, 645: 594, 646: 595, 647: 596, 648: 597,
+    # Nirvash the END (ZKN: バスクード・クライシス/ガグンドゥーラ;
+    # 4 records share 3 lists).
+    714: 639, 715: 640, 716: 641, 717: 641,
+    # Tower State block: VC-10, airships x3, Ginga, AFX,
+    # Spearheads x4, Hakucho, Skyfish, Antibody Coralians x3
+    # (Coralians share the 空間消失 list).
+    718: 642, 719: 643, 720: 644, 721: 645, 722: 646, 723: 647,
+    724: 648, 725: 649, 726: 650, 727: 651, 728: 652, 729: 653,
+    730: 654, 731: 654, 732: 654,
+    # Balgola family (ZKN: 1号機=レイ・ストレイターレット,
+    # 2号機=バーレイ・サイズ, 3号機=ジャック・カーバー,
+    # 改=integrated lists with all signatures, Glory=ザ・グローリー・スター).
+    733: 655, 734: 662, 735: 657, 736: 658, 737: 659, 738: 656,
+    739: 660, 740: 663, 741: 667, 742: 664, 743: 665, 744: 666,
+    745: 661, 746: 668, 747: 669, 748: 670,
+    # Gunleon (ZKN: ライアット・ジャレンチ).
+    749: 671, 750: 672, 751: 673, 752: 674, 753: 675,
+    # Cornix / ??? / Rex Cornix (ビーク・キャノン block, by
+    # elimination between Gunleon and Chaos Leone).
+    754: 676, 755: 677, 756: 678,
+    # Chaos Leone (バーン・レオン・グラップル) and Leo.
+    757: 679, 758: 680, 759: 681, 760: 682, 761: 683, 762: 684,
+    # Chaos Anguis and Anguis (ZKN: パイソン・シュート = seg 688).
+    763: 685, 764: 686, 765: 687, 766: 688,
+    # Chaos Capel / Eliphas / Capel (ファントム・ラッシュ family).
+    767: 689, 768: 690, 769: 691, 770: 692, 771: 693, 772: 694,
+    773: 695,
+    # Lemures and Chaos Lemures (Ｄメールシュトローム family).
+    774: 696, 775: 697, 776: 698, 777: 699, 778: 700, 779: 701,
+    780: 702,
+    # Shuroga (ZKN: 主武装は魔王剣・ディスキャリバー).
+    781: 703, 782: 704, 783: 705, 784: 706,
+    # Koukyu orbs: no weapon list.
+    785: 0, 786: 0, 787: 0, 788: 0,
+    # Rick Dias (クレイ・バズーカ = seg 707), Nemo x2, Garabagos.
+    789: 707, 790: 708, 791: 709, 792: 710,
+    # Spare slots 1-6: no list.
+    793: 0, 794: 0, 795: 0, 796: 0, 797: 0, 798: 0,
+    # Nike Kick Athena (ZKN: ３連ショットキャノン = seg 711),
+    # Nike Kick Olson (ビームピストル = seg 712), Eliphas spare
+    # record (ファントム family + ジャミング機能 = seg 713).
+    799: 711, 800: 712, 801: 713,
+    # Spare slots 10-13: no list; slot 14 takes the last list
+    # (ダイザーフルパワー, drift 92 = 806-714).
+    802: 0, 803: 0, 804: 0, 805: 0, 806: 714,
+}
+
 
 def _mech_core(name):
     """Kana run of a mech name (for name-substring evidence), or None."""
@@ -255,46 +317,68 @@ def _align_mech_segments(mechs, segments):
     """Ordinal alignment mech config -> weapon list (see link_mech_weapons).
 
     Returns {mech_idx (1-based): segment_idx (1-based) or None}.
+    Mechs listed in _ALIGN_OVERRIDES are assigned directly (0 = no
+    list) and excluded from the DP pool, together with their
+    segments; the DP then aligns the remaining sequences (drift
+    penalty still uses original mech indices).
     """
     n, m = len(mechs), len(segments)
+    align = {}
+    used_segs = set()
+    pool_mechs = []
+    for idx in range(1, n + 1):
+        if idx in _ALIGN_OVERRIDES:
+            sj = _ALIGN_OVERRIDES[idx]
+            align[idx] = sj or None
+            if sj:
+                used_segs.add(sj)
+        else:
+            pool_mechs.append(idx)
+    pool_segs = [j for j in range(1, m + 1) if j not in used_segs]
+    pn, pm = len(pool_mechs), len(pool_segs)
+    mech_pos = {mi: k for k, mi in enumerate(pool_mechs)}
+    seg_pos = {sj: k for k, sj in enumerate(pool_segs)}
     seg_names = [[w['name'] for w in seg] for seg in segments]
     w2seg = collections.defaultdict(set)
     for j, names_ in enumerate(seg_names):
         for wn in names_:
-            w2seg[wn].add(j)
+            w2seg[wn].add(j + 1)
     flat = list(w2seg)
-    cand = [dict() for _ in range(n)]
-    for i, mech in enumerate(mechs):
-        core = _mech_core(mech.get('name'))
+    cand = [dict() for _ in range(pn)]
+    for ci, mi in enumerate(pool_mechs):
+        core = _mech_core(mechs[mi - 1].get('name'))
         if core:
             hits = collections.Counter()
             for wn in flat:
                 if core in wn:
-                    for j in w2seg[wn]:
-                        hits[j] += 1
+                    for sj in w2seg[wn]:
+                        if sj in seg_pos:
+                            hits[seg_pos[sj]] += 1
             for j, v in hits.items():
-                cand[i][j] = 1.0 + min(4, v)
+                cand[ci][j] = 1.0 + min(4, v)
     for (mi, sj), v in _ALIGN_SOFT.items():
-        if 1 <= mi <= n and 1 <= sj <= m:
-            cand[mi - 1][sj - 1] = cand[mi - 1].get(sj - 1, 1.0) + v
+        if mi in mech_pos and sj in seg_pos:
+            k, j = mech_pos[mi], seg_pos[sj]
+            cand[k][j] = cand[k].get(j, 1.0) + v
     for mi, sj in _ALIGN_ANCHORS.items():
-        if 1 <= mi <= n and 1 <= sj <= m:
-            cand[mi - 1][sj - 1] = 300.0
+        if mi in mech_pos and sj in seg_pos:
+            cand[mech_pos[mi]][seg_pos[sj]] = 300.0
     gap_mech, gap_seg, dev_p = 5.0, 10.0, 0.3
-    dp = [[0.0] * (m + 1) for _ in range(n + 1)]
-    bt = [[0] * (m + 1) for _ in range(n + 1)]
-    for i in range(1, n + 1):
+    dp = [[0.0] * (pm + 1) for _ in range(pn + 1)]
+    bt = [[0] * (pm + 1) for _ in range(pn + 1)]
+    for i in range(1, pn + 1):
         dp[i][0] = dp[i - 1][0] - gap_mech
         bt[i][0] = 2
-    for j in range(1, m + 1):
+    for j in range(1, pm + 1):
         dp[0][j] = dp[0][j - 1] - gap_seg
         bt[0][j] = 3
-    for i in range(1, n + 1):
+    for i in range(1, pn + 1):
         ci = cand[i - 1]
         dpi, dpim = dp[i], dp[i - 1]
-        ed = _interp_drift(i)
-        for j in range(1, m + 1):
-            dev = dev_p * abs((i - j) - ed)
+        mi = pool_mechs[i - 1]
+        ed = _interp_drift(mi)
+        for j in range(1, pm + 1):
+            dev = dev_p * abs((mi - pool_segs[j - 1]) - ed)
             best = dpim[j - 1] + ci.get(j - 1, 1.0) - dev
             b = 1
             v = dpim[j] - gap_mech
@@ -305,15 +389,14 @@ def _align_mech_segments(mechs, segments):
                 best, b = v, 3
             dpi[j] = best
             bt[i][j] = b
-    align = {}
-    i, j = n, m
+    i, j = pn, pm
     while i > 0 or j > 0:
         b = bt[i][j] if i > 0 and j > 0 else (2 if i > 0 else 3)
         if i > 0 and j > 0 and b == 1:
-            align[i] = j
+            align[pool_mechs[i - 1]] = pool_segs[j - 1]
             i, j = i - 1, j - 1
         elif i > 0 and (j == 0 or b == 2):
-            align[i] = None
+            align[pool_mechs[i - 1]] = None
             i -= 1
         else:
             j -= 1
@@ -337,9 +420,15 @@ def link_mech_weapons(mechs, segments):
     verified by weapons belonging to exactly that mech), with a capped
     name-substring bonus (list contains a weapon named after the mech)
     and a penalty for drift far from the anchor-interpolated curve.
-    Exact at the anchored regions; in the far tail it is the best
-    ordinal fit — configs of the same mech may swap lists there, which
-    does not affect the per-name grouped view (group_mech_weapons).
+    Regions where the weapon table order diverges from the mech
+    table order (Aquarion main forms, and everything from Nirvash
+    the END to the table end) are pinned by explicit overrides
+    (_ALIGN_OVERRIDES, verified against ZKN encyclopedia weapon
+    mentions) and excluded from the DP pool. In the remaining
+    unanchored stretches (e.g. mech configs 675-713) it is the best
+    ordinal fit — configs of the same mech may swap lists there,
+    which does not affect the per-name grouped view
+    (group_mech_weapons).
     """
     seg_names = [[w['name'] for w in seg] for seg in segments]
     align = _align_mech_segments(mechs, segments)
