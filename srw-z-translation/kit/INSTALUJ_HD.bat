@@ -23,7 +23,24 @@ if not "%~3"=="" goto usage
 set "ISO=%~1"
 set "OUT=%~2"
 
-if not defined ISO set /p "ISO=Podaj sciezke do ISO SRW Z: "
+if not defined ISO (
+  echo Otwieranie okna wyboru ISO...
+  set "PS=powershell"
+  where powershell >nul 2>&1
+  if errorlevel 1 set "PS=pwsh"
+  if not exist "%~dp0choose_iso.ps1" (
+    echo Brakuje choose_iso.ps1. Rozpakuj caly zestaw.
+    set "RESULT=2"
+    goto finish
+  )
+  for /f "usebackq delims=" %%I in (`%PS% -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0choose_iso.ps1"`) do set "ISO=%%I"
+)
+if not defined ISO (
+  echo Nie wybrano ISO.
+  echo Wybierz plik w oknie dialogowym albo podaj sciezke jako pierwszy argument.
+  set "RESULT=2"
+  goto finish
+)
 set "ISO=%ISO:"=%"
 if not defined ISO goto usage
 if not exist "%ISO%" (

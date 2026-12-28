@@ -32,6 +32,13 @@ class KitTests(unittest.TestCase):
         self.assertIn(b"--no-index", data)
         self.assertIn(b"bin/libsrwz_xbrz.dll", (PROJECT / "kit" / "README_HD.txt").read_bytes())
 
+    def test_bat_offers_iso_file_picker(self):
+        bat = (PROJECT / "kit" / "INSTALUJ_HD.bat").read_bytes()
+        self.assertIn(b"choose_iso.ps1", bat)
+        self.assertIn(b"OpenFileDialog", (PROJECT / "kit" / "choose_iso.ps1").read_bytes())
+        self.assertNotIn(b"set /p", bat)
+        self.assertIn("choose_iso.ps1", kit.KIT_FILES)
+
     def test_builder_refuses_repository_staging(self):
         with tempfile.TemporaryDirectory() as temporary:
             with self.assertRaises(ValueError):

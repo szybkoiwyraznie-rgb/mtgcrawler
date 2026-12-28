@@ -14,12 +14,16 @@ URUCHOMIENIE
 1. Zainstaluj 64-bitowy CPython 3.10, 3.11, 3.12, 3.13 lub 3.14 z venv i pip;
    zaznacz "Add python.exe to PATH". Inne wersje/architektury wymagają
    odpowiednich wheel i nie są obsługiwane przez ten zestaw.
-2. Uruchom:
+2. Uruchom INSTALUJ_HD.bat bez argumentów. Otworzy się okno wyboru ISO
+   (Windows Forms/OpenFileDialog). Wybierz plik .iso i kliknij Otwórz.
+   Nie trzeba wpisywać ścieżki. Okno wymaga powershell lub pwsh na Windows.
+
+   Ścieżkę można też podać jako pierwszy argument:
 
    INSTALUJ_HD.bat "D:\Gry\SRWZ\SLPS-25887.iso" "D:\SRWZ-HD"
 
-   Drugi argument jest opcjonalny; domyślny katalog to hd-output obok BAT-a.
-   Domyślny scaling to xBRZ x4. Inny faktor:
+   Drugi argument jest opcjonalny w trybie wiersza polecenia; domyślny katalog
+   to hd-output obok BAT-a. Domyślny scaling to xBRZ x4. Inny faktor:
 
    INSTALUJ_HD.bat --factor 2 "D:\Gry\SRWZ\SLPS-25887.iso" "D:\SRWZ-HD-x2"
 

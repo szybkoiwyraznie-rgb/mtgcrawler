@@ -533,3 +533,18 @@ Finalny ZIP jest przebudowywany po tym commicie; jego rozmiar, SHA-256 i
 `source_revision` znajdują się w ignorowanym `local/dist/install-receipt.json`.
 Hash nie jest wpisywany do tracked logu, ponieważ zmieniłby się przy kolejnej
 przebudowie archiwum. Wszystkie wcześniejsze ZIP-y są zastąpione.
+
+## 2026-12-28 — okienko wyboru ISO w INSTALUJ_HD.bat
+
+Dodano `kit/choose_iso.ps1` z Windows Forms `OpenFileDialog` oraz podpięto je
+pod BAT. Jeśli ISO nie jest podane jako pierwszy argument, BAT otwiera dialog
+zamiast wykonywać `set /p` i żądać ręcznego wpisywania ścieżki. Obsługiwane są
+`powershell` i `pwsh`; anulowanie wyboru daje komunikat i kod błędu. Tryb
+wiersza polecenia z ISO i opcjonalnym katalogiem wyjściowym pozostaje
+zachowany. Builder wymaga teraz `choose_iso.ps1` w archiwum, a README opisuje
+nowy sposób uruchomienia.
+
+Pełny syntetyczny suite: **40/40 OK w 7,317 s**; `py_compile` i
+`git diff --check` bez błędów. BAT zachowuje CRLF, a skrypt PowerShell ma BOM
+i CRLF. W sandboxie nie ma `cmd.exe`, Wine ani PowerShell, więc samo okno
+Windows Forms nie zostało wykonane; wymaga potwierdzenia na Windows.

@@ -28,8 +28,8 @@ TOOL_FILES = [
     "THIRD_PARTY_NOTICES.md",
 ]
 KIT_FILES = [
-    "INSTALUJ_HD.bat", "README_HD.txt", "requirements.txt", "WHEELS.md",
-    "bin/libsrwz_xbrz.dll", "bin/PROVENANCE.md",
+    "INSTALUJ_HD.bat", "choose_iso.ps1", "README_HD.txt", "requirements.txt",
+    "WHEELS.md", "bin/libsrwz_xbrz.dll", "bin/PROVENANCE.md",
 ]
 VENDOR_FILES = [
     "vendor/retro-trans/tools/banlz.py",
@@ -94,7 +94,7 @@ def build(stage: Path = DEFAULT_STAGE, zip_path: Path = DEFAULT_ZIP) -> dict:
 
     # The BAT and Python entry points must be present in the actual archive,
     # not merely in the repository's kit directory.
-    for relative in ("INSTALUJ_HD.bat", "tools/srwz_batch.py", "bin/libsrwz_xbrz.dll"):
+    for relative in ("INSTALUJ_HD.bat", "choose_iso.ps1", "tools/srwz_batch.py", "bin/libsrwz_xbrz.dll"):
         if not (stage / relative).is_file():
             raise RuntimeError(f"kit assembly omitted {relative}")
     dll = stage / "bin" / "libsrwz_xbrz.dll"
