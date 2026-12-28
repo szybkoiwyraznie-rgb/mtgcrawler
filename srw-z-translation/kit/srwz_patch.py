@@ -2,9 +2,15 @@
 # -*- coding: utf-8 -*-
 """SRW Z PL font TEST patcher (P3). Patches a COPY of the owner's
 SLPS-25887 ISO: half-width renderer+font hooks with Polish glyphs in
-the ELF, one Polish pangram dialogue in STAGE.BIN. Never writes to
-the input image. Aborts unless the source extents hash to the exact
-values this test was built against.
+the ELF, one Polish pangram dialogue in STAGE.BIN — the FIRST line
+of Stage 1 (Denzel, stg_001.bin), so it is visible in the very first
+dialogue box. Never writes to the input image. Aborts unless the
+source extents hash to the exact values this test was built against.
+
+Kit v2 note (2026-12-28): v1 put the pangram in rec0 row 632 — a
+Henken "quit the game" suspend message that never plays in the
+Stage 1 intro, so the owner saw no Polish at the first mission.
+The sample now sits in rec1/stg_001.bin off 22288.
 
 Run via PATCH_TEST.bat (or: python srwz_patch.py [path-to-iso]).
 Kit layout (relative to this file): tools/, vendor/retro-trans/tools/,
@@ -32,13 +38,13 @@ STAGE_LBA, STAGE_SIZE = 1651029, 3910128
 ELF_SHA256 = '6c4c81c4e5aa3db1f52d70b8183ce11c01fc6b265ae4d53fa4d6a657c5019b50'
 STAGE_SHA256 = '9c56d42f96df7b409ccf468b24412322ed627b9cbbd656864818a404d89240dc'
 ELF_PL_SHA256 = '7bfc9a205a888a461abe6d9c96b16d276d5357011db757e100a71f6c1323b7ba'
-STAGE_SAMPLE_SHA256 = 'c1ca930ef044c07a2b92134fa1b134552357c3041a9d9c1cb7182962e169cc63'
+STAGE_SAMPLE_SHA256 = '3f13cb8425c0500906d089c3ad554faff7144d01ae37455f1a541c4a15feafd8'
 
 PL = list('ĄĆĘŁŃÓŚŹŻąćęłńóśźż')
 RESERVED = ['@', '#', '&', '*', '+', '<', '=', '>', '[', '\\', ']',
             '^', '_', '`', '{', '|', '}', '~']
 ENC = dict(zip(PL, RESERVED))
-SAMPLE_REC, SAMPLE_OFF = 0, 129008
+SAMPLE_REC, SAMPLE_OFF = 1, 22288
 SAMPLE_BODY = ['Zażółć gęślą jaźń!', 'ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż']
 
 _logf = open(LOG, 'w', encoding='utf-8')
@@ -155,9 +161,9 @@ def main():
         % (extent_sha256(out, STAGE_LBA, STAGE_SIZE), STAGE_SAMPLE_SHA256))
     log('')
     log('GOTOWE: %s' % out)
-    log('Uruchom ten obraz w PCSX2: nowa gra -> pierwsza scena dialogowa;')
-    log('kwestia Henkena zawiera polski pangram. Zrob screeny okna dialogu')
-    log('i przeslij je razem z tym logiem: %s' % LOG)
+    log('Uruchom ten obraz (*_PLTEST) w PCSX2: nowa gra, wybierz bohatera,')
+    log('Stage 1 - PIERWSZA kwestia dialogowa (Denzel) to polski pangram.')
+    log('Zrob screen tego okna dialogu i przeslij je razem z tym logiem: %s' % LOG)
 
 
 if __name__ == '__main__':

@@ -153,3 +153,16 @@ write test is part of P2. No runtime claims anywhere yet.
   aborts unless the source ISO extents hash to the recorded values and
   only ever writes a `*_PLTEST` copy. **Awaiting owner PCSX2
   screenshots — still no runtime claim.**
+- **Owner P3 attempt 1 (2026-12-28): no Polish in the Stage 1
+  intro — kit bug, not a font result.** The v1 sample row
+  (rec 0, off 129008) is Henken's "what, quit the game?" line from
+  the rec0 suspend/quit-message record — it never plays in the
+  Stage 1 opening the owner inspected (Rand route chosen). **Kit
+  v2** moves the pangram to the first dialogue line of Stage 1:
+  rec 1 (`stg_001.bin`) off 22288, speaker Denzel kept, slot 80 B;
+  patched STAGE extent SHA-256 `3f13cb84…feafd8` (sandbox-verified
+  twice, deterministic; patched ELF `7bfc9a20…b7ba` unchanged).
+  Kit zip rebuilt (14 members, 45,284 B, SHA-256 `380d2c65…ffa5`)
+  and re-delivered to Drive `SRWZ`. Still awaiting owner
+  screenshots of the first Stage 1 dialogue box — no runtime
+  claim yet.
