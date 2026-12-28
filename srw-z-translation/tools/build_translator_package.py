@@ -38,7 +38,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 8
+VERSION = 9
 
 KAGI = u'「'
 PAREN = u'（'
@@ -821,11 +821,11 @@ def render_index(scenes: list[dict], zkn_all: list[dict]) -> str:
 # ─── View files ───
 
 VIEW_FILES = [
-    ('00_postacie.md', 'Postacie', 'names_short'),
+    ('00_postacie.md', 'Postacie', 'characters'),
     ('01_biosy.md', 'Biosy i opisy', 'bios'),
     ('02_cytaty_bitewne.md', 'Cytaty bitewne', 'battle_quotes'),
     ('03_roboty.md', 'Roboty — mechy, serie, opisy, bronie', 'robots'),
-    ('04_bronie.md', 'Bronia — wszystkie bronie po mechach', 'weapons'),
+    ('04_bronie.md', 'Bronie — wszystkie bronie z przypisaniem do mechów', 'weapons'),
     ('05_umiejetnosci.md', 'Umiejętności', 'skills'),
     ('06_spirity.md', 'Spirity (duchy)', 'spirits'),
     ('07_przedmioty.md', 'Przedmioty i części', 'items'),
@@ -836,11 +836,72 @@ VIEW_FILES = [
 ]
 
 
-def categorize_view_rows(rows: list[dict], source: str) -> dict[str, list[dict]]:
+SKILL_KW = ['移動力', '命中率', '回避率', '気力', '精神', 'ダメージ',
+            '補正', '無効化', 'クリティカル', '援護', 'ヒット', 'サイズ差',
+            'レベル', 'ＥＮ', 'ＨＰ', '能力']
+UI_KW = ['選択', '確認', 'キャンセル', '決定', '戻る', 'メニュー', '一覧',
+         '表示', '設定', 'セーブ', 'ロード', '終了', '開始', '続行', '入力']
+
+
+def _sentence_like(text: str) -> bool:
+    return (text.endswith(('。', '！', '？'))
+            or 'ます。' in text or 'です。' in text)
+
+
+def build_characters(zkn_entries, speakers):
+    """Character list for 00_postacie.md / 01_biosy.md.
+
+    Names from the ZKN CHAR encyclopedia (CHFN full name, CHNN alias,
+    PRDC series, DSCR bio), plus scene speakers with no CHAR entry
+    (generic soldiers/officers etc.)."""
+    chars, seen_names = [], set()
+    for e in zkn_entries:
+        if e.get('kind') != 'CHAR':
+            continue
+        f = e.get('fields', {})
+        name = (f.get('CHFN') or '').strip()
+        if not name or name in seen_names:
+            continue
+        seen_names.add(name)
+        alias = (f.get('CHNN') or '').strip()
+        if alias == name or alias in ('', '－－－'):
+            alias = ''
+        desc = (f.get('DSCR') or f.get('DSC2') or '').strip()
+        desc = '\n'.join(line.lstrip('　 ')
+                          for line in desc.split('\n')).strip()
+        if desc in ('', '－－－'):
+            desc = ''
+        chars.append({'name': name, 'alias': alias,
+                      'series': (f.get('PRDC') or '').strip(), 'desc': desc})
+    known = set(seen_names) | {c['alias'] for c in chars if c['alias']}
+    for sp in speakers:
+        if not sp or sp in known or sp == '？？？' or '$' in sp:
+            continue
+        known.add(sp)
+        chars.append({'name': sp, 'alias': '', 'series': '', 'desc': ''})
+    return chars
+
+
+def categorize_view_rows(rows: list[dict], source: str,
+                         exclude_names=()) -> dict[str, list[dict]]:
+    """Route raw file strings into view categories.
+
+    Principles (v9 rebuild): weapon/mech names are excluded (they live
+    in 03_roboty/04_bronie from the index structures); any string with
+    「」 is a quote wherever it lives (battle_quotes, pool-flagged when
+    not from srvc.bin); SLPS remainder is abilities/spirits system text
+    (skills); compdata remainder splits by shape into parts (items),
+    part descriptions (items, labelled), and UI/misc sentences (ui).
+    """
     cats: dict[str, list[dict]] = collections.defaultdict(list)
+    exclude = set(exclude_names)
     for row in rows:
         text = row['text']
         if not is_clean_text(text):
+            continue
+        if any(ord(c) < 0x20 and c not in '\n\t' for c in text):
+            continue
+        if text in exclude:
             continue
         if source == 'HSFC':
             cats['synopses'].append(row)
@@ -848,68 +909,34 @@ def categorize_view_rows(rows: list[dict], source: str) -> dict[str, list[dict]]
         if source == 'mapname':
             cats['map_names'].append(row)
             continue
-        if source == 'srvc':
-            if KAGI in text:
+        if '「' in text:
+            if source in ('srvc', 'compdata', 'SLPS'):
+                row['pool_quote'] = source != 'srvc'
                 cats['battle_quotes'].append(row)
             continue
-        if source == 'SLPS':
-            has_newline = '\n' in text
-            length = len(text)
-            if any(kw in text for kw in ['移動力', '命中率', '回避率', '気力',
-                                         '精神', 'ダメージ', '補正', '無効化',
-                                         'クリティカル', '援護', 'ヒット',
-                                         'サイズ差', 'レベル']):
-                cats['skills'].append(row)
-            elif any(kw in text for kw in ['選択', '確認', 'キャンセル', '決定', '戻る',
-                                           'メニュー', '一覧', '表示', '設定']):
-                cats['ui'].append(row)
-            elif has_newline and length > 20:
-                cats['bios'].append(row)
-            elif length < 30:
-                cats['names_short'].append(row)
-            else:
-                cats['ui'].append(row)
+        if source == 'srvc':
             continue
-        # compdata.bn — pool strings. Weapons and mechs are extracted via
-        # the REAL index structures (compdata_index.py), NOT keyword matching.
-        # Here we only categorize the remaining pool strings (items, skills,
-        # UI, bios) by structural properties.
-        has_kagi = KAGI in text
-        has_newline = '\n' in text
-        length = len(text)
-
-        # Skill descriptions (multi-line with skill-related keywords)
-        if has_newline and length > 20 and any(kw in text for kw in [
-                '移動力', '命中率', '回避率', '気力', '精神', 'ダメージ',
-                '補正', '無効化', 'クリティカル', '援護', 'ヒット',
-                'サイズ差', 'レベル', 'ＥＮ', 'ＨＰ', '能力']):
+        if any(kw in text for kw in SKILL_KW):
             cats['skills'].append(row)
             continue
-
-        # UI text (menu commands, system messages)
-        if any(kw in text for kw in ['選択', '確認', 'キャンセル', '決定', '戻る',
-                                     'メニュー', '一覧', '表示', '設定', 'セーブ',
-                                     'ロード', '終了', '開始', '続行', '入力']):
+        if any(kw in text for kw in UI_KW):
             cats['ui'].append(row)
             continue
-
-        # Items (short, no newline, looks like an item/part name)
-        if not has_newline and length < 30 and not has_kagi:
+        if source == 'SLPS':
+            if 'データ' in text and 'システム' in text:
+                cats['ui'].append(row)
+            else:
+                cats['skills'].append(row)
+            continue
+        # compdata remainder: parts and part descriptions vs UI sentences
+        if '\n' in text:
+            row['label'] = 'Opis części'
             cats['items'].append(row)
-            continue
-
-        # Bios (multi-line, longer)
-        if has_newline and length > 30:
-            cats['bios'].append(row)
-            continue
-
-        # Long text → UI
-        if length >= 60:
+        elif (len(text) <= 24 and not _sentence_like(text)
+                and text not in ('無し',)):
+            cats['items'].append(row)
+        else:
             cats['ui'].append(row)
-            continue
-
-        # Short names (character/unit names from pool)
-        cats['names_short'].append(row)
     return cats
 
 
@@ -920,21 +947,30 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
       - mech records with their weapon lists (per-mech lists segmented
         from the weapon array by slot index, assigned by anchored
         ordinal alignment — see compdata_index.link_mech_weapons)
-      - weapon records (36-byte array; short and long names)
+      - weapon records (36-byte array; short and long names), each
+        attributed to its mech via mech_weapon_records
       - encyclopedia entries (ROBO/CHAR/KYWD with series from PRDC chunk)
 
-    Returns:
-      robots_data: list of {name, series, description, weapons: [...], configs: N}
-      weapons_data: list of {mech, weapon} pairs (one row per weapon per mech)
+    Returns (robots_data, weapons_data, series_list, exclude_names):
+      robots_data: [{name, series, pilot, description, weapons, configs}]
+      weapons_data: one row per weapon record (short, then long name
+        when different): {mech, mechs (all mechs using it), weapon}
+      series_list: unique PRDC franchise names, first-appearance order
+      exclude_names: weapon + mech names (excluded from pool routing)
     """
     import compdata_index as cdi
 
     cd = cdi.extract_all(str(compdata_path))
     mech_weapons = cdi.group_mech_weapons(cd['mech_weapons'])
+    segments = cdi.segment_weapon_lists(cd['weapons'])
+    mech_records = cdi.mech_weapon_records(cd['mechs'], segments)
 
-    # Build robot entries with series from encyclopedia
-    robo_zkn = {}
+    robo_zkn, series_list, seen_series = {}, [], set()
     for e in zkn_entries:
+        s = cdi.zkn_entry_series(e)
+        if s and s not in seen_series:
+            seen_series.add(s)
+            series_list.append(s)
         if e.get('kind') == 'ROBO':
             name = cdi.zkn_entry_name(e)
             if name:
@@ -947,26 +983,42 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
             continue
         series = cdi.zkn_entry_series(zkn_entry) if zkn_entry else ''
         desc = cdi.zkn_entry_description(zkn_entry) if zkn_entry else ''
+        pilot = ''
+        if zkn_entry:
+            pilot = (zkn_entry.get('fields', {}).get('PLTN') or '').strip()
         robots_data.append({
             'name': mech_name,
             'series': series,
+            'pilot': pilot,
             'description': desc,
             'weapons': data['weapons'],
             'configs': len(data['configs']),
         })
 
-    # Weapons view: the complete weapon array from COMPDATA — one row
-    # per record for the short name, plus one for the long name where
-    # the record carries a different one (the renderer dedups by string
-    # and marks repeats). Per-mech assignment is shown in the robots
-    # view (short names).
+    # Weapons view attribution: record -> mech (grouped config name),
+    # plus the union of mechs using each weapon string.
+    rec_mech = {}
+    union: dict[str, list[str]] = collections.defaultdict(list)
+    for mech, records in mech_records:
+        mname = mech.get('name') or ''
+        for r in records:
+            rec_mech[id(r)] = mname
+            for nm in {r['name'], r['name_long']}:
+                if mname and mname not in union[nm]:
+                    union[nm].append(mname)
     weapons_data = []
     for w in cd['weapons']:
-        weapons_data.append({'mech': '', 'weapon': w['name']})
+        weapons_data.append({'mech': rec_mech.get(id(w), ''),
+                             'mechs': union.get(w['name'], []),
+                             'weapon': w['name']})
         if w.get('name_long') and w['name_long'] != w['name']:
-            weapons_data.append({'mech': '', 'weapon': w['name_long']})
-
-    return robots_data, weapons_data
+            weapons_data.append({'mech': rec_mech.get(id(w), ''),
+                                 'mechs': union.get(w['name_long'], []),
+                                 'weapon': w['name_long']})
+    exclude_names = ({w['name'] for w in cd['weapons']}
+                     | {w['name_long'] for w in cd['weapons']}
+                     | {m['name'] for m in cd['mechs'] if m.get('name')})
+    return robots_data, weapons_data, series_list, exclude_names
 
 
 def categorize_zkn(entries: list[dict]) -> dict[str, list[dict]]:
@@ -977,13 +1029,13 @@ def categorize_zkn(entries: list[dict]) -> dict[str, list[dict]]:
         if kind == 'ROBO':
             cats['robots'].append(entry)
         elif kind == 'CHAR':
-            cats['names_short'].append(entry)
+            pass  # characters/bios are built by build_characters (00/01 files)
         elif kind == 'KYWD':
             cats['keywords'].append(entry)
     return cats
 
 
-def view_limit(cats: str, text: str) -> str:
+def view_limit(cats: str, text: str, pool: bool = False) -> str:
     """Per-element limit for view (non-STAGE) surfaces. Measured rules in
     docs/LIMITY_Z.md §2-4; no invented category constants any more.
 
@@ -994,7 +1046,7 @@ def view_limit(cats: str, text: str) -> str:
     which always fits in place; pool repacking adds shared headroom.
     """
     n = jp_bytes(text or "")
-    if cats == 'battle_quotes':
+    if cats == 'battle_quotes' and not pool:
         return (f'do {max(0, n - 4)} znaków (mniej wolno, więcej nie — '
                 f'ten sam rozmiar bajtowy co oryginał JP)')
     return f'do {n} znaków (długość oryginału JP w bajtach)'
@@ -1006,7 +1058,7 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
         'bios': 'Opis',
         'battle_quotes': 'Cytat bitewny',
         'robots': 'Robot',
-        'weapons': 'Bronia',
+        'weapons': 'Broń',
         'skills': 'Umiejętność',
         'spirits': 'Spirit',
         'items': 'Przedmiot',
@@ -1015,7 +1067,9 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
         'synopses': 'Synopsis',
         'map_names': 'Nazwa mapy',
     }
-    label = label_map.get(cats, 'Tekst')
+    label = row.get('label') or label_map.get(cats, 'Tekst')
+    if cats == 'battle_quotes' and row.get('pool_quote') and not row.get('label'):
+        label = 'Cytat (pula gry)'
 
     # Spirits: name is the label, description is the text
     if cats == 'spirits' and 'name' in row:
@@ -1038,7 +1092,8 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
 
     text = row['text']
     lines = render_text(f'{index}. [{label}] ', text)
-    lines.append('   limit: ' + view_limit(cats, text))
+    lines.append('   limit: ' + view_limit(cats, text,
+                                            pool=bool(row.get('pool_quote'))))
     found = tokens(text)
     if found:
         lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
@@ -1153,6 +1208,9 @@ def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
     lines = [f'{index}. [Robot] {name}']
     if series:
         lines.append(f'   seria: {series}')
+    pilot = robot.get('pilot', '')
+    if pilot:
+        lines.append(f'   pilot: {pilot}')
     lines.append(f'   config: {configs}')
     if weapons:
         lines.append(f'   bronie ({len(weapons)}):')
@@ -1170,13 +1228,79 @@ def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
     return lines
 
 
+def render_series_element(index: int, name: str, seen: dict) -> list[str]:
+    """One franchise (series) name from the ZKN PRDC fields."""
+    lines = [f'{index}. [Seria] {name}']
+    lines.append(f'   limit: do {jp_bytes(name)} znaków '
+                 f'(długość nazwy JP w bajtach)')
+    repeat = seen.get(name)
+    if repeat is not None:
+        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
+                     f'tłumaczenie dziedziczy się samo)')
+        return lines
+    seen[name] = index
+    lines.append('   PL:')
+    return lines
+
+
+def render_char_element(index: int, ch: dict, seen: dict) -> list[str]:
+    """One character name (00_postacie.md); alias is its own element."""
+    name = ch['name']
+    lines = [f'{index}. [Postać] {name}']
+    if ch['series']:
+        lines.append(f"   seria: {ch['series']}")
+    lines.append(f'   limit: do {jp_bytes(name)} znaków '
+                 f'(długość imienia JP w bajtach)')
+    repeat = seen.get(name)
+    if repeat is not None:
+        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
+                     f'tłumaczenie dziedziczy się samo)')
+        return lines
+    seen[name] = index
+    lines.append('   PL:')
+    return lines
+
+
+def render_alias_element(index: int, ch: dict, seen: dict) -> list[str]:
+    """One character alias/nickname (CHNN), right after its character."""
+    alias = ch['alias']
+    lines = [f'{index}. [Alias] {alias}']
+    lines.append(f"   postać: {ch['name']}")
+    lines.append(f'   limit: do {jp_bytes(alias)} znaków '
+                 f'(długość aliasu JP w bajtach)')
+    repeat = seen.get(alias)
+    if repeat is not None:
+        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
+                     f'tłumaczenie dziedziczy się samo)')
+        return lines
+    seen[alias] = index
+    lines.append('   PL:')
+    return lines
+
+
+def render_bio_element(index: int, ch: dict, seen: dict) -> list[str]:
+    """One character biography (01_biosy.md) from the CHAR DSCR field."""
+    lines = [f"{index}. [Bio] {ch['name']}"]
+    lines += render_text('   ', ch['desc'])
+    lines.append('   limit: ' + view_limit('bios', ch['desc']))
+    repeat = seen.get(ch['name'])
+    if repeat is not None:
+        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
+                     f'tłumaczenie dziedziczy się samo)')
+        return lines
+    seen[ch['name']] = index
+    lines.append('   PL:')
+    return lines
+
+
 def render_weapon_element(index: int, weapon_row: dict, seen: dict) -> list[str]:
-    """Render a weapon entry grouped by mech."""
-    mech = weapon_row.get('mech', '')
+    """Render a weapon entry with its mech attribution."""
     weapon = weapon_row['weapon']
-    lines = [f'{index}. [Bronia] {weapon}']
-    if mech:
-        lines.append(f'   mech: {mech}')
+    mechs = weapon_row.get('mechs') or (
+        [weapon_row['mech']] if weapon_row.get('mech') else [])
+    lines = [f'{index}. [Broń] {weapon}']
+    if mechs:
+        lines.append('   mechy: ' + '、'.join(mechs))
     lines.append('   limit: ' + view_limit('weapons', weapon))
     repeat = seen.get(weapon)
     if repeat is not None:
@@ -1189,66 +1313,143 @@ def render_weapon_element(index: int, weapon_row: dict, seen: dict) -> list[str]
 
 
 def build_view_files(rows: list[dict], zkn_all: list[dict],
-                     spirits: list[dict], spirit_descs: list[dict]) -> dict[str, str]:
+                     spirits: list[dict], spirit_descs: list[dict],
+                     speakers: list[str]) -> dict[str, str]:
+    # Robots/weapons first: their name sets exclude pool duplicates below.
+    robots_data, weapons_data, series_list, exclude_names = \
+        build_index_based_robots_weapons(D / 'compdata.bn', zkn_all)
+    characters = build_characters(zkn_all, speakers)
+
     by_source = collections.defaultdict(list)
     for row in rows:
         by_source[row['source']].append(row)
 
     all_cats = collections.defaultdict(list)
     for source, src_rows in by_source.items():
-        c = categorize_view_rows(src_rows, source)
+        c = categorize_view_rows(src_rows, source, exclude_names)
         for cat, cat_rows in c.items():
             all_cats[cat].extend(cat_rows)
 
-    # ZKN entries (characters, keywords)
-    zkn_cats = categorize_zkn(zkn_all)
-    for cat, entries in zkn_cats.items():
+    # ZKN keyword entries (encyclopedia terms)
+    for cat, entries in categorize_zkn(zkn_all).items():
         all_cats[cat].extend(entries)
 
     # Spirits
     all_cats['spirits'] = spirits
     all_cats['skills'].extend(spirit_descs)
 
-    # Index-based robots and weapons (from compdata.bn index structures)
-    robots_data, weapons_data = build_index_based_robots_weapons(
-        D / 'compdata.bn', zkn_all)
-
     files: dict[str, str] = {}
     for filename, title, cat in VIEW_FILES:
-        if cat == 'robots':
-            # Use index-based robot data
+        if cat == 'characters':
+            n_alias = sum(1 for c in characters if c['alias'])
             lines = [f'# {title} — SRW Z', '',
-                     f'{len(robots_data)} robotów. Wyświetlone w kolejności '
-                     f'indeksów z COMPDATA.BN.',
-                     'Każdy robot ma: nazwę, serię (franchise), opis i listę '
-                    'broni. Listy broni odtworzono z tabel gry: kolejność list '
-                    'broni w danych odpowiada kolejności rekordów mechów, '
-                    'dopasowanie zweryfikowano na sygnaturach broni '
-                    '(np. ブレストファイヤー u Mazingera Z). Tłumaczenia nazw '
-                    'broni są w pliku 04_bronie.md; tu nazwy podano po '
-                    'japońsku jako odnośnik.',
+                     f'{len(characters)} postaci z encyklopedii gry '
+                     f'(MtVZknPt) i mówców scen fabularnych. Każda postać '
+                     f'ma element z imieniem do przetłumaczenia; aliasy '
+                     f'mają własne elementy zaraz po postaci '
+                     f'({n_alias} aliasów). Biosy postaci: '
+                     f'01_biosy.md.',
                      'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen: dict = {}
-            for index, robot in enumerate(robots_data, start=1):
+            index = 0
+            for ch in characters:
+                index += 1
+                lines += render_char_element(index, ch, seen)
+                lines.append('')
+                if ch['alias']:
+                    index += 1
+                    lines += render_alias_element(index, ch, seen)
+                    lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'bios':
+            bios = [c for c in characters if c['desc']]
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(bios)} biosów postaci z encyklopedii gry '
+                     f'(MtVZknPt). Opisy robotów są przy robotach '
+                     f'(03_roboty.md), nazwy postaci w 00_postacie.md.',
+                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            seen = {}
+            for index, ch in enumerate(bios, start=1):
+                lines += render_bio_element(index, ch, seen)
+                lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'battle_quotes':
+            cat_rows = all_cats.get(cat, [])
+            uniq_map: dict[str, dict] = {}
+            for r in cat_rows:
+                uniq_map.setdefault(r['text'], r)
+            uniq = list(uniq_map.values())
+            pool_n = sum(1 for r in uniq if r.get('pool_quote'))
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(uniq)} unikalnych cytatów bitewnych '
+                     f'z {len(cat_rows)} wystąpień w plikach gry '
+                     f'(srvc.bin oraz pula COMPDATA; w tym {pool_n} '
+                     f'cytatów tylko z puli). Każdy cytat jest tu tylko '
+                     f'raz — powtarzające się wystąpienia w grze '
+                     f'dziedziczą to tłumaczenie.',
+                     'Limity cytatów z srvc.bin są dokładne co do bajta; '
+                     'cytaty z puli COMPDATA mają limit długości oryginału JP. '
+                     'Polski wpisujesz po `PL:`.', '']
+            seen = {}
+            for index, row in enumerate(uniq, start=1):
+                lines += render_view_element(index, row, cat, seen)
+                lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'robots':
+            # Series (franchise) names first, then the mechs themselves.
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(series_list)} serii (franczyz) z encyklopedii '
+                     f'gry oraz {len(robots_data)} robotów. Każdy robot '
+                     f'ma: nazwę, serię (franchise), pilota, opis i listę '
+                     f'broni. Listy broni odtworzono z tabel gry: kolejność '
+                     f'list broni w danych odpowiada kolejności rekordów '
+                     f'mechów, dopasowanie zweryfikowano na sygnaturach '
+                     f'broni (np. ブレストファイヤー u Mazingera Z). '
+                     f'Tłumaczenia nazw broni są w pliku 04_bronie.md; tu '
+                     f'nazwy podano po japońsku jako odnośnik.',
+                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            index = 0
+            seen_s: dict = {}
+            for sname in series_list:
+                index += 1
+                lines += render_series_element(index, sname, seen_s)
+                lines.append('')
+            lines.append('## Roboty')
+            lines.append('')
+            seen = {}
+            for robot in robots_data:
+                index += 1
                 lines += render_robot_element(index, robot, seen)
                 lines.append('')
             files[filename] = '\n'.join(lines).rstrip() + '\n'
             continue
 
         if cat == 'weapons':
-            # Use index-based weapon data
+            # Index-based weapon data, in game record order (records are
+            # grouped by mech list), each attributed to its mech(s).
             lines = [f'# {title} — SRW Z', '',
                      f'{len(weapons_data)} pozycji broni z danych gry '
-                     f'(kolejność jak w pliku gry; najpierw nazwa krótka, '
-                     f'potem długa, gdy rekord broni ma dwie nazwy; '
-                     f'powtarzające się nazwy mają oznaczenie powtórzenia '
-                     f'i dziedziczą tłumaczenie).',
-                     'Każda pozycja ma nazwę i własny limit. Który mech ma '
-                     'daną broń, pokazuje plik 03_roboty.md.',
+                     f'(kolejność jak w pliku gry — rekordy są pogrupowane '
+                     f'listami mechów; najpierw nazwa krótka, potem długa, '
+                     f'gdy rekord broni ma dwie nazwy; powtarzające się '
+                     f'nazwy mają oznaczenie powtórzenia i dziedziczą '
+                     f'tłumaczenie).',
+                     'Każda pozycja pokazuje w wierszu `mechy:`, z jakiego '
+                     'mecha pochodzi; gdy ta sama nazwa występuje u kilku '
+                     'mechów, wiersz wymienia wszystkie. Pełne listy broni '
+                     'przy mechach: plik 03_roboty.md.',
                      'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
-            seen: dict = {}
+            seen = {}
             for index, wrow in enumerate(weapons_data, start=1):
                 lines += render_weapon_element(index, wrow, seen)
                 lines.append('')
@@ -1263,8 +1464,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                  'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści pole '
                  'w grze.', '']
         seen: dict = {}
-        is_zkn = cat in ('keywords',) or (cat == 'names_short' and
-             any(isinstance(r, dict) and 'fields' in r for r in cat_rows))
+        is_zkn = cat == 'keywords'
         for index, row in enumerate(cat_rows, start=1):
             if is_zkn and isinstance(row, dict) and 'fields' in row:
                 lines += render_zkn_element(index, row, cat, seen)
@@ -1370,6 +1570,7 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   bajtowych, więc polski tekst musi mieć **dokładnie tyle bajtów co oryginał
   japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
   to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
+  (Cytaty tylko z puli COMPDATA mają limit długości oryginału JP.)
 - **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
   długość oryginału japońskiego wyrażona w bajtach (polski znak = 1 bajt).
   Trzymanie się tej liczby zawsze się mieści; dłuższe nazwy wymagają
@@ -1451,7 +1652,11 @@ odtworzone z tabel gry (kolejność list broni w danych odpowiada kolejności
 rekordów mechów; dopasowanie zweryfikowano na sygnaturach broni), a pełna
 lista nazw broni z limitami jest w `04_bronie.md`. Limity scen są
 wyłącznie limitami wyświetlania (okno 3×34); dłuższe od oryginału teksty
-polskie obsługuje relokacja przy zapisie (pkt 6a).
+polskie obsługuje relokacja przy zapisie (pkt 6a). Widoki (v9)
+przebudowane: postacie to prawdziwe postacie z encyklopedii gry
+i mówcy scen (biosy w osobnym pliku), na górze pliku robotów jest
+lista serii, a każda broń pokazuje mech(y), z których pochodzi;
+cytaty bitewne są unikalne (bez powtórzeń).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 
@@ -1492,7 +1697,13 @@ def main():
     all_view_rows = load_all_view_rows()
     print(f'View rows: {len(all_view_rows)}')
 
-    view_files = build_view_files(all_view_rows, zkn_all, spirits, spirit_descs)
+    speakers = []
+    for sc in scenes:
+        for p in sc.get('participants', []):
+            if p not in speakers:
+                speakers.append(p)
+    view_files = build_view_files(all_view_rows, zkn_all, spirits,
+                                  spirit_descs, speakers)
     print(f'View files: {len(view_files)}')
 
     scene_elements, scene_slots = count_slots(scene_files)

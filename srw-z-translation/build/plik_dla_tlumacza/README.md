@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 8
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 9
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -11,8 +11,8 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    legenda tras w `spis-scen.md`). Do wpisania: **66082 linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
-   Do wpisania: **29316 linii `PL:`** (razem w całym pakiecie
-   **95398**).
+   Do wpisania: **29073 linii `PL:`** (razem w całym pakiecie
+   **95155**).
 3. Pod japońskim tekstem jest linia `PL:` — **polski wpisujesz po `PL:`**.
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
@@ -79,6 +79,7 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   bajtowych, więc polski tekst musi mieć **dokładnie tyle bajtów co oryginał
   japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
   to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
+  (Cytaty tylko z puli COMPDATA mają limit długości oryginału JP.)
 - **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
   długość oryginału japońskiego wyrażona w bajtach (polski znak = 1 bajt).
   Trzymanie się tej liczby zawsze się mieści; dłuższe nazwy wymagają
@@ -150,7 +151,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 8: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 9: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -160,5 +161,9 @@ odtworzone z tabel gry (kolejność list broni w danych odpowiada kolejności
 rekordów mechów; dopasowanie zweryfikowano na sygnaturach broni), a pełna
 lista nazw broni z limitami jest w `04_bronie.md`. Limity scen są
 wyłącznie limitami wyświetlania (okno 3×34); dłuższe od oryginału teksty
-polskie obsługuje relokacja przy zapisie (pkt 6a).
+polskie obsługuje relokacja przy zapisie (pkt 6a). Widoki (v9)
+przebudowane: postacie to prawdziwe postacie z encyklopedii gry
+i mówcy scen (biosy w osobnym pliku), na górze pliku robotów jest
+lista serii, a każda broń pokazuje mech(y), z których pochodzi;
+cytaty bitewne są unikalne (bez powtórzeń).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

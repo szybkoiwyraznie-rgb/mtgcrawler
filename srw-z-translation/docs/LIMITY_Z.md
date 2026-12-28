@@ -368,3 +368,34 @@ Dostawa v8 (Drive `SRWZ`): `plik_dla_tlumacza_v8.zip`, id
 `144KsLUdEhvC5eQb4ujrrTCFzvkICniT6`, 3 799 188 B, SHA-256
 `46b84d48…c2db` (MD5 Drive = lokalny ✓). Tłumaczowi przekazać **v8
 zamiast v7** (v7 ma limity bajtowe scen i jest wycofany).
+
+## 13. v9 (2026-12-28): przebudowa widoków
+
+Właściciel po otwarciu pakietu v8: widoki do poprawy w całości —
+„postacie” były okrzykami bitewnymi z puli COMPDATA, „biosy”/
+„umiejętności”/„interfejs” zanieczyszczone cytatami, bronie oderwane
+od mechów, etykieta „Bronia”, brak listy serii do przetłumaczenia.
+Przebudowa sekcji widoków buildera:
+
+- **00_postacie** = prawdziwe postacie: CHAR encyklopedii ZKN
+  (CHFN imię, CHNN alias jako osobne elementy, PRDC seria w kontekście)
+  + mówcy scen bez wpisu CHAR. **01_biosy** = opisy CHAR (DSCR)
+  jako osobne elementy z własnym limitem.
+- **03_roboty**: na górze lista 34 serii (unikalne PRDC) jako elementy
+  `[Seria]`; roboty z pilotem (PLTN z wpisów ROBO).
+- **04_bronie**: etykieta `[Broń]`; każdy rekord broni przypisany
+  do mecha (`compdata_index.mech_weapon_records` — to samo
+  wyrównanie DP co listy w 03); element pokazuje `mechy:` z unią
+  mechów używających danej nazwy. 3434 pozycji, 716 unikalnych
+  nazw z `PL:`.
+- **Kategoryzacja puli COMPDATA/SLPS**: nazwy broni i mechów
+  wykluczone (żyją w 03/04); każdy string z `「」` to cytat
+  (z puli: etykieta „Cytat (pula gry)” i limit puli, nie SRVC);
+  reszta SLPS = umiejętności; pula rozróżnia części, opisy części
+  i teksty UI po kształcie. Cytaty: 24 035 unikalnych
+  z 54 627 wystąpień (srvc.bin + pula, 332 tylko z puli), każdy raz.
+
+Dostawa v9 (Drive `SRWZ`): `plik_dla_tlumacza_v9.zip`, id
+`1I9q0pbjZ2_L_xpRkVs8SxoREFSRsu17q`, 3 422 869 B, SHA-256
+`ac7bc901…a47462` (MD5 Drive = lokalny ✓). Tłumaczowi przekazać
+**v9 zamiast v8**.

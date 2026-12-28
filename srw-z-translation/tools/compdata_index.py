@@ -251,26 +251,10 @@ def _interp_drift(i):
     return db + (db - da) * (i - b) / (b - a)
 
 
-def link_mech_weapons(mechs, segments):
-    """Assign each mech config its weapon list (short names).
+def _align_mech_segments(mechs, segments):
+    """Ordinal alignment mech config -> weapon list (see link_mech_weapons).
 
-    segments: output of segment_weapon_lists (list of lists of weapon
-    record dicts). Returns [(mech, [short weapon names])] in mech
-    order; configs without a list get an empty list.
-
-    Method (measured on the vanilla disc): the 714 weapon lists follow
-    mech-table order, but 92 of the 806 mech records have no list of
-    their own. No mech-record field points at the list (word 1 is HP;
-    every candidate offset was measured against the segment starts and
-    refuted — shared values across unrelated mechs are HP coincidence),
-    so the assignment is an ordinal alignment (dynamic programming)
-    anchored on signature-weapon pairs (_ALIGN_ANCHORS/_ALIGN_SOFT,
-    verified by weapons belonging to exactly that mech), with a capped
-    name-substring bonus (list contains a weapon named after the mech)
-    and a penalty for drift far from the anchor-interpolated curve.
-    Exact at the anchored regions; in the far tail it is the best
-    ordinal fit — configs of the same mech may swap lists there, which
-    does not affect the per-name grouped view (group_mech_weapons).
+    Returns {mech_idx (1-based): segment_idx (1-based) or None}.
     """
     n, m = len(mechs), len(segments)
     seg_names = [[w['name'] for w in seg] for seg in segments]
@@ -333,10 +317,48 @@ def link_mech_weapons(mechs, segments):
             i -= 1
         else:
             j -= 1
+    return align
+
+
+def link_mech_weapons(mechs, segments):
+    """Assign each mech config its weapon list (short names).
+
+    segments: output of segment_weapon_lists (list of lists of weapon
+    record dicts). Returns [(mech, [short weapon names])] in mech
+    order; configs without a list get an empty list.
+
+    Method (measured on the vanilla disc): the 714 weapon lists follow
+    mech-table order, but 92 of the 806 mech records have no list of
+    their own. No mech-record field points at the list (word 1 is HP;
+    every candidate offset was measured against the segment starts and
+    refuted — shared values across unrelated mechs are HP coincidence),
+    so the assignment is an ordinal alignment (dynamic programming)
+    anchored on signature-weapon pairs (_ALIGN_ANCHORS/_ALIGN_SOFT,
+    verified by weapons belonging to exactly that mech), with a capped
+    name-substring bonus (list contains a weapon named after the mech)
+    and a penalty for drift far from the anchor-interpolated curve.
+    Exact at the anchored regions; in the far tail it is the best
+    ordinal fit — configs of the same mech may swap lists there, which
+    does not affect the per-name grouped view (group_mech_weapons).
+    """
+    seg_names = [[w['name'] for w in seg] for seg in segments]
+    align = _align_mech_segments(mechs, segments)
     out = []
     for idx, mech in enumerate(mechs, start=1):
         sj = align.get(idx)
         out.append((mech, list(seg_names[sj - 1]) if sj else []))
+    return out
+
+
+def mech_weapon_records(mechs, segments):
+    """[(mech, [weapon record dicts])] in mech order, same alignment
+    as link_mech_weapons. Used by the translator package builder to
+    attribute every weapon record to its mech (04_bronie.md)."""
+    align = _align_mech_segments(mechs, segments)
+    out = []
+    for idx, mech in enumerate(mechs, start=1):
+        sj = align.get(idx)
+        out.append((mech, list(segments[sj - 1]) if sj else []))
     return out
 
 
