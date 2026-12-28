@@ -1,0 +1,154 @@
+# SRW Z — indeks eksperymentów i weryfikacji tekstur
+
+Data indeksu: **2026-12-28**. Ten dokument jest trwałym punktem odniesienia
+między sesjami. Nie zastępuje surowych JSON-ów ani arkuszy PNG; wskazuje im
+miejsce i ograniczenia.
+
+## Reguła pracy po korekcie właściciela
+
+1. Każdy nowy zestaw kandydatów dostaje arkusz kontaktowy z podpisem algorytmu,
+   źródła i wariantu palety oraz manifest hashów. Arkusz trafia na Drive przed
+   dalszymi wnioskami.
+2. Ocena wizualna właściciela i ocena techniczna są osobnymi wynikami. Obraz
+   „wyglądający prawidłowo” nie jest dowodem transferu GS, regionu, nakładania
+   się zapisów, mipmap, CLUT/CSM ani działania w PCSX2.
+3. Każdy wniosek — również negatywny lub przerwany — zapisujemy tutaj albo w
+   [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md), z nazwą artefaktu. Przed nowym
+   skanem sprawdzamy poniższą listę „nie powtarzać”.
+4. Nie ponownie eksplorujemy tych samych plików z rozpakowanego ISO bez nowego
+   pytania, nowego źródła albo nowej hipotezy. Nowy wynik dostaje nową nazwę i
+   nowy wpis, zamiast nadpisywać historię.
+
+## Pakiet do wizualnej oceny na Drive
+
+Wszystkie pliki znajdują się w folderze **SRWZ** o ID
+`1HnENcLdKxc_2j3k5CBewUhyvYrXFhKl0`. Upload i wyszukiwanie zwróciły wszystkie
+pięć plików; notes również został odczytany ponownie bez obcięcia. MD5 lokalne
+i Drive są zgodne dla każdego pliku.
+
+| Artefakt | Drive ID / link | Rozmiar | MD5 | Lokalny SHA-256 |
+|---|---|---:|---|---|
+| `SRW_Z_review_trb78_algorithms_2026-12-28.png` | [`1gYVh6P7vkBn_mDyRZjXVb2_1DhaInN72`](https://drive.google.com/file/d/1gYVh6P7vkBn_mDyRZjXVb2_1DhaInN72/view?usp=drivesdk) | 548 594 B | `46c062828ad9fa0b40aaaaebc0332ad7` | `2f7a0ffded49f472995563633897fb2a4e3a038a987df12a07837a2e57ec6455` |
+| `SRW_Z_review_atlas_finalists_2026-12-28.png` | [`1oBGy42JUxtcjsCa7XKAEsRxj57-NcXic`](https://drive.google.com/file/d/1oBGy42JUxtcjsCa7XKAEsRxj57-NcXic/view?usp=drivesdk) | 968 027 B | `50d91d7613b8e9e85970a4e7dd5777a4` | `5a7feced99fecbd4dfa06081185531c03a76a5b71c2af0924186d8b3491beb6b` |
+| `SRW_Z_review_kvm_controls_2026-12-28.png` | [`1rNjsnS9YdXsNoiZREBe8whasK8GNX_hJ`](https://drive.google.com/file/d/1rNjsnS9YdXsNoiZREBe8whasK8GNX_hJ/view?usp=drivesdk) | 353 531 B | `ea53b47771d7ca670bb8e958f2db5b55` | `b6a902b5f75d50b8245430eca428f709d0d34ebd085d7b05a5a7b4eb0e34fad1` |
+| `SRW_Z_decoder_diagnostics_2026-12-28.zip` | [`1kWYI382yKMieqTPU-OpFF5O6VR92NBIF`](https://drive.google.com/file/d/1kWYI382yKMieqTPU-OpFF5O6VR92NBIF/view?usp=drivesdk) | 16 442 406 B | `83e712de8e1e8541d87a0ffb6fe1b145` | `cf1cce0c190e3cd9e7bcf3a60cb4d05e19b7faaab5b81d014dba21bc7a8318f2` |
+| `SRW_Z_decoder_review_notes_2026-12-28.md` | [`1YXWokMlAHzV8_T2Jcb9wL2pXI1iP4wkE`](https://docs.google.com/document/d/1YXWokMlAHzV8_T2Jcb9wL2pXI1iP4wkE/edit?usp=drivesdk&ouid=116341055633516903434&rtpof=true&sd=true) | 2 385 B | `9cd8687bfe6055def9214aff9c5d5819` | `78b34f7097e4fe99f9cdc5e57d7c99c0e7294c367ba92ab6772ee92c689544ca` |
+
+ZIP zawiera **56 członków**, `testzip()=None`: wszystkie diagnostyczne PNG-i z
+`local/decoder-comparison/`, referencyjne PNG-i z `extra-references/`, wybrane
+JSON-y i `manifest.json` z SHA-256 oraz rozmiarami. Lokalny katalog pakietu to
+`srw-z-translation/local/decoder-review-2026-12-28/` (ignorowany przez Git).
+
+## Wstępna ocena wizualna — do potwierdzenia przez właściciela
+
+- **trb78:** arkusz `SRW_Z_review_trb78_algorithms_2026-12-28.png` pokazuje
+  paski/siatki dla linear, `pa`, old-gsdec i simple-blocks. Nie jest to
+  wizualnie zgodne z referencyjnym atlasem. To wstępna obserwacja, nie nowy
+  dowód runtime.
+- **atlas finalists:** arkusz
+  `SRW_Z_review_atlas_finalists_2026-12-28.png` pokazuje przede wszystkim
+  szare/paskowane kandydatki `veff2dx`, nie fioletowo-czerwony atlas części.
+  Część renderów palety zgłaszała `palette unit 0 is outside the CLUT`.
+- **KvM controls:** `SRW_Z_review_kvm_controls_2026-12-28.png` zawiera czytelne
+  kontrolne UI/postacie. Służy jako kontrola wizualna; nie potwierdza
+  skojarzeń CLUT/TEXA ani runtime.
+
+## Wykonane eksperymenty — nie powtarzać bez nowego pytania
+
+Źródła i pełne liczby znajdują się w `local/decoder-comparison/`; poniżej
+zachowano najważniejsze wyniki i zakres.
+
+### Struktura i identyfikacja wejść
+
+- Polecenie katalogu zakończyło się kodem 0: **9 246 obrazów, 0 błędów**.
+  `twp.bin` dało 7 001 obrazów, pozostałe źródła 2 245. Artefakt:
+  `catalog-current.json`.
+- `twp.bin`: **424 554 928 B**, SHA-256
+  `3a602fdcb1d3cd643bd265e8b5089dcc58d2ec7f7bb48aed68bc4f748949d4c3`;
+  tabela rozmiarów ma 1 245 pozycji (1 244 niezerowe i końcowe zero).
+  Docelowy skan zdekodował 1 244 widoki/7 001 obrazów w pełnych wymiarach;
+  **0/9** docelowych hashów TEX0 512×256 dało dopasowanie. To zakresowy wynik
+  negatywny, nie dowód braku tekstury. Artefakt: `twp-targeted-tex0.json`.
+- Audyt `clut_sz=0`: **5 306/9 246** obrazów, w tym `twp.bin` 4 511/7 001,
+  `tbg.bin` 436/583 i `tci.bin` 146/493. Hipoteza współdzielonej CLUT w
+  nagłówku TIM2 pozostaje nieudowodniona.
+
+### Adresowanie GS i hashe
+
+- Skalarne odniesienie PCSX2-style dla `GsLayout.pa`: **0 rozbieżności w
+  9 500 próbkowanych przypadkach dla każdej szerokości 4/8/16/32 bitów**.
+  Dotyczy tylko obliczonych adresów, nie transferów, regionów, nakładania
+  się, mipmap ani runtime hashów.
+- `reference-hash-recheck.json`: 39 referencji/26 unikalnych celów TEX0,
+  3 111 obrazów, 2 630 rozważonych/hashowanych, **6 znanych dopasowań**,
+  115,075 s. Są to znane KvMData TEX0: `8ebfe15219895eda` @`0x0`,
+  `88313c84eb18177d` @`0x8240`, `6afb41d7cc8e9a20` @`0x10480`,
+  `b46ebb5e78226af3` @`0x186c0`, `fe99b6ef2b13d416` @`0x5a2b0`,
+  `e450858a9082e102` @`0x15b3b0`. Nie znaleziono nowego celu, w tym atlasu.
+- `expanded-reference-probe.json`: 114 wierszy z `rgba_exact=true`, obejmujących
+  11/37 referencji (jeden `8ebfe…`, sześć wariantów `88313c…`, po jednym
+  `6afb…`, `b46e…`, `fe99…`, `e450…`). Są to dopasowania treści, nie dowód
+  runtime.
+- `content-256-probe.json`: 16 wybranych referencji 256×256, 586 obrazów i
+  2 580 wariantów palet. Brak exact RGB/RGBA dla czterech referencji `26ac…`
+  oraz PSMT8 `8648d28b09e4bee5`, `91ebf5cc72f2d3a8`, `ca4d101bd97f29b3`.
+  Wystąpiły duplikaty alpha/palety; nie traktujemy ich jako dodatkowych
+  potwierdzeń.
+
+### Atlas, `trb78` i inne ślady
+
+- `atlas-mask-search.json`: **8 641 kwalifikujących się kandydatów,
+  17 282 przetestowanych, 182,935 s**. Wyszukiwano maski niezerowych indeksów
+  dla listowanych obrazów PSM19/20 mip-1; nie walidowano palety ani runtime.
+  Finaliści miały około 0,5 IoU i nie dostarczyli potwierdzonego źródła atlasu.
+- `trb.bin`, rekord 78: kontenerowy offset **9 046 800**, długość strumienia
+  266 160; pierwszy TIM2 na `0x103b0`, PSMT8 512×256, `tbp0=0`, `tbw=8`,
+  256-entry T32 CLUT. Linear/`pa`/old-block/simple-block nie dały exact
+  dopasowania; maska względem atlasu `1ac866…` miała około 0,20 IoU. Nie jest
+  to match.
+- `MtV_ProP.BIN`: 24 widoki/23 obrazy; `MtV_Item.BIN`: 8 surowych obrazów.
+  Kontaktowe arkusze pokazują sceny/tła i ikony przedmiotów, nie atlas
+  części. Są to wyłącznie geometryczne/ekstrakcyjne ślady.
+- `lista.txt`: 1 964 unikalne nazwy: 1 874 `00006253.png`, 48
+  `00006653.png`, 32 `00006254.png`, 6 `00006213.png` i po jednej
+  `00006214.png`, `00006693.png`, `00006654.png`, `000062531111.png`.
+  Stare dekodowanie sufiksów jest diagnostyczne; nie kopiować go bez
+  weryfikacji do `replacement_name`.
+
+### NisVData i ograniczenia wcześniejszych probe'ów
+
+- Poprawiony `nisvdata-corrected-probe.json`: jeden widok surowy plus siedem
+  BanLZ (3+3+2 = 8 obrazów), sześć pełnych hashów i zero dopasowań celu.
+  `nisvdata-content-probe.json`: 48 porównań, zero exact RGBA.
+- Błędy BanLZ/`CorruptStream` w niektórych surowych probe'ach mogą być
+  fałszywymi próbami, ponieważ `discover_views` nie dostawał tabel `.seg`.
+  Nie używać tych błędów jako dowodu braku danych.
+- Brak rzeczywistego ISO/PCSX2/GSdump/capture. Syntetyczne testy, exact
+  kandydackie piksele i przegląd wizualny nie są dowodem runtime. Windows
+  BAT/PowerShell, DLL i stary artefakt v4 również nie mają nowej walidacji w
+  tym checkpointcie.
+
+## TIM2/CLUT: co jest ustalone, a co nie
+
+OpenKH dokumentuje TIM2 jako kontener z listą obrazów: kolejne obrazy są
+wskazywane przez `TotalSize`; payload obrazu poprzedza opcjonalną paletę, a
+przy `Mipmap count > 1` występuje struktura mipmap. `GsTex` zawiera m.in.
+`TCC`, `TFX`, `CBP`, `CPSM`, `CSM`, `CSA`, `CLD`.
+[OpenKH TM2](https://openkh.dev/common/tm2.html). W badanym katalogu
+`CBP/CSA/CLD` są zerowe, więc same te pola nie wyjaśniają współdzielenia
+palety. Rekursywny grep drzewa OpenKH nie znalazł ścieżki parsera z nazwą
+TIM2; nie jest to dowód, że parser nie istnieje.
+
+Przerwany probe współdzielonej CLUT nie jest wykonany eksperymentem: po
+wykryciu niezgodności kształtu (`512x256` kandydata versus `256x512`
+referencji) zatrzymano proces i nie zapisano końcowego
+`shared-clut-probe.json`. Częściowy stdout zawierał znane kontrolne dopasowania
+KvM, ale nie wolno go odczytywać jako kompletnego wyniku skanowania.
+
+## Następny krok
+
+Właściciel obejrzy trzy wskazane arkusze na Drive i zapisze werdykt wizualny
+z dokładną nazwą arkusza/kandydata. Dopiero potem nowy algorytm dostaje własny
+arkusz i nowy wpis. Do ustalenia technicznego nadal pozostaje rzeczywisty model
+transferów GS, regionów, nakładania się, mipmap i stanu CLUT albo prawdziwy
+zrzut PCSX2/ISO.

@@ -16,6 +16,10 @@ praca nad SRW Y.
 - Dane gry, zrzuty i wygenerowane pakiety tekstur nie trafiają do GitHub.
   Kod, testy i dokumentację techniczną trzymamy w tym projekcie.
 - Nie zakładamy działania w PCSX2 bez dowodu od właściciela.
+- Każdy nowy zestaw kandydatów dostaje arkusz kontaktowy i manifest; wgrywamy
+  go na Drive do wizualnej oceny właściciela. Wnioski wizualne i techniczne
+  zapisujemy osobno w [`TEXTURE_EXPERIMENTS.md`](TEXTURE_EXPERIMENTS.md) oraz
+  [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md), łącznie z negatywnymi wynikami.
 
 ## Aktualny stan (2026-12-28)
 

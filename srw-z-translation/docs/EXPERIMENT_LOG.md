@@ -580,3 +580,30 @@ potwierdzają oddzielenie podglądu od surowego xBRZ/replacementu oraz zachowani
 alpha. Kontrola kit zbudowała ZIP z 52 plikami, w tym `tools/srwz_color.py`.
 Nie uruchamiano pełnego pipeline’u ISO ani testu PCSX2; nie jest to walidacja
 runtime.
+
+## 2026-12-28 — pakiet wizualnej weryfikacji i trwały indeks eksperymentów
+
+Właściciel doprecyzował sposób pracy: kandydackie tekstury i arkusze z
+różnymi algorytmami mają być wgrywane na Drive do oceny wizualnej, a wszystkie
+wnioski (także negatywne) trzeba dokumentować, aby ograniczyć powtarzanie
+eksperymentów między sesjami.
+
+Utworzono i wgrano do folderu Drive `SRWZ`
+(`1HnENcLdKxc_2j3k5CBewUhyvYrXFhKl0`) pięć plików: trzy arkusze podglądu
+(`trb78`, `atlas finalists`, `KvM controls`), ZIP diagnostyczny z 56
+członkami oraz notes. Upload i wyszukiwanie zwróciły wszystkie pliki; notes
+został odczytany ponownie. ZIP ma `testzip()=None`; MD5 lokalne i Drive są
+zgodne. Pełne ID, linki, rozmiary, MD5 i SHA-256 są w
+[`TEXTURE_EXPERIMENTS.md`](TEXTURE_EXPERIMENTS.md).
+
+Wstępna obserwacja wizualna: warianty `trb78` są paskowane/siatkowe i nie
+wyglądają jak atlas; finaliści atlasu są przede wszystkim szarymi/paskowanymi
+kandydatkami `veff2dx`, nie fioletowo-czerwonym atlasem części. To nadal
+ocena do potwierdzenia przez właściciela, nie dowód runtime. Probe
+współdzielonej CLUT został przerwany po błędzie kształtu i nie ma końcowego
+JSON-a; jego częściowy stdout nie jest wynikiem skanowania.
+
+Nowy indeks zawiera też listę wykonanych skanów „nie powtarzać”, wyniki
+katalogu/hashy/adresowania i ograniczenia dowodowe. Każdy kolejny zestaw
+kandydatów ma otrzymać nowy arkusz, manifest i wpis w dokumentacji przed
+kolejnymi wnioskami.
