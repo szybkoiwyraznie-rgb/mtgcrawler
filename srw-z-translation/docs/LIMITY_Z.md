@@ -211,3 +211,22 @@ są rozłączne z plikami PR #47 (`docs/TEXTURES.md`,
 wpisy tam dopisuje się po scaleniu obu PR-ów, żeby appendy na końcu
 pliku nie konfliktowały. Oba PR-y bazują na `main` (`e47a3ec`);
 kolejność scalania dowolna.
+
+## 9. Dostawa pakietu v4 na Drive (2026-12-28)
+
+Po akceptacji właściciela pakiet v4 wystawiono na Dysk dla Tłumacza:
+
+| | |
+|---|---|
+| plik na Drive | `plik_dla_tlumacza_v4.zip` (folder `SRWZ`) |
+| Drive id | `1dngQPiPDvhIb7eBwLSrDWQ5FY44a9uLG` |
+| rozmiar | 4 137 451 B |
+| SHA-256 | `57d2a54f46917d0ac03ccaee9a084d2b44977df9d83988e22e7f1095c3f43aff` |
+| MD5 (Drive = lokalny ✓) | `49f1caad2026c357a546d3e8199745fd` |
+| zawartość | `README.md` + `sceny.zip` (204 sceny, 66 356 `PL:`) + `widoki.zip` (28 972 `PL:`) |
+
+Źródło w repo: `build/plik_dla_tlumacza.zip` (odtwarzalny:
+`python3 tools/build_translator_package.py` na plikach z
+`local/inputs/data/`). Zwrot Tłumacza: wypełnione MD z `sceny.zip`
+i `widoki.zip` — dialogi wgrywamy `apply_pl_translation.py`,
+widoki czekają na narzędzia (§7 pkt 5).
