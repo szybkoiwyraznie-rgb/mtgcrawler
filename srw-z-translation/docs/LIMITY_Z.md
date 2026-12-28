@@ -461,3 +461,36 @@ Treści (które elementy i limity) bez zmian względem v10 — to wyłącznie
 przebudowa zapisu elementów i instrukcji.
 ZIP v11: 3 679 007 B, SHA-256 4d26254b31237a51725d075d9cbc034675601ff58b869116e8e565fe1edf097c,
 MD5 1d307d79cef0fc8f85a6d3fd61a7044d.
+
+## 16. Pakiet v12 (2026-12-28) — format bez powtarzanych instrukcji
+
+Uwaga właściciela do v11: ta sama instrukcja przy każdym elemencie („co linijkę
+powtarzasz to samo"). Od v12 objaśnienie jest **raz na górze każdego pliku**,
+a element ma tylko krótkie linie kontekstu nad `limit:` — dokładnie:
+
+    105. [Dialog]
+       mówi: デンゼル
+       limit: do 98 znaków
+       JP: 「スクランブルから１分１５秒で出撃か。
+       まあ合格点だな」
+       PL:
+
+- Sceny: `mówi: X` (zamiast długiej linii `kontekst:`), limit przed JP.
+  Uwaga na górze każdego pliku scen: nazwisko mówcy tylko do czytania
+  (pisownia w 00_postacie.md), nawiasy 「」 zachować po polsku.
+- Widoki: linie `seria:`/`właściciel:`/`postać:`/`mechy:`/`część:`/
+  `spirit:`/`termin:`/`umiejętność:` bez prefiksu `kontekst:`, limit przed JP;
+  uwaga formatu raz na górze pliku.
+- Parser: rozpoznaje linię `mówi:` (mówca), pliki v11 (`kontekst:`) nadal
+  rozumie. JP każdego elementu po parsowaniu identyczny z v11 (zweryfikowane
+  maszynowo na wszystkich plikach); mówcy narracji są teraz przechwytywani
+  (w v11 parser ich nie widział).
+- Uwaga środowiskowa: w trakcie pracy nad v12 workspace utracił katalog
+  `local/inputs/data/` (pliki gry właściciela). Pakiet v12 powstał przez
+  mechaniczną transformację plików v11 (format — treść i limity bez zmian);
+  builder i parser w repo są już w wersji v12. Do kolejnych przebudów od
+  danych gry trzeba przywrócić pliki wejściowe (stage.bin, compdata.bn,
+  SLPS_258.87, srvc.bin, HSFC.BIN, mapname.bin, MtVZknPt.bin, MtVZknRt.bin).
+
+ZIP v12: 3 503 683 B, SHA-256 579b5b9bc64f090acdf575e2805d2636414d9fa75f0b4b0607c465dc82301728,
+MD5 3966ae29be1b57109c7751fca82a3484.

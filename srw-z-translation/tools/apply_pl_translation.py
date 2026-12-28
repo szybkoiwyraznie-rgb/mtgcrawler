@@ -26,8 +26,9 @@ and refuses to write if any row fails the box check or relocation
 locked, as upstream.
 
 Matching logic:
-  - MD files show the body text under a JP: marker (v11); speaker is a
-    kontekst: line (old files: speaker inside the label)
+  - MD files show the body text under a JP: marker (v12); speaker is a
+    short 'mówi:' context line above limit: (older files: kontekst:
+    line, or speaker inside the label)
   - stage.bin rows are full: "speaker\n「body」"
   - We match by the JP body text, then construct the full row
     as "speaker\n{pl_text}" for the relocation writer
@@ -198,14 +199,15 @@ def extract_all_rows(path: Path) -> list[dict]:
 def parse_md_pl(text: str) -> list[dict]:
     """Parse an MD file and extract PL translations with their JP source.
 
-    v11 format per element:
+    v12 format per element:
         N. [Label]
-           kontekst: ... (read-only, never collected as JP)
-           JP: <text to translate> (+ indented continuation lines)
+           short context lines (mówi:/seria:/właściciel:/... read-only)
            limit: ...
+           JP: <text to translate> (+ indented continuation lines)
            PL: <polish>
-    Old-format files (JP text right after the label, speaker inside
-    the label as [Dialog - X]) are still understood as a fallback.
+    v11 files (kontekst: lines, JP before limit) and old-format files
+    (JP text right after the label, speaker inside the label as
+    [Dialog - X]) are still understood as fallbacks.
 
     Returns list of {'jp_body': ..., 'pl': ..., 'speaker': ...}
     """
@@ -231,6 +233,12 @@ def parse_md_pl(text: str) -> list[dict]:
         if current is None:
             continue
         stripped = line.strip()
+        if stripped.startswith('mówi:'):
+            in_jp = False
+            sp = stripped[5:].strip()
+            if sp and current['speaker'] is None:
+                current['speaker'] = sp
+            continue
         if stripped.startswith('kontekst:'):
             in_jp = False
             km = re.search(r'mówi\s+(\S+)', stripped)
