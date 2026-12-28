@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 12
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 13
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -11,8 +11,8 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    legenda tras w `spis-scen.md`). Do wpisania: **66082 linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
-   Do wpisania: **29530 linii `PL:`** (razem w całym pakiecie
-   **95612**).
+   Do wpisania: **29537 linii `PL:`** (razem w całym pakiecie
+   **95619**).
 3. Każdy element ma tę samą budowę: krótkie linie kontekstu nad `limit:`
    (tylko do czytania), potem `JP:` (tekst do przetłumaczenia) i `PL:`
    (**polski wpisujesz po `PL:`**).
@@ -40,8 +40,9 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
 - `JP:` — **dokładnie ten tekst tłumaczysz**, nic więcej i nic z linii
   kontekstowych. Jeśli tekst ma kilka linii, kolejne linie są **wcięte
   trzema spacjami** pod `JP:`.
-- W dialogach i narracji nawiasy `「」` / `（…）` są częścią kwestii pokazywanej
-  w grze — **zachowaj je w polskim tekście** na początku i na końcu kwestii.
+- Nawiasów `「」` / `（…）` po `PL:` **nie wpisuj** — dopisuje je narzędzie
+  przy zapisie (limit przy kwestii już uwzględnia je w koszcie). Jeśli je
+  mimo to wpiszesz, narzędzie zdejmie je i dopisze raz — nic się nie podwoi.
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
@@ -67,8 +68,8 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
    `00_postacie.md` i tam ich potem używasz w dialogach.
 6. Tekst japoński pokazujemy **bez znaków, których nie widać**: bez wcięć, bez pustych
    linii, bez znaczników formatowania. To, jak tekst jest ustawiony na ekranie,
-   odtwarzają narzędzia — Ty piszesz sam tekst. (Wyjątek: nawiasy `「」` i `（…）`
-   w dialogach i narracji są częścią widocznej kwestii — je zachowujesz.)
+   odtwarzają narzędzia — Ty piszesz sam tekst. (Nawiasy `「」` i `（…）`
+   dopisuje narzędzie — nie wpisuj ich po `PL:`.)
 
 ## 3. Limity
 
@@ -78,7 +79,8 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
 
 - **Dialogi i narracja (`sceny.zip`):** okno gry to **3 linie × 34 kolumny**.
   Limit przy kwestii to wyłącznie budżet wyświetlania: ile polskich znaków
-  mieści okno po odjęciu nawiasów i rozwinięć tokenów (`$n` zajmuje 7 kolumn,
+  mieści okno po odjęciu nawiasów (dopisywanych przez narzędzie)
+  i rozwinięć tokenów (`$n` zajmuje 7 kolumn,
   `$F` 14, choć widać 2 znaki) — typowo **98 znaków**, mniej przy tokenach.
   Długość tekstu **nie jest** ograniczona długością japońskiego oryginału:
   jeśli polska kwestia jest dłuższa niż miejsce po oryginale w pliku gry,
@@ -170,7 +172,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 11: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 13: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -194,5 +196,5 @@ jednoznaczny: krótkie linie kontekstu nad `limit:` (tylko do czytania —
 wyjaśnione raz na górze każdego pliku, bez powtarzania przy każdym
 elemencie), `JP:` (to tłumaczysz), `PL:` (tu piszesz po polsku);
 w scenach nazwisko mówcy (`mówi:`) jest tylko kontekstem, a nawiasy 「」
-zachowujesz w polskim tekście.
+dopisuje narzędzie (po `PL:` ich nie wpisujesz).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

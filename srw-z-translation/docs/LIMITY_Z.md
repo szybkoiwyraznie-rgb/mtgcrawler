@@ -535,3 +535,50 @@ Pytania tłumacza po przekazaniu pakietu v12; odpowiedzi i wdrożone poprawki ko
 
 Stan: poprawki tekstów buildera i walidacja importera w kodzie; pakiet ZIP
 bez zmian do czasu przywrócenia plików wejściowych i przebudowy.
+
+## 18. Pakiet v13 (2026-12-28) — binarki z Drive, Q6 mówcy cytatów, Q8 ogon mechów
+
+Pliki gry przywrócone z Google Drive (folder SRWZ → „rozpakowane ISO”:
+DATA/ z compdata.bn/stage.bin/HSFC.BIN/MtVZkn*, btl/ z srvc.bin/srvc.seg,
+MAP/ z mapname.bin, korzeń z SLPS_258.87) — tematyka §17 pkt 6 i 8
+rozstrzygnięta, pakiet przebudowany od gry (nie transformacją).
+
+**Q8 — alignment mech→broń w ogonie.** Kotwice DP kończyły się na mechu 327;
+ekstrapolowany dryf trafiał w ogon o ~38 segmentów (prawdziwy dryf od
+Nirvash the END (714) to 75–92). Naprawa: jawne nadpisania
+`_ALIGN_OVERRIDES` w compdata_index.py (99 mechów), zweryfikowane sygnaturami
+broni z opisów encyklopedii ZKN: Balgola 733–748 ↔ segmenty 655–670
+(1号機=レイ・ストレイターレット, 2号機=バーレイ・サイズ, 3号機=ジャック・カーバー,
+改=listy zintegrowane, Glory=ザ・グローリー・スター), Gunleon 749–753 ↔ 671–675
+(ライアット・ジャレンチ), Nirvash the END 714–717 ↔ 639–641
+(バスクード・クライシス), Chaos Leone/Anguis/Capel/Lemures/Shuroga
+(パイソン・シュート, バーン・レオン・グラップル, ディスキャリバー) przy stałym
+dryfie 78, Rick Dias (クレイ・バズーカ), Nike Kick (３連ショットキャノン);
+główne formy Aquarion (duże listy 592–597 przed blokiem Geo w tabeli broni).
+Mechy bez własnej listy broni: 光球 (785–788) i sloty zapasowe 予備.
+Wszystkie 2962 rekordy broni nadal przypisane; kotwice ≤327 bez zmian.
+Ograniczenie: mechy 675–713 (Kerubim兵/Vectors/Nirvash/Terminus/月光号/
+モンスーノ) nie mają jednoznacznie przypisanych list (kolejność tabeli broni
+≠ kolejność tabeli mechów w tym regionie) — ich bronie w 04_bronie.md są
+przypisane DP do mechów Aquarion/Kerubim z nazwami (błąd na poziomie
+konfiguracji, nie ma tu broni oryginalnych). Glosariusz 03_roboty:
+wszystkie nazwy mechów poza slotami zapasowymi 予備N (wraca 7 nazw:
+Vectors×6 i 収穫獣, dodane: 光球, ？？？, キャタレンジャー, ザンブル,
+ザンベース, ビアルⅠ世/Ⅲ世).
+
+**Q6 — mówcy cytatów bitewnych.** Blok srvc.bin = zestaw cytatów jednego
+pilota; okrzyki ataku nazywają własne bronie mówcy. Builder (srvc_speaker_map)
+punktuje bloki przeciw listom broni mechów (dopasowanie szkieletowe nazw
+pozwalające na wydłużone okrzyki, ważenie rzadkością, bonus za nazwę mecha,
+kara za wołaczowe wzmianki pilotów-adresatów — linie wsparcia). Akceptacja
+tylko przy wyraźnej przewadze: poziom A (≥3.0 i ≥2× następny) podaje
+`mówi: <pilot>（<mech>）`, poziom B (≥1.5×) samą maszynę. Wynik: 17 346
+unikalnych tekstów w 02_cytaty_bitewne.md ma linię `mówi:` (z 23 703 tekstów
+srvc); teksty mówione przez >3 przypisanych pilotów to generyczne okrzyki
+i celowo bez atrybucji (18 tekstów). Cytaty z puli COMPDATA bez zmian.
+
+Pakiet: VERSION 13, 95 619 slotów, ZIP 3 538 696 B,
+SHA-256 b822005dbef0f2ab85f2f1248c554659538a114ec995bf3b4172fa196c7bed9c.
+Teksty JP identyczne z v12 we wszystkich plikach poza 03_roboty.md
+(+7 nazw, nic usunięte); w 02 dodane linie `mówi:`, w 04 poprawione
+linie `mechy:` dla maszyn oryginalnych.

@@ -1060,7 +1060,11 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
     robots_data = []
     for mech_name, data in mech_weapons.items():
         zkn_entry = robo_zkn.get(mech_name)
-        if not data['weapons'] and not zkn_entry:
+        # Spare-slot placeholder records (予備N) are not glossary
+        # robots. Every other mech name stays in the glossary even
+        # without an encyclopedia entry or an attributed weapon
+        # list (e.g. the Vector units, which have neither).
+        if re.fullmatch(r'予備\d+', mech_name):
             continue
         series = cdi.zkn_entry_series(zkn_entry) if zkn_entry else ''
         desc = cdi.zkn_entry_description(zkn_entry) if zkn_entry else ''
