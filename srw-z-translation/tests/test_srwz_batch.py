@@ -190,6 +190,26 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(report["summary"]["replacement_files"], 0)
         self.assertIn("TEXA", report["records"][0]["replacement_error"])
 
+    def test_shade_boost_preview_does_not_modify_raw_replacement(self):
+        inputs = self.root / "color-inputs"
+        inputs.mkdir()
+        (inputs / "direct.bin").write_bytes(make_tim2(texture.PSMCT32, 4, 4, tbw=4))
+        output = self.root / "color-out"
+        report, output = self.invoke(
+            "--input-dir", str(inputs), "--output-dir", str(output), "--factor", "1",
+            "--shade-boost-preview", "--shade-boost-saturation", "100",
+        )
+        decoded = [record for record in report["records"] if record["status"] == "decoded"]
+        self.assertEqual(len(decoded), 1)
+        record = decoded[0]
+        original = output / record["original"]
+        replacement = output / record["replacement_file"]
+        preview = output / record["color_preview"]["file"]
+        self.assertEqual(original.read_bytes(), replacement.read_bytes())
+        self.assertNotEqual(original.read_bytes(), preview.read_bytes())
+        self.assertEqual(report["summary"]["color_previews"], 1)
+        self.assertEqual(record["color_preview"]["saturation"], 100)
+
 
 if __name__ == "__main__":
     unittest.main()

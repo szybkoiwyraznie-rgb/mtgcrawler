@@ -433,6 +433,35 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(manifest["scale"]["dimensions"], [64, 32])
         self.assertEqual(manifest["canvas"]["padding"], "transparent right/bottom; no resampling")
 
+    def test_shade_boost_preview_is_separate_from_raw_xbrz(self):
+        # Use direct color here: the default synthetic PSMT4 palette is
+        # intentionally grayscale and cannot demonstrate a saturation change.
+        self.source.write_bytes(make_tim2(st.PSMCT32, 4, 4))
+        output = self.root / "color-out"
+        argv = [
+            "run", "--image", str(self.source), "--image-offset", "0",
+            "--output-dir", str(output), "--factor", "2",
+            "--shade-boost-preview", "--shade-boost-saturation", "100",
+        ]
+        with contextlib.redirect_stdout(io.StringIO()):
+            status = pipeline.main(argv)
+        self.assertEqual(status, 0)
+        import json
+        from PIL import Image
+        manifest = json.loads((output / "manifest.json").read_text())
+        with Image.open(output / "original.png") as original, Image.open(output / "xbrz_x2.png") as raw_hd, Image.open(output / "shadeboost_preview.png") as preview:
+            self.assertEqual(original.size, (4, 4))
+            self.assertEqual(raw_hd.size, (8, 8))
+            self.assertEqual(preview.size, raw_hd.size)
+            self.assertFalse(np.array_equal(np.asarray(preview), np.asarray(raw_hd)))
+            self.assertTrue(np.array_equal(
+                np.asarray(preview)[..., 3], np.asarray(raw_hd)[..., 3]
+            ))
+        self.assertEqual(manifest["scale"]["algorithm"], "xBRZ")
+        self.assertEqual(manifest["color_preview"]["algorithm"], "PCSX2-ShadeBoost-preview")
+        self.assertEqual(manifest["color_preview"]["saturation"], 100)
+        self.assertIn("not applied to replacements", manifest["color_preview"]["stage"])
+
 
 if __name__ == "__main__":
     unittest.main()

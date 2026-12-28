@@ -557,3 +557,26 @@ w ciele bloku `if` przed wykonaniem `set "PS=..."`. Zmieniono odwołanie na
 `` `!PS! -NoProfile `` i odrzuca starą postać `` `%PS% -NoProfile ``.
 To naprawa samego uruchamiania dialogu; nie zmienia pipeline’u tekstur ani
 nie stanowi potwierdzenia działania okna na Windows.
+
+## 2026-12-28 — opcjonalny podgląd PCSX2 Shade Boost
+
+Dodano jawnie włączany podgląd jasności, kontrasu, nasycenia i gammy według
+shadera PCSX2 v2.9.144. Wartości 50 są neutralne; zakres to 1–100. Transformacja
+dotyczy wyłącznie osobnego podglądu po skalowaniu, a surowe RGBA i alpha nie
+są modyfikowane. `originals/`, `hd/` i `replacements/` nie otrzymują efektu
+Shade Boost, ponieważ emulator stosuje go po złożeniu sceny, a nie podczas
+wczytywania replacement PNG. Nie jest to automatyczna korekta koloru ani
+dowód runtime.
+
+Właściciel zaakceptował dwa obrazy: Rand (`0x5a2b0`) i Setsuko (`0x9a6f0`).
+Ich „szary” wygląd pozostaje obserwacją, nie podstawą do wypalania korekty.
+Kontrola neutralnego profilu na obu zapisanych PNG-ach wykazała identyczne
+piksele i alpha, a hash-e źródeł pozostały zgodne z `review.json`. Raport
+kontroli znajduje się w ignorowanym
+`local/meaningful-review/shade-boost-validation.json`.
+
+Pełny syntetyczny suite: **47/47 OK w 7,080 s**. Testy pipeline’u i batcha
+potwierdzają oddzielenie podglądu od surowego xBRZ/replacementu oraz zachowanie
+alpha. Kontrola kit zbudowała ZIP z 52 plikami, w tym `tools/srwz_color.py`.
+Nie uruchamiano pełnego pipeline’u ISO ani testu PCSX2; nie jest to walidacja
+runtime.

@@ -48,6 +48,10 @@ class KitTests(unittest.TestCase):
                 kit.build(stage=PROJECT, zip_path=Path(temporary) / "should-not-exist.zip")
         self.assertTrue(PROJECT.is_dir())
 
+    def test_builder_includes_shade_boost_preview_dependency(self):
+        self.assertIn("srwz_color.py", kit.TOOL_FILES)
+        self.assertTrue((PROJECT / "tools" / "srwz_color.py").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

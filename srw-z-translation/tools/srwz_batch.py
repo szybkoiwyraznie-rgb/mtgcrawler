@@ -5,9 +5,12 @@ This is the owner-side entry point for the complete local workflow.  It reads
 an ISO9660 image (or an already extracted directory) without modifying either,
 finds structural TIM2 pictures in raw files and sequentially decoded BanLZ
 records, writes original PNGs, and scales them with the vendored xBRZ when
-requested.  PCSX2 replacement names are emitted only when the required GS
-hashes can actually be calculated.  Ambiguous palette/TEXA/region cases are
-listed in ``report.json`` rather than silently guessed.
+requested.  Optional Shade Boost previews are written separately and never
+replace the raw originals, xBRZ outputs, or PCSX2 replacements: PCSX2 applies
+that display effect after scene composition.  PCSX2 replacement names are
+emitted only when the required GS hashes can actually be calculated.
+Ambiguous palette/TEXA/region cases are listed in ``report.json`` rather than
+silently guessed.
 
 No game bytes are uploaded by this program.  The output is entirely local.
 """
@@ -27,10 +30,12 @@ import numpy as np
 
 try:  # Direct execution from a kit and package-style imports in tests.
     from . import iso9660
+    from . import srwz_color as color
     from . import srwz_texture as texture
     from . import xbrz
 except ImportError:  # pragma: no cover - used by the Windows BAT
     import iso9660
+    import srwz_color as color
     import srwz_texture as texture
     import xbrz
 
@@ -372,6 +377,10 @@ class BatchRunner:
         self.alpha_explicit = any(
             value is not None for value in (args.alpha_ta0, args.alpha_ta1, args.alpha_aem)
         )
+        # This is a separate visual preview only.  The raw RGBA array continues
+        # through xBRZ and into replacements, because PCSX2 applies Shade Boost
+        # after scene composition rather than while loading a replacement PNG.
+        self.color_preview = color.preview_from_args(args)
 
     def _texture_hash(self, picture: dict, data: bytes) -> tuple[str | None, str | None]:
         direct_alpha = picture["psm"] in (texture.PSMCT16, texture.PSMCT24)
@@ -552,6 +561,7 @@ class BatchRunner:
             _write_png(original, rgba)
             scaled, scale_error = self._scale(rgba)
             hd_path: Path | None = None
+            preview_path: Path | None = None
             if scale_error:
                 self.warnings.append(f"{source} @{picture['tim2_off']:x} {suffix}: {scale_error}")
             else:
@@ -560,6 +570,12 @@ class BatchRunner:
                 else:
                     hd_path = self.output / "hd" / f"{cid}.png"
                     _write_png(hd_path, scaled)  # type: ignore[arg-type]
+                if self.color_preview is not None:
+                    # Do not feed the display-stage effect back into hd/ or
+                    # replacements/.  The preview is for visual comparison only.
+                    preview = self.color_preview.apply(scaled)  # type: ignore[arg-type]
+                    preview_path = self.output / "previews" / f"{cid}.png"
+                    _write_png(preview_path, preview)
 
             name: str | None = None
             replacement_error: str | None = scale_error
@@ -600,6 +616,10 @@ class BatchRunner:
                 "alpha_explicit": self.alpha_explicit,
                 "original": str(original.relative_to(self.output)),
                 "hd": str(hd_path.relative_to(self.output)) if hd_path is not None else None,
+                "color_preview": None if preview_path is None else {
+                    "file": str(preview_path.relative_to(self.output)),
+                    **self.color_preview.as_dict(),  # type: ignore[union-attr]
+                },
                 "tex0_hash": tex0_hash, "clut_hash": clut_hash,
                 # Keep the candidate name visible even when a collision or a
                 # missing TEXA/region prevents a safe output file.
@@ -680,6 +700,7 @@ def _run(args: argparse.Namespace) -> dict:
         "pictures_processed": processed,
         "dry_run": bool(args.dry_run),
         "decoded_candidates": sum(r["status"] == "decoded" for r in runner.records),
+        "color_previews": sum(r.get("color_preview") is not None for r in runner.records),
         "unresolved_records": sum(r["status"] == "unresolved" for r in runner.records),
         # A decoded preview can still lack a safe PCSX2 output file (TEXA,
         # region, palette or collision).  Keep that state visible instead of reporting
@@ -711,6 +732,8 @@ def _run(args: argparse.Namespace) -> dict:
             "replacement_name is a candidate; replacement_file is present only for a safe canonical output.",
             "Duplicate names and conflicting outputs are listed in warnings and replacement_collision/replacement_conflict.",
             "xBRZ is used whenever factor > 1; there is no NEAREST fallback.",
+            "Shade Boost previews are separate post-scale visual comparisons; originals, hd and replacements remain raw.",
+            "PCSX2 applies Shade Boost after scene composition, so baking it into replacements can double the display effect.",
         ],
     }
     (runner.output / "report.json").write_text(
@@ -723,14 +746,17 @@ def _run(args: argparse.Namespace) -> dict:
     readme = (
         "SRW Z local HD texture output\n"
         "=============================\n\n"
-        "originals/  decoded source-resolution candidates\n"
-        "hd/         genuine xBRZ-scaled candidates (when factor > 1)\n"
-        "replacements/  safe canonical outputs with computable PCSX2-style names\n"
+        "originals/  decoded source-resolution candidates (raw RGBA)\n"
+        "hd/         genuine xBRZ-scaled candidates (when factor > 1; raw RGBA)\n"
+        "previews/   optional PCSX2 Shade Boost visual previews only; never copy these to replacements\n"
+        "replacements/  safe canonical outputs with computable PCSX2-style names (raw RGBA)\n"
         "conflicts/  colliding names preserved instead of overwritten\n"
         "report.json  source/error/collision audit; replacement_name is a candidate and replacement_file is the safe output\n\n"
         "Copy replacements/ into PCSX2 textures/SLPS-25887/replacements/ "
         "and enable texture replacements only after reviewing report.json. "
         "No runtime association is claimed by this package.\n"
+        "PCSX2 Shade Boost is a post-scene display effect. Previews are not replacements;\n"
+        "baking that effect into replacements can apply the boost twice in PCSX2.\n"
     )
     (runner.output / "README.txt").write_text(readme, encoding="utf-8")
     return report
@@ -745,6 +771,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--factor", type=int, choices=range(1, 7), default=4,
                         help="xBRZ factor; 1 writes originals only (default: 4)")
     parser.add_argument("--library", type=Path, help="optional xBRZ shared library")
+    parser.add_argument(
+        "--shade-boost-preview", action="store_true",
+        help="write separate PCSX2 Shade Boost previews; never alter replacements",
+    )
+    parser.add_argument("--shade-boost-brightness", type=int, choices=range(1, 101), default=50)
+    parser.add_argument("--shade-boost-contrast", type=int, choices=range(1, 101), default=50)
+    parser.add_argument("--shade-boost-saturation", type=int, choices=range(1, 101), default=50)
+    parser.add_argument("--shade-boost-gamma", type=int, choices=range(1, 101), default=50)
     parser.add_argument("--alpha-ta0", type=int)
     parser.add_argument("--alpha-ta1", type=int)
     parser.add_argument("--alpha-aem", type=int, choices=(0, 1))

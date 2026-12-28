@@ -40,9 +40,11 @@ tools/vendor/xbrz. Szczegóły wheel i ich hashes: WHEELS.md i wheels/SHA256SUMS
 
 WYNIK
 -----
-originals/       zdekodowane kandydaty w rozdzielczości źródłowej
-hd/              prawdziwe xBRZ, gdy faktor > 1
-replacements/    bezpieczne kanoniczne pliki z kandydackimi nazwami PCSX2
+originals/       surowe zdekodowane kandydaty w rozdzielczości źródłowej
+hd/              surowe prawdziwe xBRZ, gdy faktor > 1
+previews/        opcjonalne podglądy Shade Boost tylko w CLI Pythona;
+                 nigdy nie kopiuje się ich jako replacementów
+replacements/    surowe bezpieczne kanoniczne pliki z kandydackimi nazwami PCSX2
 conflicts/       kolizje nazw zachowane zamiast nadpisywania; przy różnej
                  zawartości żaden kandydat tej nazwy nie jest gotowym plikiem
 report.json      źródła, hashe, błędy, kolizje i nierozstrzygnięte przypadki;
@@ -67,6 +69,12 @@ wybierane tylko z jawnie obecnych struktur CLUT albo z jawnie podanych
 wariantów; nie zgaduje się ich z duplikatów, podobieństwa pikseli ani nazw.
 Nierozstrzygnięte mipa, regiony, transfery, CLUT/CSM i TEXA są w report.json.
 Nie ma fallbacku NEAREST: błąd xBRZ nie tworzy cicho gorszego replacementu.
+
+Kolor: PCSX2 Shade Boost jest efektem po złożeniu sceny, a nie konwersją
+wczytywanego PNG. Surowe originals/, hd/ i replacements/ są celowo pozostawione
+bez wypalania tego efektu. Opcja --shade-boost-preview w tools/srwz_batch.py
+lub tools/srwz_pipeline.py tworzy tylko oddzielny podgląd; nie należy go
+wypalać w replacementach, jeśli Shade Boost jest włączony w PCSX2.
 
 Dla direct-color PSMCT16/PSMCT24 nazwy wymagają jawnych wartości TEXA. Jeśli
 są znane z wcześniejszej kontroli, można je przekazać przez zmienne:

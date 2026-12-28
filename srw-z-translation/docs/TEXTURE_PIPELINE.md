@@ -25,6 +25,8 @@ zatwierdzonego pipeline'u ani zastępować prawdziwego xBRZ przez NEAREST.
   jawnie wybrana paleta, hashe XXH3 i nazwy podmian.
 - `tools/srwz_pipeline.py` — lokalne ekstrakcja jednego kandydata, manifest,
   opcjonalne xBRZ i opcjonalne przezroczyste dopełnienie canvasu.
+- `tools/srwz_color.py` — opcjonalny, osobny podgląd PCSX2 Shade Boost
+  (jasność, kontrast, nasycenie i gamma); nie zmienia surowych RGBA ani alpha.
 - `tools/xbrz.py` + `tools/xbrz_wrapper.cpp` — budowa i wywołanie xBRZ przez C ABI,
   bez SDL i bez fallbacku NEAREST.
 - `tools/gs_tables.py` — tabele GS z PCSX2 v2.9.144; źródło i licencja są opisane
@@ -94,6 +96,37 @@ przeskalowania; nie udają niecałkowitego skalowania xBRZ. Na przykład
 `--factor 4 --canvas-width 3840 --canvas-height 2160` tworzy canvas 4K z
 przezroczystym dopełnieniem, a nie wypełniony obraz 4K. Decyzje o prawdziwym
 pakiecie 4K pozostają otwarte.
+
+### Kolor i PCSX2 Shade Boost
+
+Właściciel potwierdził, że dwa testowe obrazy (`0x5a2b0` — Rand i `0x9a6f0` —
+Setsuko) są poprawnymi bitmapami postaci. Ich „szary” wygląd nie jest
+wykrywanym błędem strukturalnego dekodowania: PCSX2 może dodatkowo
+podkręcać kolor podczas renderowania. PCSX2 v2.9.144 wykonuje **Shade Boost
+po złożeniu sceny**, a loader replacement PNG kopiuje surowe RGBA. Dlatego
+nie wypalamy automatycznie tego efektu w `originals/`, `hd/` ani
+`replacements/` — wypalenie mogłoby podwoić efekt w emulatorze.
+
+Do kontroli wizualnej można jawnie włączyć osobny podgląd:
+
+```bash
+python3 srw-z-translation/tools/srwz_pipeline.py run \
+  --image srw-z-translation/local/inputs/data/KvMData.bin --image-offset 0x5a2b0 \
+  --palette srw-z-translation/local/inputs/data/KvMData.bin --palette-offset 0x5a2b0 \
+  --palette-unit 0 --palette-permutation tested-256 \
+  --factor 4 --shade-boost-preview \
+  --shade-boost-brightness 50 --shade-boost-contrast 50 \
+  --shade-boost-saturation 50 --shade-boost-gamma 50 \
+  --output-dir srw-z-translation/local/out/color-preview
+```
+
+Cztery wartości używają skali PCSX2 **1–100**, z neutralnym domyślnym `50`;
+ale trzeba podać rzeczywiste ustawienia Shade Boost, jeśli mają odwzorowywać
+konkretny obraz emulatora. Podgląd zapisuje `shadeboost_preview.png` i opis w
+`manifest.json` (`color_preview`). W batchu `srwz_batch.py` pliki trafiają do
+`previews/`; `originals/`, `hd/` i `replacements/` pozostają surowe. To jest
+przybliżenie CPU shader'a z clampowaniem i zaokrągleniem 8-bit, nie dowód
+pikselowej zgodności z GPU ani potwierdzenie runtime.
 
 Osobno można zbudować bibliotekę i skalować PNG:
 

@@ -14,7 +14,9 @@ it from filename similarity, duplicate colors, or a coincidental pixel match.
 Factor 1 writes only the decoded original.  Factors 2--6 call the vendored
 xBRZ implementation.  Optional canvas dimensions add transparent padding;
 they do not pretend that a non-integer xBRZ scale or a PCSX2 runtime test has
-been performed.
+been performed.  ``--shade-boost-preview`` writes a separate post-scale visual
+preview; the decoded original and xBRZ output remain raw because PCSX2 applies
+Shade Boost after scene composition, not while loading replacement PNGs.
 """
 from __future__ import annotations
 
@@ -28,9 +30,11 @@ from typing import Sequence
 import numpy as np
 
 try:
+    from . import srwz_color as color
     from . import srwz_texture as texture
     from . import xbrz
 except ImportError:  # direct script execution
+    import srwz_color as color
     import srwz_texture as texture
     import xbrz
 
@@ -125,6 +129,21 @@ def run(args: argparse.Namespace) -> dict:
         canvas_path = output_dir / "canvas.png"
         Image.fromarray(scaled, "RGBA").save(canvas_path, format="PNG")
         manifest["canvas"] = {**canvas, "file": canvas_path.name, "sha256": _sha256(canvas_path)}
+
+    # Keep the decoded and xBRZ outputs untouched.  PCSX2 applies Shade Boost
+    # after scene composition, so a baked-in preview would otherwise be boosted
+    # a second time when the replacement is displayed.
+    preview_profile = color.preview_from_args(args)
+    if preview_profile is not None:
+        preview = preview_profile.apply(scaled)
+        preview_path = output_dir / "shadeboost_preview.png"
+        Image.fromarray(preview, "RGBA").save(preview_path, format="PNG")
+        manifest["color_preview"] = {
+            **preview_profile.as_dict(),
+            "file": preview_path.name,
+            "dimensions": [preview.shape[1], preview.shape[0]],
+            "sha256": _sha256(preview_path),
+        }
     manifest_path = output_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return manifest
@@ -148,6 +167,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     run_parser.add_argument("--alpha-aem", type=int, choices=(0, 1), default=0)
     run_parser.add_argument("--factor", type=int, choices=range(1, 7), default=1)
     run_parser.add_argument("--library", type=Path)
+    run_parser.add_argument(
+        "--shade-boost-preview", action="store_true",
+        help="write a separate PCSX2 Shade Boost preview; never alter replacements",
+    )
+    run_parser.add_argument("--shade-boost-brightness", type=int, choices=range(1, 101), default=50)
+    run_parser.add_argument("--shade-boost-contrast", type=int, choices=range(1, 101), default=50)
+    run_parser.add_argument("--shade-boost-saturation", type=int, choices=range(1, 101), default=50)
+    run_parser.add_argument("--shade-boost-gamma", type=int, choices=range(1, 101), default=50)
     run_parser.add_argument("--canvas-width", type=int)
     run_parser.add_argument("--canvas-height", type=int)
     run_parser.add_argument("--output-dir", type=Path, required=True)

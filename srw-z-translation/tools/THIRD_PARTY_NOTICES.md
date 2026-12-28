@@ -15,3 +15,13 @@ is our small C ABI adapter and does not use SDL.
 PCSX2 is distributed under GNU GPL v3; the license text is reproduced in
 `vendor/PCSX2-COPYING.GPLv3`.  The constants describe hardware layouts, not
 proof of SRW Z runtime state.
+
+## PCSX2 Shade Boost preview
+
+`srwz_color.py` implements the brightness/contrast/saturation/gamma operation
+from PCSX2's `bin/resources/shaders/*/shadeboost.*` at tag `v2.9.144`, using
+the same 1..100 setting scale and division by 50 as `GSDevice::ShadeBoost`.
+PCSX2 is distributed under GNU GPL v3 or later; the license text is reproduced
+in `vendor/PCSX2-COPYING.GPLv3`.  This is a CPU preview approximation with
+explicit clamping and 8-bit rounding, not a claim of pixel-identical GPU
+rendering or of the owner's PCSX2 settings.

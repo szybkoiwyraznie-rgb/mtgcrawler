@@ -24,7 +24,7 @@ ROOT_FOLDER = "SRW_Z_HD_INSTALLER"
 
 TOOL_FILES = [
     "hash_file.py", "iso9660.py", "srwz_batch.py", "srwz_pipeline.py",
-    "srwz_texture.py", "gs_tables.py", "xbrz.py", "xbrz_wrapper.cpp",
+    "srwz_color.py", "srwz_texture.py", "gs_tables.py", "xbrz.py", "xbrz_wrapper.cpp",
     "THIRD_PARTY_NOTICES.md",
 ]
 KIT_FILES = [
