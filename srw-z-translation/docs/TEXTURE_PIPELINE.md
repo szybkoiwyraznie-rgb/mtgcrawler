@@ -32,8 +32,12 @@ zatwierdzonego pipeline'u ani zastępować prawdziwego xBRZ przez NEAREST.
 - `tools/vendor/xbrz/` — niezmienione źródło xBRZ z `atheros/xbrzscale`
   `a2d8dce723e8fab548bf8460b46eeebfc64abca6`.
 
-Wymagania: Python 3.10+, NumPy, Pillow, xxhash i `g++` z C++17 do budowy xBRZ.
-Biblioteka xBRZ jest artefaktem builda w ignorowanym `local/build/xbrz/`.
+Wymagania źródłowego checkoutu: Python 3.10+, NumPy, Pillow, xxhash i `g++`
+z C++17 do budowy xBRZ. Biblioteka xBRZ jest artefaktem builda w ignorowanym
+`local/build/xbrz/`; loader cache'uje ją według rzeczywistej ścieżki. Samodzielny
+kit Windows zawiera DLL xBRZ oraz offline wheels dla CPython 3.10–3.14 x64,
+więc instalacja zależności nie wymaga sieci ani kompilatora (patrz
+`../kit/WHEELS.md`).
 
 ### Zakres formatów i ograniczenia
 
@@ -56,7 +60,11 @@ obrazu jest odrzucany. Odrzucane są także nakładające się zapisy GS,
 nieparzyste szerokości 4-bitowego payloadu bez osobnego kontraktu wierszy,
 payloady o niezgodnej długości oraz formaty spoza listy. Dla PSMCT16/PSMCT24
 hash wymaga jawnego `AlphaMode`; wartości domyślne przekazywane przez CLI są
-wyłącznie założeniem podglądu, nie dowodem runtime TEXA.
+wyłącznie założeniem podglądu, nie dowodem runtime TEXA. Parser uwzględnia
+48-bajtowy nagłówek strukturalny dla `mip > 1` i odrzuca nieobsługiwany format
+alignment, ale sam łańcuch mipmap nadal nie jest dekodowany. W raporcie batch
+`replacement_pending` oddziela zdekodowany podgląd bez bezpiecznej nazwy od
+rekordu, którego nie udało się zdekodować.
 
 ## Użycie
 

@@ -27,13 +27,16 @@ zawarte w repozytorium.
    raport rozmiarów. Brak kompilacji/środowiska kończy się komunikatem błędu,
    nie cichym obrazem o niższej jakości.
 6. **Instalator właściciela** — `INSTALUJ_HD.bat` oraz komplet plików źródłowych
-   w kit: wybór ISO i katalogu wyjścia, lokalny venv/zależności, dry-run,
-   log, SHA-256 ISO i pakietu, bez dotykania oryginału. Instrukcja końcowa
+   w kit: wybór ISO i katalogu wyjścia, lokalny venv, offline wheels dla
+   CPython 3.10–3.14 x64, dołączony Windows x64 xBRZ DLL, dry-run, log,
+   SHA-256 ISO i pakietu, bez dotykania oryginału. Instrukcja końcowa
    wskazuje dokładnie, gdzie skopiować wynik i jakie ustawienia PCSX2 włączyć.
 7. **Weryfikacja** — syntetyczne ISO i TIM2 przechodzą end-to-end; testy
-   jednostkowe i kompilacja xBRZ przechodzą. Test na prawdziwym ISO/PCSX2 jest
-   oznaczony jako wymagany od właściciela, dopóki nie ma jego wyniku. Nie
-   ogłasza się pełnej kolekcji ani działania replacements bez dowodu.
+   jednostkowe, rzeczywista kompilacja xBRZ i smoke test rozpakowanego ZIP-a
+   przechodzą. Test na prawdziwym ISO/PCSX2 jest oznaczony jako wymagany od
+   właściciela, dopóki nie ma jego wyniku. Nie ogłasza się pełnej kolekcji ani
+   działania replacements bez dowodu; wykonanie BAT na Windows również wymaga
+   potwierdzenia właściciela.
 
 ## Przepływ pracy
 

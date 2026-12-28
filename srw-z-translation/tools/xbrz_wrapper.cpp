@@ -4,9 +4,15 @@
 #include <vector>
 #include "vendor/xbrz/xbrz.h"
 
-extern "C" int srwz_xbrz_scale_rgba(const unsigned char* src,
-                                     unsigned char* dst,
-                                     int width, int height, int factor) {
+#if defined(_WIN32)
+#define SRWZ_XBRZ_EXPORT __declspec(dllexport)
+#else
+#define SRWZ_XBRZ_EXPORT __attribute__((visibility("default")))
+#endif
+
+extern "C" SRWZ_XBRZ_EXPORT int srwz_xbrz_scale_rgba(const unsigned char* src,
+                                                     unsigned char* dst,
+                                                     int width, int height, int factor) {
     if (src == nullptr || dst == nullptr || width <= 0 || height <= 0 ||
         factor < 2 || factor > xbrz::SCALE_FACTOR_MAX) {
         return -1;

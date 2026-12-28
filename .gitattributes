@@ -12,3 +12,8 @@ srw-y-translation/data/s6-full/** -text
 # CRLF/whitespace out of whitespace checks.
 srw-z-translation/tools/vendor/xbrz/** binary
 srw-z-translation/tools/vendor/PCSX2-COPYING.GPLv3 binary
+
+# Required native tool dependency for the self-contained SRW Z Windows kit.
+srw-z-translation/kit/bin/*.dll binary
+srw-z-translation/kit/wheels/*.whl binary
+srw-z-translation/kit/wheels/licenses/*.txt binary

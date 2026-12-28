@@ -202,9 +202,11 @@ def parse_tim2(data: bytes, offset: int = 0) -> list[dict]:
 
     if offset < 0 or offset + 16 > len(data) or data[offset:offset + 4] != b"TIM2":
         raise TIM2Error("missing TIM2 header")
-    version, _fmt, count = struct.unpack_from("<BBH", data, offset + 4)
+    version, fmt, count = struct.unpack_from("<BBH", data, offset + 4)
     if version != 4 or not 1 <= count <= 64:
         raise TIM2Error(f"unsupported TIM2 header version/count: {version}/{count}")
+    if fmt != 0:
+        raise TIM2Error(f"unsupported TIM2 alignment format: {fmt}")
     pictures: list[dict] = []
     q = offset + 16
     for index in range(count):
@@ -214,16 +216,24 @@ def parse_tim2(data: bytes, offset: int = 0) -> list[dict]:
         header_size, clut_count = struct.unpack_from("<HH", data, q + 12)
         pfmt, mip, clut_type, image_type = struct.unpack_from("<BBBB", data, q + 16)
         width, height = struct.unpack_from("<HH", data, q + 20)
-        if header_size < 48 or total <= 0 or total < header_size + image_size + clut_size:
+        # OpenKh's TM2 MipMap structure is four mip registers plus eight
+        # sizes (48 bytes), immediately after the picture header.  Keep the
+        # structural offsets correct even though decoding a mip chain remains
+        # explicitly unsupported below.
+        mip_header_size = 48 if mip > 1 else 0
+        required_size = header_size + mip_header_size + image_size + clut_size
+        if header_size < 48 or total <= 0 or total < required_size:
             raise TIM2Error(f"invalid picture sizes at {q:#x}")
+        if q + total > len(data):
+            raise TIM2Error("picture total extent outside input")
         if not (0 < width <= 2048 and 0 < height <= 2048):
             raise TIM2Error(f"invalid dimensions at {q:#x}: {width}x{height}")
-        image_offset = q + header_size
+        image_offset = q + header_size + mip_header_size
         clut_offset = image_offset + image_size
         if image_offset + image_size > len(data) or clut_offset + clut_size > len(data):
             raise TIM2Error("picture extent outside input")
         tex0 = _u64(data, q + 24)
-        pictures.append({
+        picture = {
             "tim2_off": offset,
             "pic_index": index,
             "total": total,
@@ -248,7 +258,13 @@ def parse_tim2(data: bytes, offset: int = 0) -> list[dict]:
             "tex1": _u64(data, q + 32),
             "flags": _u32(data, q + 40),
             "texclut": _u32(data, q + 44),
-        })
+            "fmt": fmt,
+            "mip_header_size": mip_header_size,
+        }
+        if mip > 1:
+            picture["miptbp"] = list(struct.unpack_from("<4I", data, q + header_size))
+            picture["mip_sizes"] = list(struct.unpack_from("<8I", data, q + header_size + 16))
+        pictures.append(picture)
         q += total
     return pictures
 

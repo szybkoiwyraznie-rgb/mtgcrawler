@@ -9,8 +9,10 @@ from __future__ import annotations
 import argparse
 import ctypes
 import hashlib
+import os
 import subprocess
 import sys
+from functools import lru_cache
 from pathlib import Path
 from typing import Sequence
 
@@ -18,20 +20,35 @@ import numpy as np
 
 TOOLS_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = TOOLS_DIR.parent
+if os.name == "nt":
+    LIBRARY_NAME = "libsrwz_xbrz.dll"
+elif sys.platform == "darwin":  # pragma: no cover - platform-specific build
+    LIBRARY_NAME = "libsrwz_xbrz.dylib"
+else:
+    LIBRARY_NAME = "libsrwz_xbrz.so"
 DEFAULT_BUILD_DIR = PROJECT_ROOT / "local" / "build" / "xbrz"
-DEFAULT_LIBRARY = DEFAULT_BUILD_DIR / "libsrwz_xbrz.so"
+DEFAULT_LIBRARY = DEFAULT_BUILD_DIR / LIBRARY_NAME
+
+
+def bundled_library() -> Path | None:
+    """Find the optional native library shipped inside a self-contained kit."""
+
+    candidates = (
+        PROJECT_ROOT / "bin" / LIBRARY_NAME,
+        PROJECT_ROOT / "kit" / "bin" / LIBRARY_NAME,
+        TOOLS_DIR / "bin" / LIBRARY_NAME,
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 class XbrzError(RuntimeError):
     """The genuine xBRZ library could not be built, loaded, or called."""
 
 
-def build_library(build_dir: Path = DEFAULT_BUILD_DIR, *, force: bool = False) -> Path:
-    """Compile the C++17 xBRZ source and the small RGBA C ABI wrapper."""
-
-    build_dir = Path(build_dir)
-    library = build_dir / "libsrwz_xbrz.so"
-    stamp = build_dir / "libsrwz_xbrz.so.src-sha256"
+def _source_fingerprint() -> str:
     source = TOOLS_DIR / "vendor" / "xbrz" / "xbrz.cpp"
     wrapper = TOOLS_DIR / "xbrz_wrapper.cpp"
     if not source.is_file() or not wrapper.is_file():
@@ -42,35 +59,80 @@ def build_library(build_dir: Path = DEFAULT_BUILD_DIR, *, force: bool = False) -
             source_hash.update(path.name.encode("utf-8"))
             source_hash.update(path.read_bytes())
     source_hash.update(wrapper.read_bytes())
-    fingerprint = source_hash.hexdigest()
-    if library.exists() and not force and stamp.exists() and stamp.read_text().strip() == fingerprint:
+    return source_hash.hexdigest()
+
+
+def _library_is_current(library: Path, stamp: Path, fingerprint: str) -> bool:
+    return (library.is_file() and stamp.is_file()
+            and stamp.read_text(encoding="ascii").strip() == fingerprint)
+
+
+def build_library(build_dir: Path = DEFAULT_BUILD_DIR, *, force: bool = False) -> Path:
+    """Compile the C++17 xBRZ source and the small RGBA C ABI wrapper."""
+
+    build_dir = Path(build_dir)
+    library = build_dir / LIBRARY_NAME
+    stamp = build_dir / f"{LIBRARY_NAME}.src-sha256"
+    source = TOOLS_DIR / "vendor" / "xbrz" / "xbrz.cpp"
+    wrapper = TOOLS_DIR / "xbrz_wrapper.cpp"
+    fingerprint = _source_fingerprint()
+    if not force and _library_is_current(library, stamp, fingerprint):
         return library
     build_dir.mkdir(parents=True, exist_ok=True)
+    compiler = os.environ.get("CXX", "g++")
     command = [
-        "g++", "-std=c++17", "-O3", "-DNDEBUG", "-fPIC", "-shared",
+        compiler, "-std=c++17", "-O3", "-DNDEBUG", "-fPIC", "-shared",
         "-I", str(TOOLS_DIR), str(source), str(wrapper), "-o", str(library),
     ]
     try:
         subprocess.run(command, check=True, capture_output=True, text=True)
     except FileNotFoundError as exc:
-        raise XbrzError("g++ is required to build the vendored xBRZ library") from exc
+        raise XbrzError(
+            f"{compiler} is required to build xBRZ; use the bundled native library "
+            "or install a C++17 compiler"
+        ) from exc
     except subprocess.CalledProcessError as exc:
         detail = (exc.stderr or exc.stdout or str(exc)).strip()
         raise XbrzError(f"xBRZ compilation failed:\n{detail}") from exc
     if not library.is_file():
         raise XbrzError(f"compiler did not produce {library}")
     stamp.write_text(fingerprint + "\n", encoding="ascii")
+    _load_library_path.cache_clear()
     return library
 
 
 def _load_library(library_path: Path | None = None, *, build: bool = True):
-    path = Path(library_path) if library_path is not None else DEFAULT_LIBRARY
-    if build and (library_path is None or not path.exists()):
-        path = build_library(path.parent)
-    elif not path.exists():
-        raise XbrzError(f"xBRZ library does not exist: {path}")
+    bundled = bundled_library() if library_path is None else None
+    if library_path is not None:
+        # An explicitly selected library is a caller-owned artifact.  Never
+        # silently replace a misspelled path with a different build.
+        path = Path(library_path)
+        if not path.is_file():
+            raise XbrzError(f"xBRZ library does not exist: {path}")
+    elif bundled is not None:
+        # A self-contained kit must use its bundled binary, including when a
+        # stale local build happens to exist beside the kit.
+        path = bundled
+    else:
+        # In a source checkout, build_library is the cache-aware operation: it
+        # returns an existing library when its source fingerprint matches and
+        # rebuilds only when the library is missing or stale.  In particular,
+        # do not call it unconditionally on every scale_rgba invocation.
+        path = DEFAULT_LIBRARY
+        stamp = path.parent / f"{LIBRARY_NAME}.src-sha256"
+        if build and not _library_is_current(path, stamp, _source_fingerprint()):
+            path = build_library(path.parent)
+        if not path.is_file():
+            raise XbrzError(f"xBRZ library does not exist: {path}")
+    return _load_library_path(str(path))
+
+
+@lru_cache(maxsize=8)
+def _load_library_path(path: str):
+    """Load one native library once per actual path in this process."""
+
     try:
-        library = ctypes.CDLL(str(path))
+        library = ctypes.CDLL(path)
     except OSError as exc:
         raise XbrzError(f"cannot load xBRZ library {path}: {exc}") from exc
     function = library.srwz_xbrz_scale_rgba

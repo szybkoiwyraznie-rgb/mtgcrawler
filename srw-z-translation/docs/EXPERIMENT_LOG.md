@@ -463,3 +463,40 @@ Dodatkowy efemeryczny harness porównał rekonstrukcję pamięci GS, kolejność
 bloków, expanded reads i hashe dla 21 syntetycznych przypadków z niezależną
 skalarną transkrypcją PCSX2: wszystkie przeszły. To nadal walidacja syntetyczna,
 nie test emulatora ani nowe porównanie z danymi gry.
+
+## 2026-12-28 — samodzielny kit HD, offline zależności i smoke test ZIP-a
+
+Dodano owner-side `kit/INSTALUJ_HD.bat`, `kit/README_HD.txt`, Windows x64
+`kit/bin/libsrwz_xbrz.dll` z provenance oraz `tools/build_hd_kit.py` i
+`tools/hash_file.py`. Kit zawiera kod źródłowy, licencje i 15 niezmodyfikowanych
+wheel NumPy/Pillow/xxhash dla CPython 3.10–3.14 Windows x64. BAT używa pip
+`--no-index`; `kit/WHEELS.md` i `kit/wheels/SHA256SUMS` opisują wersje i hashes.
+Wszystkie 15 hashes wheel porównano niezależnie z digestami metadanych PyPI
+(JSON API, 2026-12-28): zero niezgodności. DLL ma SHA-256
+`2d8cbcb6f16c0dc39b04872445ad3275b7d5923b8bab8dba02265d287733f4af`
+i eksport `srwz_xbrz_scale_rgba`; nie uruchomiono go na Windows w sandboxie.
+
+Naprawiono loader xBRZ (wybór bundled DLL, cache według rzeczywistej ścieżki,
+cache-aware rebuild), eksport C ABI, probe BanLZ dla zwykłych plików ISO oraz
+strukturalne offsety mipmap/alignment. Batch raportuje teraz osobno
+`replacement_pending`, więc zdekodowany podgląd bez bezpiecznej nazwy nie jest
+przedstawiany jako gotowy replacement. Parser nie zgaduje mipmap, regionów ani
+runtime TEXA/CLUT.
+
+Weryfikacja tego checkpointu:
+
+- pełny syntetyczny zestaw: **37/37 OK w 6,952 s**; `py_compile` i
+  `git diff --check` bez błędów; test wymusza rzeczywistą kompilację xBRZ;
+- builder ZIP: **50 członów**, CRC i bajtowy read-back wszystkich członków;
+  zabronione rozszerzenia danych gry: zero;
+- smoke test rozpakowanego ZIP-a na syntetycznym ISO: ISO nie zmienione,
+  dry-run bez obrazów, xBRZ x2 dał **8×8 RGBA**, replacement
+  `7d7d9afe137086f8-00000880.png` był bajtowo identyczny z `hd/`;
+- pięć pojedynczych plików z Drive (metadata i hashes w
+  `docs/HD_INPUT_RECEIPT.md`, kopie wyłącznie w ignorowanym `local/`):
+  strukturalny run znalazł 76 kandydatur i 273 kandydackie dekodowania; nie
+  jest to pełny katalog ISO ani walidacja runtime.
+
+Nie wykonano wykonania BAT na Windows, pełnego przebiegu na prawdziwym ISO,
+walidacji PCSX2 2.9.144 ani pakietu 4K. Finalny hash ZIP-a jest zapisywany w
+ignorowanym `local/dist/` receipt po ostatniej przebudowie, nie w samym ZIP-ie.

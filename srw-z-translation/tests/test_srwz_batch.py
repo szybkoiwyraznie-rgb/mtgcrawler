@@ -66,6 +66,7 @@ class BatchTests(unittest.TestCase):
         )
         self.assertEqual(iso.read_bytes(), before)
         self.assertEqual(report["input"]["mode"], "iso")
+        self.assertEqual(report["errors"], [])
         self.assertEqual(report["summary"]["files_read"], 3)
         self.assertGreaterEqual(report["summary"]["decoded_candidates"], 1)
         self.assertTrue(list((output / "hd").glob("*.png")))
@@ -74,6 +75,19 @@ class BatchTests(unittest.TestCase):
         hd = next((output / "hd").glob("*.png"))
         with Image.open(hd) as image_file:
             self.assertEqual(image_file.size, (8, 8))
+
+    def test_dry_run_inventories_iso_without_writing_images(self):
+        iso = self.root / "dry.iso"
+        iso.write_bytes(fixture_iso(make_tim2(texture.PSMCT32, 4, 4, tbw=4)))
+        output = self.root / "dry-out"
+        report, output = self.invoke(
+            "--iso", str(iso), "--output-dir", str(output), "--dry-run"
+        )
+        self.assertTrue(report["summary"]["dry_run"])
+        self.assertEqual(report["summary"]["pictures_discovered"], 1)
+        self.assertEqual(report["summary"]["pictures_processed"], 0)
+        self.assertFalse((output / "originals").exists())
+        self.assertFalse((output / "hd").exists())
 
     def test_banlz_record_is_discovered_without_raw_magic_scanning(self):
         plain = make_tim2(texture.PSMCT32, 4, 4, tbw=4)
@@ -85,6 +99,24 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(len(views[0].pictures), 0)
         self.assertEqual(len(views[1].pictures), 1)
         self.assertEqual(views[1].pictures[0]["psm"], texture.PSMCT32)
+
+    def test_raw_prefixed_unknown_file_is_not_a_banlz_attempt(self):
+        # Real raw containers can have an arbitrary prefix.  A plausible
+        # varint in that prefix is not evidence of a compressed record.
+        plain = make_tim2(texture.PSMCT32, 4, 4, tbw=4)
+        views, errors = batch.discover_views(b"\xff" * 32 + plain, "unknown.bin")
+        self.assertEqual(errors, [])
+        self.assertEqual(len(views), 1)
+        self.assertEqual(views[0].kind, "raw")
+        self.assertEqual(len(views[0].pictures), 1)
+
+    def test_plain_ascii_files_do_not_produce_banlz_errors(self):
+        for payload in (b"ROOT!\0", b"SPLIT!!"):
+            with self.subTest(payload=payload):
+                views, errors = batch.discover_views(payload, "ROOT.BIN;1")
+                self.assertEqual(errors, [])
+                self.assertEqual(len(views), 1)
+                self.assertEqual(views[0].pictures, [])
 
     def test_indexed_picture_without_clut_is_reported_not_guessed(self):
         inputs = self.root / "inputs"
@@ -98,6 +130,20 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(report["summary"]["unresolved_records"], 1)
         self.assertIn("CLUT", report["records"][0]["reason"])
         self.assertFalse(list((output / "originals").glob("*.png")))
+
+    def test_direct_texa_preview_remains_replacement_pending(self):
+        inputs = self.root / "inputs"
+        inputs.mkdir()
+        (inputs / "direct16.bin").write_bytes(make_tim2(texture.PSMCT16, 8, 8))
+        output = self.root / "direct16-out"
+        report, output = self.invoke(
+            "--input-dir", str(inputs), "--output-dir", str(output), "--factor", "1"
+        )
+        self.assertEqual(report["summary"]["decoded_candidates"], 1)
+        self.assertEqual(report["summary"]["unresolved_records"], 0)
+        self.assertEqual(report["summary"]["replacement_pending"], 1)
+        self.assertEqual(report["summary"]["replacement_files"], 0)
+        self.assertIn("TEXA", report["records"][0]["replacement_error"])
 
 
 if __name__ == "__main__":

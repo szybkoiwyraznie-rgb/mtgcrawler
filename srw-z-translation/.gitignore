@@ -10,3 +10,7 @@ local/
 
 __pycache__/
 *.pyc
+
+# Native compiler byproducts are not runtime kit inputs.
+kit/bin/*.pdb
+kit/bin/*.lib

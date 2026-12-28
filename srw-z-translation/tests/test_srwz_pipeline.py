@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import xxhash
@@ -98,6 +99,26 @@ class TextureTests(unittest.TestCase):
         blob = make_tim2()
         with self.assertRaises(st.TIM2Error):
             st.parse_tim2(blob[:-1])
+        unsupported_alignment = bytearray(blob)
+        unsupported_alignment[5] = 1
+        with self.assertRaises(st.TIM2Error):
+            st.parse_tim2(bytes(unsupported_alignment))
+        wrong_total = bytearray(blob)
+        struct.pack_into("<I", wrong_total, 16, struct.unpack_from("<I", wrong_total, 16)[0] + 1)
+        with self.assertRaises(st.TIM2Error):
+            st.parse_tim2(bytes(wrong_total))
+
+    def test_mipmap_header_offsets_are_structural_but_decoding_is_explicit(self):
+        blob = bytearray(make_tim2(st.PSMCT32, 4, 4, tbw=4))
+        blob[16 + 17] = 2  # MipMapCount in the picture header
+        blob[16 + 48:16 + 48] = b"\0" * 48
+        struct.pack_into("<I", blob, 16, struct.unpack_from("<I", blob, 16)[0] + 48)
+        picture = st.parse_tim2(bytes(blob))[0]
+        self.assertEqual(picture["mip_header_size"], 48)
+        self.assertEqual(picture["img_off"], 16 + 48 + 48)
+        self.assertEqual(len(picture["mip_sizes"]), 8)
+        with self.assertRaises(st.UnsupportedError):
+            st.decode_direct(picture, bytes(blob))
 
     def test_gs_hash_regressions_and_block_size(self):
         for psm, width, height, expected in (
@@ -325,6 +346,34 @@ class XbrzTests(unittest.TestCase):
             xbrz.scale_rgba(np.zeros((2, 2, 3), dtype=np.uint8), 2)
         with self.assertRaises(ValueError):
             xbrz.scale_rgba(np.zeros((2, 2, 4), dtype=np.uint8), 1)
+
+    def test_source_build_is_executable(self):
+        TEST_TMP.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=TEST_TMP) as temporary:
+            library = xbrz.build_library(Path(temporary) / "xbrz", force=True)
+            self.assertTrue(library.is_file())
+            result = xbrz.scale_rgba(
+                np.array([[[255, 0, 0, 255]]], dtype=np.uint8), 2, library
+            )
+            self.assertEqual(result.shape, (2, 2, 4))
+
+    def test_current_local_library_does_not_enter_rebuild_path(self):
+        TEST_TMP.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=TEST_TMP) as temporary:
+            library = Path(temporary) / xbrz.LIBRARY_NAME
+            library.write_bytes(b"test placeholder; CDLL is mocked")
+            with (
+                mock.patch.object(xbrz, "DEFAULT_LIBRARY", library),
+                mock.patch.object(xbrz, "bundled_library", return_value=None),
+                mock.patch.object(xbrz, "_library_is_current", return_value=True),
+                mock.patch.object(xbrz, "build_library") as build,
+                mock.patch.object(xbrz.ctypes, "CDLL") as cdll,
+            ):
+                xbrz._load_library()
+                xbrz._load_library()
+                build.assert_not_called()
+                cdll.assert_called_once_with(str(library))
+                self.assertEqual(cdll.call_count, 1)
 
 
 class PipelineTests(unittest.TestCase):

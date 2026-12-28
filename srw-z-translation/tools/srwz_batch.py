@@ -105,8 +105,24 @@ def _plausible_banlz_header(data: bytes, max_output: int) -> bool:
         return False
     try:
         banlz = texture._banlz_module()
-        total, _flags, _payload = banlz.parse_header(data, position)
-        return total is not None and 0 < total <= max_output
+        total, _flags, payload = banlz.parse_header(data, position)
+        if total is None or not 0 < total <= max_output or payload >= len(data):
+            return False
+        # A varint header alone is also produced by ordinary ASCII/binary
+        # files.  Require the first token and its literal bytes to be present;
+        # this rejects ROOT!/SPLIT!!-style false probes without decompressing
+        # an attacker-controlled output size here.
+        cursor = payload + 1
+        token = data[payload]
+        literal_count = token & 0x0F
+        if literal_count == 0:
+            literal_count, cursor = banlz._varint(data, cursor)
+        reference_count = token >> 4
+        if reference_count == 0:
+            _value, cursor = banlz._varint(data, cursor)
+        if literal_count == 0 or cursor + literal_count > len(data):
+            return False
+        return True
     except Exception:
         return False
 
@@ -136,6 +152,13 @@ def discover_views(
     if not try_banlz or not data:
         return views, errors
     known = _basename(source) in KNOWN_BANLZ_NAMES
+    # A raw texture container can have an arbitrary prefix (jtim.bin/op0.bin
+    # do exactly that).  Its prefix must not be mistaken for a BanLZ stream
+    # merely because a few bytes happen to form a plausible varint.  Known
+    # archive names retain the sequential probe so a corrupt archive remains
+    # visible in the audit instead of being silently ignored.
+    if raw_pictures and not known:
+        return views, errors
     if not known and not _plausible_banlz_header(data, max_banlz_output):
         return views, errors
     try:
@@ -381,10 +404,8 @@ class BatchRunner:
             return rgba, None
         try:
             if not self._scaler_ready:
-                # Build once per run.  A supplied library is honored; otherwise
-                # xbrz.py uses its platform-specific local build/bundled path.
-                if self.args.library is None:
-                    xbrz.build_library()
+                # xbrz.py selects a bundled native library first and builds a
+                # local one only when no bundled binary is available.
                 self._scaler_ready = True
             return xbrz.scale_rgba(rgba, self.args.factor, self.args.library), None
         except Exception as exc:
@@ -522,6 +543,7 @@ def _run(args: argparse.Namespace) -> dict:
         max_file_bytes=args.max_file_bytes,
     )
     processed = 0
+    discovered = 0
     truncated = False
     for input_file in input_iterator:
         # Errors appended during iteration are copied at the end as well.
@@ -539,6 +561,9 @@ def _run(args: argparse.Namespace) -> dict:
         runner.file_reports.append(file_report)
         for view in views:
             for picture in view.pictures:
+                discovered += 1
+                if args.dry_run:
+                    continue
                 if args.limit and processed >= args.limit:
                     truncated = True
                     break
@@ -554,11 +579,21 @@ def _run(args: argparse.Namespace) -> dict:
             f"banlz_pictures={file_report['banlz_pictures']}", flush=True,
         )
     runner.errors.extend(source_errors)
+    replacement_pending = sum(
+        r["status"] == "decoded" and not r.get("replacement_name")
+        for r in runner.records
+    )
     summary = {
         "files_read": len(runner.file_reports),
+        "pictures_discovered": discovered,
         "pictures_processed": processed,
+        "dry_run": bool(args.dry_run),
         "decoded_candidates": sum(r["status"] == "decoded" for r in runner.records),
         "unresolved_records": sum(r["status"] == "unresolved" for r in runner.records),
+        # A decoded preview can still lack a safe PCSX2 name (TEXA, region,
+        # palette or collision).  Keep that state visible instead of reporting
+        # zero unresolved records merely because a PNG was written.
+        "replacement_pending": replacement_pending,
         "replacement_files": len(list((runner.output / "replacements").glob("*.png"))) if (runner.output / "replacements").exists() else 0,
         "truncated": truncated,
         "runtime_validated": False,
@@ -594,7 +629,7 @@ def _run(args: argparse.Namespace) -> dict:
         "hd/         genuine xBRZ-scaled candidates (when factor > 1)\n"
         "replacements/  candidates with computable PCSX2-style names\n"
         "conflicts/  colliding names preserved instead of overwritten\n"
-        "report.json  complete source/error/unresolved audit\n\n"
+        "report.json  complete source/error/unresolved audit; replacement_pending counts decoded previews without a safe replacement name\n\n"
         "Copy replacements/ into PCSX2 textures/SLPS-25887/replacements/ "
         "and enable texture replacements only after reviewing report.json. "
         "No runtime association is claimed by this package.\n"
@@ -618,6 +653,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--max-file-bytes", type=int, default=DEFAULT_MAX_FILE_BYTES)
     parser.add_argument("--max-banlz-output", type=int, default=DEFAULT_MAX_BANLZ_OUTPUT)
     parser.add_argument("--no-banlz", action="store_true", help="scan raw bytes only")
+    parser.add_argument("--dry-run", action="store_true", help="inventory only; write no images")
     parser.add_argument("--no-hash", action="store_true", help="do not calculate PCSX2 hashes")
     parser.add_argument("--limit", type=int, default=0, help="stop after N pictures (testing only)")
     parser.add_argument("--strict", action="store_true", help="return nonzero if records remain unresolved")
@@ -625,7 +661,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         report = _run(args)
         print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
-        if args.strict and (report["summary"]["unresolved_records"] or report["errors"]):
+        if args.strict and (
+            report["summary"]["unresolved_records"]
+            or report["summary"]["replacement_pending"]
+            or report["errors"]
+        ):
             return 3
         return 0
     except Exception as exc:
