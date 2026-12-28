@@ -38,7 +38,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 9
+VERSION = 10
 
 KAGI = u'「'
 PAREN = u'（'
@@ -824,7 +824,7 @@ VIEW_FILES = [
     ('00_postacie.md', 'Postacie', 'characters'),
     ('01_biosy.md', 'Biosy i opisy', 'bios'),
     ('02_cytaty_bitewne.md', 'Cytaty bitewne', 'battle_quotes'),
-    ('03_roboty.md', 'Roboty — mechy, serie, opisy, bronie', 'robots'),
+    ('03_roboty.md', 'Roboty — nazwy i serie', 'robots'),
     ('04_bronie.md', 'Bronie — wszystkie bronie z przypisaniem do mechów', 'weapons'),
     ('05_umiejetnosci.md', 'Umiejętności', 'skills'),
     ('06_spirity.md', 'Spirity (duchy)', 'spirits'),
@@ -882,6 +882,50 @@ def build_characters(zkn_entries, speakers):
     return chars
 
 
+def _clean_desc(text: str) -> str:
+    """Strip leading ideographic-space indentation from encyclopedia text."""
+    return '\n'.join(line.lstrip('　 ')
+                      for line in (text or '').split('\n')).strip()
+
+
+def _piece_lines(index, label, header, body, limit_text, seen, context=None):
+    """One translatable piece (name or description) of a split entity."""
+    lines = [f'{index}. [{label}] {header}']
+    if context:
+        lines.append(f'   {context}')
+    if body:
+        lines += render_text('   ', body)
+    lines.append(f'   limit: {limit_text}')
+    key = (label, header if not body else body)
+    repeat = seen.get(key)
+    if repeat is not None:
+        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
+                     f'tłumaczenie dziedziczy się samo)')
+        return lines
+    seen[key] = index
+    lines.append('   PL:')
+    return lines
+
+
+def _name_limit_text(jp_name: str) -> str:
+    """Advisory limit line for spelling-glossary names (00/series).
+
+    ZKN name chunks are exact-length (measured: zero padding), so a
+    byte cap from the JP field would force truncated Polish names.
+    These elements are the spelling dictionary for the whole package;
+    longer Polish names will need ZKN repacking at apply time."""
+    return (f'pełna polska pisownia (pole JP ma tylko {jp_bytes(jp_name)} B; '
+            f'bez sztywnego limitu — patrz nagłówek pliku)')
+
+
+_STAT_START = ('移動力', '運動性', '照準値', '防御力', '回避率', '命中率',
+               'ＨＰ', 'ＥＮ', '射程', '装甲', '弾数', '機動力', '視認性', '必殺')
+
+
+def _desc_like(text: str) -> bool:
+    return text.startswith(_STAT_START) or _sentence_like(text)
+
+
 def categorize_view_rows(rows: list[dict], source: str,
                          exclude_names=()) -> dict[str, list[dict]]:
     """Route raw file strings into view categories.
@@ -916,6 +960,13 @@ def categorize_view_rows(rows: list[dict], source: str,
             continue
         if source == 'srvc':
             continue
+        if (source == 'compdata' and text.startswith(_STAT_START)
+                and '。' not in text):
+            # Part effect strings from the pool (移動力＋１ etc.) are
+            # part descriptions, not abilities — they sit right after
+            # their part name in pool order.
+            cats['items'].append(row)
+            continue
         if any(kw in text for kw in SKILL_KW):
             cats['skills'].append(row)
             continue
@@ -930,7 +981,6 @@ def categorize_view_rows(rows: list[dict], source: str,
             continue
         # compdata remainder: parts and part descriptions vs UI sentences
         if '\n' in text:
-            row['label'] = 'Opis części'
             cats['items'].append(row)
         elif (len(text) <= 24 and not _sentence_like(text)
                 and text not in ('無し',)):
@@ -965,6 +1015,23 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
     segments = cdi.segment_weapon_lists(cd['weapons'])
     mech_records = cdi.mech_weapon_records(cd['mechs'], segments)
 
+    # Measured storage budget for mech names: pool slot sizes in COMPDATA.
+    slot_by_off = {}
+    try:
+        import pool as pool_mod
+        _rec0 = bytes(banlz.decompress_all(
+            compdata_path.read_bytes())[0][1])
+        slot_by_off = {s: l for s, _b, l in pool_mod.entries(_rec0)}
+    except Exception:
+        slot_by_off = {}
+    name_limit = {}
+    for m in cd['mechs']:
+        nm = m.get('name')
+        if nm and nm not in name_limit:
+            _off = m['name_ptr'] - 0x6D6800
+            name_limit[nm] = ((slot_by_off[_off] - 1)
+                              if _off in slot_by_off else jp_bytes(nm))
+
     robo_zkn, series_list, seen_series = {}, [], set()
     for e in zkn_entries:
         s = cdi.zkn_entry_series(e)
@@ -983,13 +1050,10 @@ def build_index_based_robots_weapons(compdata_path: Path, zkn_entries: list[dict
             continue
         series = cdi.zkn_entry_series(zkn_entry) if zkn_entry else ''
         desc = cdi.zkn_entry_description(zkn_entry) if zkn_entry else ''
-        pilot = ''
-        if zkn_entry:
-            pilot = (zkn_entry.get('fields', {}).get('PLTN') or '').strip()
         robots_data.append({
             'name': mech_name,
             'series': series,
-            'pilot': pilot,
+            'name_limit': name_limit.get(mech_name, jp_bytes(mech_name)),
             'description': desc,
             'weapons': data['weapons'],
             'configs': len(data['configs']),
@@ -1198,26 +1262,17 @@ def load_all_view_rows() -> list[dict]:
 
 
 def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
-    """Render a robot entry with series, description, and weapons."""
-    name = robot['name']
-    series = robot.get('series', '')
-    desc = robot.get('description', '')
-    weapons = robot.get('weapons', [])
-    configs = robot.get('configs', 0)
+    """One robot entry (03_roboty.md): name to translate + its series.
 
+    Descriptions live in 01_biosy.md ([Bio robota]), weapon lists with
+    attribution in 04_bronie.md. Limit is the measured pool slot size
+    of the mech name string in COMPDATA."""
+    name = robot['name']
     lines = [f'{index}. [Robot] {name}']
-    if series:
-        lines.append(f'   seria: {series}')
-    pilot = robot.get('pilot', '')
-    if pilot:
-        lines.append(f'   pilot: {pilot}')
-    lines.append(f'   config: {configs}')
-    if weapons:
-        lines.append(f'   bronie ({len(weapons)}):')
-        for w in weapons:
-            lines.append(f'     - {w}')
-    lines += render_text('   ', desc) if desc else []
-    lines.append('   limit: ' + view_limit('robots', desc or name))
+    if robot.get('series'):
+        lines.append(f"   seria: {robot['series']}")
+    n = robot.get('name_limit') or jp_bytes(name)
+    lines.append(f'   limit: do {n} znaków (miejsce nazwy w puli gry)')
     repeat = seen.get(name)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -1231,8 +1286,7 @@ def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
 def render_series_element(index: int, name: str, seen: dict) -> list[str]:
     """One franchise (series) name from the ZKN PRDC fields."""
     lines = [f'{index}. [Seria] {name}']
-    lines.append(f'   limit: do {jp_bytes(name)} znaków '
-                 f'(długość nazwy JP w bajtach)')
+    lines.append('   limit: ' + _name_limit_text(name))
     repeat = seen.get(name)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -1249,8 +1303,7 @@ def render_char_element(index: int, ch: dict, seen: dict) -> list[str]:
     lines = [f'{index}. [Postać] {name}']
     if ch['series']:
         lines.append(f"   seria: {ch['series']}")
-    lines.append(f'   limit: do {jp_bytes(name)} znaków '
-                 f'(długość imienia JP w bajtach)')
+    lines.append('   limit: ' + _name_limit_text(name))
     repeat = seen.get(name)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -1266,8 +1319,7 @@ def render_alias_element(index: int, ch: dict, seen: dict) -> list[str]:
     alias = ch['alias']
     lines = [f'{index}. [Alias] {alias}']
     lines.append(f"   postać: {ch['name']}")
-    lines.append(f'   limit: do {jp_bytes(alias)} znaków '
-                 f'(długość aliasu JP w bajtach)')
+    lines.append('   limit: ' + _name_limit_text(alias))
     repeat = seen.get(alias)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -1279,16 +1331,20 @@ def render_alias_element(index: int, ch: dict, seen: dict) -> list[str]:
 
 
 def render_bio_element(index: int, ch: dict, seen: dict) -> list[str]:
-    """One character biography (01_biosy.md) from the CHAR DSCR field."""
-    lines = [f"{index}. [Bio] {ch['name']}"]
+    """One biography (01_biosy.md): character or robot, with series."""
+    label = 'Bio robota' if ch.get('robot') else 'Bio'
+    lines = [f"{index}. [{label}] {ch['name']}"]
+    if ch.get('series'):
+        lines.append(f"   seria: {ch['series']}")
     lines += render_text('   ', ch['desc'])
     lines.append('   limit: ' + view_limit('bios', ch['desc']))
-    repeat = seen.get(ch['name'])
+    key = (label, ch['name'])
+    repeat = seen.get(key)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
                      f'tłumaczenie dziedziczy się samo)')
         return lines
-    seen[ch['name']] = index
+    seen[key] = index
     lines.append('   PL:')
     return lines
 
@@ -1348,7 +1404,14 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'ma element z imieniem do przetłumaczenia; aliasy '
                      f'mają własne elementy zaraz po postaci '
                      f'({n_alias} aliasów). Biosy postaci: '
-                     f'01_biosy.md.',
+                     f'01_biosy.md. Imiona i aliasy to słownik pisowni: '
+                     f'wpisuj pełne polskie nazwy — pola JP w encyklopedii '
+                     f'gry są krótkie (dokładnie tyle bajtów, ile ma '
+                     f'japońskie imię), więc sztywny limit bajtowy '
+                     f'uciąłby polskie imię i nazwisko. Dłuższe polskie '
+                     f'nazwy będzie trzeba przepakować w encyklopedii '
+                     f'gry przy zapisie; tutaj liczy się jedna spójna '
+                     f'pisownia w całym pakiecie.',
                      'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen: dict = {}
@@ -1366,14 +1429,22 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
 
         if cat == 'bios':
             bios = [c for c in characters if c['desc']]
+            robot_bios = [{'name': r['name'], 'series': r['series'],
+                           'robot': True,
+                           'desc': _clean_desc(r['description'])}
+                          for r in robots_data if r.get('description')]
             lines = [f'# {title} — SRW Z', '',
-                     f'{len(bios)} biosów postaci z encyklopedii gry '
-                     f'(MtVZknPt). Opisy robotów są przy robotach '
-                     f'(03_roboty.md), nazwy postaci w 00_postacie.md.',
+                     f'{len(bios)} biosów postaci i {len(robot_bios)} '
+                     f'biosów robotów z encyklopedii gry. Każdy bio ma '
+                     f'w nazwie elementu, czyj jest, oraz serię '
+                     f'pochodzenia. Nazwy postaci są w 00_postacie.md, '
+                     f'a nazwy robotów (z serią) w 03_roboty.md.',
                      'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen = {}
-            for index, ch in enumerate(bios, start=1):
+            index = 0
+            for ch in bios + robot_bios:
+                index += 1
                 lines += render_bio_element(index, ch, seen)
                 lines.append('')
             files[filename] = '\n'.join(lines).rstrip() + '\n'
@@ -1406,15 +1477,14 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
         if cat == 'robots':
             # Series (franchise) names first, then the mechs themselves.
             lines = [f'# {title} — SRW Z', '',
-                     f'{len(series_list)} serii (franczyz) z encyklopedii '
-                     f'gry oraz {len(robots_data)} robotów. Każdy robot '
-                     f'ma: nazwę, serię (franchise), pilota, opis i listę '
-                     f'broni. Listy broni odtworzono z tabel gry: kolejność '
-                     f'list broni w danych odpowiada kolejności rekordów '
-                     f'mechów, dopasowanie zweryfikowano na sygnaturach '
-                     f'broni (np. ブレストファイヤー u Mazingera Z). '
-                     f'Tłumaczenia nazw broni są w pliku 04_bronie.md; tu '
-                     f'nazwy podano po japońsku jako odnośnik.',
+                     f'{len(series_list)} serii (franczyz) oraz '
+                     f'{len(robots_data)} robotów. Tutaj tłumaczysz tylko '
+                     f'nazwy: serie (na górze) i nazwy robotów z serią '
+                     f'pochodzenia. Nazwy serii to słownik pisowni — '
+                     f'pełna polska nazwa, bez sztywnego limitu bajtowego '
+                     f'JP (patrz 00_postacie.md). Opisy robotów są '
+                     f'w 01_biosy.md ([Bio robota]), a bronie '
+                     f'z przypisaniem do mechów w 04_bronie.md.',
                      'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             index = 0
@@ -1456,6 +1526,158 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             files[filename] = '\n'.join(lines).rstrip() + '\n'
             continue
 
+        if cat == 'skills':
+            # Name and description are separate entities: a multi-line
+            # entry whose first line looks like a name is split into
+            # [Umiejętność] (own limit!) + [Opis umiejętności]. Entries
+            # that are pure descriptions stay whole.
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(all_cats.get(cat, []))} wpisów. Nazwa '
+                     f'i opis umiejętności to osobne elementy z własnymi '
+                     f'limitami — nie mieszaj ich.',
+                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            seen = {}
+            index = 0
+            for row in all_cats.get(cat, []):
+                text = row['text']
+                first, _, rest = text.partition('\n')
+                _no_split_end = (
+                    first[-1:] in 'がにをのにはへとでやも'
+                    or first.endswith(('から', 'まで', 'より', 'する',
+                                       'される', 'なる', 'ます', 'です')))
+                if (rest and len(first) <= 30 and '。' not in first
+                        and not _sentence_like(first)
+                        and not _desc_like(first)
+                        and not _no_split_end):
+                    index += 1
+                    lines += _piece_lines(index, 'Umiejętność', first, '',
+                                          view_limit(cat, first), seen)
+                    lines.append('')
+                    index += 1
+                    lines += _piece_lines(index, 'Opis umiejętności', first,
+                                          rest, view_limit(cat, rest), seen,
+                                          context=f'umiejętność: {first}')
+                    lines.append('')
+                elif rest:
+                    index += 1
+                    lines += _piece_lines(index, 'Umiejętność', first, rest,
+                                          view_limit(cat, text), seen)
+                    lines.append('')
+                else:
+                    index += 1
+                    lines += _piece_lines(index, 'Umiejętność', text, '',
+                                          view_limit(cat, text), seen)
+                    lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'spirits':
+            # Spirit name and its description are separate elements,
+            # each with its own limit (the name limit is the tight one).
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(all_cats.get(cat, []))} spiritów. Każdy spirit '
+                     f'ma dwa elementy: nazwę i opis — z osobnymi limitami.',
+                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            seen = {}
+            index = 0
+            for sp in all_cats.get(cat, []):
+                index += 1
+                lines += _piece_lines(index, 'Spirit', sp['name'], '',
+                                      view_limit(cat, sp['name']), seen)
+                lines.append('')
+                index += 1
+                lines += _piece_lines(index, 'Opis spirita', sp['name'],
+                                      sp['text'], view_limit(cat, sp['text']),
+                                      seen, context=f"spirit: {sp['name']}")
+                lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'items':
+            # Pool parts come as name/description pairs in pool order.
+            # Names are their own elements; descriptions (stat-effect
+            # lines or sentences) are [Opis części] with the part named.
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(all_cats.get(cat, []))} wpisów. Nazwa części '
+                     f'i jej opis to osobne elementy z własnymi limitami.',
+                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            seen = {}
+            index = 0
+            last_name = ''
+            for row in all_cats.get(cat, []):
+                text = row['text']
+                first, _, rest = text.partition('\n')
+                if rest and len(first) <= 24 and not _desc_like(first):
+                    index += 1
+                    lines += _piece_lines(index, 'Przedmiot', first, '',
+                                          view_limit(cat, first), seen)
+                    lines.append('')
+                    last_name = first
+                    index += 1
+                    lines += _piece_lines(index, 'Opis części', first, rest,
+                                          view_limit(cat, rest), seen,
+                                          context=f'część: {first}')
+                    lines.append('')
+                elif _desc_like(text):
+                    index += 1
+                    ctx = f'część: {last_name}' if last_name else None
+                    if rest:
+                        lines += _piece_lines(index, 'Opis części', first,
+                                              rest, view_limit(cat, text),
+                                              seen, context=ctx)
+                    else:
+                        lines += _piece_lines(index, 'Opis części', text, '',
+                                              view_limit(cat, text), seen,
+                                              context=ctx)
+                    lines.append('')
+                else:
+                    index += 1
+                    lines += _piece_lines(index, 'Przedmiot', text, '',
+                                          view_limit(cat, text), seen)
+                    lines.append('')
+                    last_name = text
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
+        if cat == 'keywords':
+            # Term, its source series and its definition: three separate
+            # translatable pieces, each with its own limit.
+            lines = [f'# {title} — SRW Z', '',
+                     f'{len(all_cats.get(cat, []))} terminów. Każdy termin '
+                     f'ma osobne elementy: nazwę terminu, źródło (serię) '
+                     f'i definicję — z osobnymi limitami.',
+                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'pole w grze.', '']
+            seen = {}
+            index = 0
+            for e in all_cats.get(cat, []):
+                f = e.get('fields', {})
+                word = (f.get('WORD') or '').strip()
+                srce = (f.get('SRCE') or '').strip()
+                desc = _clean_desc(f.get('DSCR') or '')
+                if word:
+                    index += 1
+                    lines += _piece_lines(index, 'Termin', word, '',
+                                          view_limit(cat, word), seen)
+                    lines.append('')
+                if srce:
+                    index += 1
+                    lines += _piece_lines(index, 'Źródło', srce, '',
+                                          view_limit(cat, srce), seen,
+                                          context=f'termin: {word}')
+                    lines.append('')
+                if desc:
+                    index += 1
+                    lines += _piece_lines(index, 'Definicja', word, desc,
+                                          view_limit(cat, desc), seen,
+                                          context=f'termin: {word}')
+                    lines.append('')
+            files[filename] = '\n'.join(lines).rstrip() + '\n'
+            continue
+
         cat_rows = all_cats.get(cat, [])
         if not cat_rows:
             continue
@@ -1464,7 +1686,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                  'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści pole '
                  'w grze.', '']
         seen: dict = {}
-        is_zkn = cat == 'keywords'
+        is_zkn = False
         for index, row in enumerate(cat_rows, start=1):
             if is_zkn and isinstance(row, dict) and 'fields' in row:
                 lines += render_zkn_element(index, row, cat, seen)
@@ -1578,6 +1800,13 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   bez konsultacji.
 - Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
   z liczbą znaków. Przy `$c` (nazwa drużyny gracza) zostaw dodatkowy zapas.
+- **Imiona postaci, aliasy i serie (`00_postacie.md`, góra
+  `03_roboty.md`):** to słownik pisowni — wpisuj pełne polskie nazwy
+  (imię i nazwisko), bez sztywnego limitu bajtowego. Pola JP tych nazw
+  w encyklopedii gry są dokładne co do bajta (np. imię 兜甲児 to tylko
+  6 bajtów), więc polska pisownia często się w nie nie mieści; dłuższe
+  nazwy będzie trzeba przepakować w encyklopedii przy zapisie
+  (osobny krok po stronie narzędzi).
 
 ## 4. Polskie znaki
 
@@ -1656,7 +1885,12 @@ polskie obsługuje relokacja przy zapisie (pkt 6a). Widoki (v9)
 przebudowane: postacie to prawdziwe postacie z encyklopedii gry
 i mówcy scen (biosy w osobnym pliku), na górze pliku robotów jest
 lista serii, a każda broń pokazuje mech(y), z których pochodzi;
-cytaty bitewne są unikalne (bez powtórzeń).
+cytaty bitewne są unikalne (bez powtórzeń). W v10: pliki robotów
+zawierają już tylko nazwy z seriami (opisy robotów przeniesione do
+biosów jako [Bio robota]); umiejętności, spirity, przedmioty
+i encyklopedia rozdzielają nazwę i opis na osobne elementy
+z osobnymi limitami; imiona/aliasy/serie to słownik pełnej pisowni
+bez sztywnego limitu bajtowego JP.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 

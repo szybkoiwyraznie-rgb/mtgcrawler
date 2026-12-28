@@ -399,3 +399,33 @@ Dostawa v9 (Drive `SRWZ`): `plik_dla_tlumacza_v9.zip`, id
 `1I9q0pbjZ2_L_xpRkVs8SxoREFSRsu17q`, 3 422 869 B, SHA-256
 `ac7bc901…a47462` (MD5 Drive = lokalny ✓). Tłumaczowi przekazać
 **v9 zamiast v8**.
+
+## 14. Pakiet v10 (2026-12-28) — poprawki widoków wg uwag właściciela a–l
+
+- a) v10 ląduje na Dysku w folderze **SRW/SRWZ** (v9 omyłkowo trafił do roota).
+- b) Imiona postaci, aliasy i nazwy serii: **słownik pisowni bez sztywnego
+  limitu bajtowego**. ZKN przechowuje nazwy jako pola długości dokładnie
+  równej nazwie JP (zero paddingu — zmierzone), więc np. limit 4–6 B dla
+  imienia 兜甲児 fizycznie uciąłby polską pisownię. W plikach widnieje
+  limit doradczy z faktyczną wielkością pola JP; dłuższe polskie nazwy
+  zażądają przepakowania chunków ZKN przy zapisie (osobny krok narzędziowy).
+- c) Biosy (01) mają w nagłówku elementu, czyj bio to jest, oraz linię
+  serii pochodzenia. Dodano 287 biosów robotów jako [Bio robota].
+- d) 03_roboty = wyłącznie nazwy robotów z seriami (limit = zmierzony
+  rozmiar slotu nazwy mecha w puli COMPDATA, np. マジンガーＺ: 15 znaków).
+  Opisy → 01, bronie z przypisaniem → 04.
+- f/g/h) Umiejętności, spirity, przedmioty: **nazwa i opis to osobne
+  elementy** z osobnymi limitami (spirity: para [Spirit]+[Opis spirita];
+  umiejętności dzielone tylko, gdy pierwsza linia wygląda na nazwę —
+  zdania urwane przykami i linie statystyk nie są dzielone; części:
+  pary nazwa→efekt w kolejności puli, np. ブースター → [Opis części]
+  移動力＋１ z kontekstem „część: ブースター”. Stringi efektów części
+  (start statystykowy, bez 。) przekierowano z umiejętności do przedmiotów.
+- j) Encyklopedia: termin / źródło / definicja jako 3 osobne elementy
+  z osobnymi limitami (koniec wspólnego limitu ~700 dla nazwy).
+- e/i/k/l) Bronie, interfejs, synopsy, nazwy map — bez zmian treści.
+
+Skład v10: 204 sceny / 66 082 slotów + 29 505 slotów widoków = 95 587.
+ZIP: 3 422 729 B, SHA-256 64d515cd8daf273e13d7703795d7ac47cdd5256ba6344585aa6c927dbd886322,
+MD5 6e74f782cdd33481089e778413f91f47. Parser PL zweryfikowany na wszystkich
+12 plikach widoków (round-trip OK).

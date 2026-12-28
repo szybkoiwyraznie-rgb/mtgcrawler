@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 9
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 10
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -11,8 +11,8 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    legenda tras w `spis-scen.md`). Do wpisania: **66082 linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
-   Do wpisania: **29073 linii `PL:`** (razem w całym pakiecie
-   **95155**).
+   Do wpisania: **29505 linii `PL:`** (razem w całym pakiecie
+   **95587**).
 3. Pod japońskim tekstem jest linia `PL:` — **polski wpisujesz po `PL:`**.
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
@@ -87,6 +87,13 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   bez konsultacji.
 - Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
   z liczbą znaków. Przy `$c` (nazwa drużyny gracza) zostaw dodatkowy zapas.
+- **Imiona postaci, aliasy i serie (`00_postacie.md`, góra
+  `03_roboty.md`):** to słownik pisowni — wpisuj pełne polskie nazwy
+  (imię i nazwisko), bez sztywnego limitu bajtowego. Pola JP tych nazw
+  w encyklopedii gry są dokładne co do bajta (np. imię 兜甲児 to tylko
+  6 bajtów), więc polska pisownia często się w nie nie mieści; dłuższe
+  nazwy będzie trzeba przepakować w encyklopedii przy zapisie
+  (osobny krok po stronie narzędzi).
 
 ## 4. Polskie znaki
 
@@ -151,7 +158,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 9: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 10: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -165,5 +172,10 @@ polskie obsługuje relokacja przy zapisie (pkt 6a). Widoki (v9)
 przebudowane: postacie to prawdziwe postacie z encyklopedii gry
 i mówcy scen (biosy w osobnym pliku), na górze pliku robotów jest
 lista serii, a każda broń pokazuje mech(y), z których pochodzi;
-cytaty bitewne są unikalne (bez powtórzeń).
+cytaty bitewne są unikalne (bez powtórzeń). W v10: pliki robotów
+zawierają już tylko nazwy z seriami (opisy robotów przeniesione do
+biosów jako [Bio robota]); umiejętności, spirity, przedmioty
+i encyklopedia rozdzielają nazwę i opis na osobne elementy
+z osobnymi limitami; imiona/aliasy/serie to słownik pełnej pisowni
+bez sztywnego limitu bajtowego JP.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
