@@ -61,20 +61,23 @@ Pomiar (99 199 stringów JP, 70 635 wierszy dialogowych/narracyjnych):
   `apply_script.py` — upstream dokumentuje to zjawisko
   (`rewrap_dialogue.py`: oryginalny wrapper liczył znaki, nie kolumny).
 
-**Wzór limitu w pakiecie, per element:**
+**Wzór limitu w pakiecie, per element (od v8):**
 
 ```
-N = min( slot − (bajty_mówcy_cp932 + 1 + 4),
-         102 − 4 − Σ(ecols(token) − len(token)) )
+N = 102 − 4 − Σ(ecols(token) − len(token))
 ```
 
 (pakiet pokazuje samo `limit: do N znaków`; pełny wzór jest tutaj
-i w `tools/measure_limits_z.py`). Relokacja podniosłaby budżet bajtowy
-do pułapu kolumnowego (≤98) — nie jest zaimplementowana, więc jej
-nie obiecujemy (por. §Otwarte).
+i w `tools/measure_limits_z.py`). Do v7 limit był
+`min(slot − (bajty_mówcy+1+4), kolumnowy)`; od v8 budżet bajtowy
+nie obowiązuje tłumacza, bo `tools/apply_pl_translation.py`
+relokuje dłuższe wiersze (upstream „opcja 3”: dopisanie na koniec
+rekordu + przepisanie wskaźników `BASE+off`, BASE=0x7566F0; §12).
+Tabela wyżej (budżet PL) jest pomiarem historycznym v6–v7.
 
-**Dlaczego limity w pakiecie to zwykle nie 98 (wyjaśnienie dla
-tłumacza, dopisane 2026-12-28):** 102 kolumny to tylko sufit ekranu;
+**Dlaczego limity w pakiecie v6–v7 to zwykle nie 98 (wyjaśnienie dla
+tłumacza, dopisane 2026-12-28; od v8 limity są wyłącznie kolumnowe,
+patrz §12):** 102 kolumny to tylko sufit ekranu;
 realny limit to minimum budżetu bajtowego (slot, wiąże w 64 261
 z 70 635 wierszy) i kolumnowego. Krótka kwestia JP ma mały slot,
 więc limit jest mały (np. rec13: 「な、何だ、この音は！？」 → 37,
@@ -321,3 +324,47 @@ Dostawa v6 (Drive `SRWZ`): `plik_dla_tlumacza_v6.zip`,
 id `1V_g3cIxV63O_11XyBVYBYfkesz3V0k0B`, 5 614 759 B, SHA-256
 `2f9a24b9fd141cd5f25e9087307049507da77a206bc43b76cb2c519809ab477a`
 (MD5 Drive = lokalny ✓). Tłumaczowi przekazać **v6 zamiast v5**.
+
+## 12. v7–v8 (2026-12-28): bez angielskiego, listy broni, relokacja scen
+
+**v7:** pakiet wyłącznie JP→PL (zero odniesień angielskich, decyzja
+właściciela); listy broni przy mechach przywrócone z danych gry
+(tablica broni 2962×36 B; bajt slotu w rekordzie broni segmentuje
+714 list; tabela mechów 806 rekordów @0x4cae4 dopasowana
+wyrównaniem porządkowym z kotwicami sygnatur —
+`compdata_index.link_mech_weapons`, widoki: roboty 329 wpisów
+z listami krótkich nazw, bronie 3434 pozycji krótkie+długie).
+
+**v8 — limity scen tylko wyświetleniowe; relokacja zaimplementowana.**
+Właściciel: limity bajtowe po oryginale JP wykastrowałyby tłumaczenie;
+w SRW Y i SRW OE fabuła ma tylko limit wyświetlania. Upstream
+retro-trans SRW Z produkuje swoją angielską wersję właśnie tak
+(`docs/TECHNICAL.md` „Relocation (option 3)” + `tools/apply_fixes.py`):
+wiersz dłuższy od slotu dopisywany jest na koniec rozpakowanego
+rekordu stage.bin, wszystkie 4-wyrównane wskaźniki `0x7566F0+off`
+przepisywane na nowy adres, stary slot zerowany; „Byte budget is
+effectively gone for dialogue. The 34-column box is the real
+constraint.” Zaadoptowane 1:1 w `tools/apply_pl_translation.py`
+(writer `apply_rows`: wiersze lokalizowane przez re-resolve
+wskaźników z virgin rekordu — ponowne uruchomienie na spatchowanym
+ISO znajduje już zrelokowane wiersze; in-place gdy mieści się
+w slocie, relokacja gdy nie; rekordy kompresowane optymalnie
+i muszą zmieścić się w pierwotnych spannach skompresowanych —
+zmierzony zapas virgin rekordu przy kompresji optymalnej
++477…+1646 B (~3% spanchu); przekroczenie = głośny raport
+i brak zapisu bez `--force`).
+
+Limit scen w v8 = wyłącznie budżet kolumnowy z §1 (mediana 98,
+min 75 przy tokenach; kwestia rec13 o slocie 37 B ma teraz limit 98).
+Zweryfikowano syntetycznie na kopii `stage.bin` w sztucznym ISO:
+relokacja 1 wiersza (37 B slot → ~70 znaków PL) + 1 in-place;
+tylko rec13 zmieniony, 3 wskaźniki przepisane, stary slot zerowy,
+`verify_pointers --against` virgin: 80 986 wskaźników rozwiązanych
+przed i po, 0 zepsutych; ponowne uruchomienie = 2×unchanged.
+Test w grze (PCSX2) na prawdziwym ISO właściciela z jedną długą
+kwestią PL — do potwierdzenia przy okazji zwrotu tłumaczeń.
+
+Dostawa v8 (Drive `SRWZ`): `plik_dla_tlumacza_v8.zip`, id
+`144KsLUdEhvC5eQb4ujrrTCFzvkICniT6`, 3 799 188 B, SHA-256
+`46b84d48…c2db` (MD5 Drive = lokalny ✓). Tłumaczowi przekazać **v8
+zamiast v7** (v7 ma limity bajtowe scen i jest wycofany).

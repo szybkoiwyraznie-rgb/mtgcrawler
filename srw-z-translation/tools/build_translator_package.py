@@ -38,7 +38,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 7
+VERSION = 8
 
 KAGI = u'「'
 PAREN = u'（'
@@ -48,7 +48,9 @@ JP = re.compile(u'[぀-ゟ゠-ヿ一-鿿]')
 # 3 lines x 34 columns; placeholders expand at runtime. There is NO global
 # character budget for SRW Z scenes (the old flat 270 was copied from SRW Y,
 # whose engine wraps text entirely differently) -- each element carries its
-# own measured budget: in-place slot bytes vs the 3x34 column box.
+# own DISPLAY budget (3x34 minus brackets/tokens). The byte/slot budget
+# stopped limiting the translator in v8: apply_pl_translation.py relocates
+# over-slot rows at write time (upstream option 3), like SRW Y/OE.
 BOX_WIDTH, BOX_LINES = 34, 3
 EXPAND = {"$F": "x" * 14, "$n": "x" * 7, "$f": "x" * 7, "$l": "x" * 6}
 
@@ -70,17 +72,16 @@ def jp_bytes(text: str) -> int:
 def stage_limit_chars(row_text: str, slot: int) -> int:
     """Per-element PL character budget for a STAGE dialogue/narrative row.
 
-    min(slot bytes left after locked speaker + newline + brackets,
-        3x34 columns - brackets - placeholder expansion).
-    Polish dialogue encoding is 1 byte/char (docs/LIMITY_Z.md §1).
+    Display budget only: 3x34 columns - brackets - placeholder expansion.
+    (v<=7 took min() with the in-place slot budget; dropped in v8 --
+    apply_pl_translation.py relocates over-slot rows, upstream option 3,
+    so story text is limited by the display box alone, as in SRW Y/OE.
+    docs/LIMITY_Z.md §12.)
     """
     parts = row_text.split("\n")
-    speaker = parts[0] if parts else ""
     body = "\n".join(parts[1:]) if len(parts) > 1 else ""
     token_extra = sum(ecols(t) - len(t) for t in TOKEN_RE.findall(body))
-    byte_budget = slot - (jp_bytes(speaker) + 1 + 4)
-    col_budget = BOX_LINES * BOX_WIDTH - 4 - token_extra
-    return max(0, min(byte_budget, col_budget))
+    return max(0, BOX_LINES * BOX_WIDTH - 4 - token_extra)
 
 TOKEN_RE = re.compile(r'%[sd]|＠\d|％|＃|\{[^}]*\}|＜[^＞]+＞|\$[A-Za-z][A-Za-z0-9]*'
                       r'|\[[A-Za-z]+\d*:?\]|《[^》]*》')
@@ -1355,11 +1356,15 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
 `docs/LIMITY_Z.md`); nie ma jednej liczby dla wszystkich kwestii.
 
 - **Dialogi i narracja (`sceny.zip`):** okno gry to **3 linie × 34 kolumny**.
-  Limit przy kwestii to mniejsza z dwóch wartości: ile bajtów ma jej miejsce
-  w pliku gry po odjęciu mówcy (zablokowany) i nawiasów, oraz ile znaków mieści
-  okno po odjęciu rozwinięć tokenów (`$n` zajmuje 7 kolumn, `$F` 14, choć widać
-  2 znaki). Typowo wychodzi ok. 60 znaków, maksymnie ok. 98. Jeśli Twój tekst
-  jest dłuższy, **skróć sensownie** — narzędzie odrzuci dłuższy przed zapisem
+  Limit przy kwestii to wyłącznie budżet wyświetlania: ile polskich znaków
+  mieści okno po odjęciu nawiasów i rozwinięć tokenów (`$n` zajmuje 7 kolumn,
+  `$F` 14, choć widać 2 znaki) — typowo **98 znaków**, mniej przy tokenach.
+  Długość tekstu **nie jest** ograniczona długością japońskiego oryginału:
+  jeśli polska kwestia jest dłuższa niż miejsce po oryginale w pliku gry,
+  narzędzie zapisujące dopisuje ją na koniec rekordu sceny i przepisuje
+  wskaźniki (relokacja), więc ogranicza Cię tylko okno ekranu. Jeśli Twój
+  tekst nie mieści się w oknie (po zawinięciu wychodzi więcej niż 3 linie),
+  **skróć sensownie** — narzędzie odrzuci taki tekst przed zapisem
   i powie dlaczego.
 - **Cytaty bitewne (`02_cytaty_bitewne.md`):** gra pobiera je po przesunięciach
   bajtowych, więc polski tekst musi mieć **dokładnie tyle bajtów co oryginał
@@ -1402,8 +1407,12 @@ Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip` **i** z `widoki.
     python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
 
 Narzędzie zawija polski tekst do okna 3×34, koduje polskie litery na bajty
-dialogowe, dokłada nawiasy i **odrzuca przed zapisem** kwestie dłuższe niż
-limit (z raportem, która i dlaczego). Potem woła vendored `apply_script.py`.
+dialogowe, dokłada nawiasy i zapisuje kwestie do gry. Kwestie dłuższe niż
+miejsce po japońskim oryginale dopisuje na koniec rekordu sceny
+z przepisaniem wskaźników (relokacja), więc nie musisz skracać tekstu do
+długości oryginału — liczy się tylko okno ekranu (pkt 3). Przed zapisem
+odrzuca wyłącznie teksty, które nie mieszczą się w oknie (raport podpowie,
+które i dlaczego); na końcu weryfikuje strukturę wskaźników.
 
 **b) Widoki (nazwy/opisy/UI/cytaty) — zwrot zbieramy, wgrywanie w budowie**
 
@@ -1440,7 +1449,9 @@ z wykresu scenariusza gry (trasa i odcinek każdej sceny są w jej nagłówku;
 szczegóły i legenda tras w `spis-scen.md`). Przy robotach są listy broni
 odtworzone z tabel gry (kolejność list broni w danych odpowiada kolejności
 rekordów mechów; dopasowanie zweryfikowano na sygnaturach broni), a pełna
-lista nazw broni z limitami jest w `04_bronie.md`.
+lista nazw broni z limitami jest w `04_bronie.md`. Limity scen są
+wyłącznie limitami wyświetlania (okno 3×34); dłuższe od oryginału teksty
+polskie obsługuje relokacja przy zapisie (pkt 6a).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 

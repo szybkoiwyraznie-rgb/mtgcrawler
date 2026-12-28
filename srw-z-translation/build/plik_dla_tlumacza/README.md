@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 7
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 8
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -65,11 +65,15 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
 `docs/LIMITY_Z.md`); nie ma jednej liczby dla wszystkich kwestii.
 
 - **Dialogi i narracja (`sceny.zip`):** okno gry to **3 linie × 34 kolumny**.
-  Limit przy kwestii to mniejsza z dwóch wartości: ile bajtów ma jej miejsce
-  w pliku gry po odjęciu mówcy (zablokowany) i nawiasów, oraz ile znaków mieści
-  okno po odjęciu rozwinięć tokenów (`$n` zajmuje 7 kolumn, `$F` 14, choć widać
-  2 znaki). Typowo wychodzi ok. 60 znaków, maksymnie ok. 98. Jeśli Twój tekst
-  jest dłuższy, **skróć sensownie** — narzędzie odrzuci dłuższy przed zapisem
+  Limit przy kwestii to wyłącznie budżet wyświetlania: ile polskich znaków
+  mieści okno po odjęciu nawiasów i rozwinięć tokenów (`$n` zajmuje 7 kolumn,
+  `$F` 14, choć widać 2 znaki) — typowo **98 znaków**, mniej przy tokenach.
+  Długość tekstu **nie jest** ograniczona długością japońskiego oryginału:
+  jeśli polska kwestia jest dłuższa niż miejsce po oryginale w pliku gry,
+  narzędzie zapisujące dopisuje ją na koniec rekordu sceny i przepisuje
+  wskaźniki (relokacja), więc ogranicza Cię tylko okno ekranu. Jeśli Twój
+  tekst nie mieści się w oknie (po zawinięciu wychodzi więcej niż 3 linie),
+  **skróć sensownie** — narzędzie odrzuci taki tekst przed zapisem
   i powie dlaczego.
 - **Cytaty bitewne (`02_cytaty_bitewne.md`):** gra pobiera je po przesunięciach
   bajtowych, więc polski tekst musi mieć **dokładnie tyle bajtów co oryginał
@@ -112,8 +116,12 @@ Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip` **i** z `widoki.
     python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
 
 Narzędzie zawija polski tekst do okna 3×34, koduje polskie litery na bajty
-dialogowe, dokłada nawiasy i **odrzuca przed zapisem** kwestie dłuższe niż
-limit (z raportem, która i dlaczego). Potem woła vendored `apply_script.py`.
+dialogowe, dokłada nawiasy i zapisuje kwestie do gry. Kwestie dłuższe niż
+miejsce po japońskim oryginale dopisuje na koniec rekordu sceny
+z przepisaniem wskaźników (relokacja), więc nie musisz skracać tekstu do
+długości oryginału — liczy się tylko okno ekranu (pkt 3). Przed zapisem
+odrzuca wyłącznie teksty, które nie mieszczą się w oknie (raport podpowie,
+które i dlaczego); na końcu weryfikuje strukturę wskaźników.
 
 **b) Widoki (nazwy/opisy/UI/cytaty) — zwrot zbieramy, wgrywanie w budowie**
 
@@ -142,7 +150,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 7: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 8: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -150,5 +158,7 @@ z wykresu scenariusza gry (trasa i odcinek każdej sceny są w jej nagłówku;
 szczegóły i legenda tras w `spis-scen.md`). Przy robotach są listy broni
 odtworzone z tabel gry (kolejność list broni w danych odpowiada kolejności
 rekordów mechów; dopasowanie zweryfikowano na sygnaturach broni), a pełna
-lista nazw broni z limitami jest w `04_bronie.md`.
+lista nazw broni z limitami jest w `04_bronie.md`. Limity scen są
+wyłącznie limitami wyświetlania (okno 3×34); dłuższe od oryginału teksty
+polskie obsługuje relokacja przy zapisie (pkt 6a).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
