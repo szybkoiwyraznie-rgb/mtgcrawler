@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 2
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 3
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -9,9 +9,9 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **204 scen**, **99199 linii**
    dialogu i narracji, w kolejności plików gry. Do wpisania: **66356 linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
-   umiejętności, przedmioty, interfejs, synopsy, nazwy map.
-   Do wpisania: **28093 linii `PL:`** (razem w całym pakiecie
-   **94449**).
+   umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
+   Do wpisania: **28972 linii `PL:`** (razem w całym pakiecie
+   **95328**).
 3. Pod każdym japońskim tekstem jest linia `EN:` (SRW Z to japońska wersja oryginalna,
    nie ma angielskiego w grze) i `PL:` — **polski wpisujesz po `PL:`**.
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
@@ -55,24 +55,18 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    linii, bez znaczników formatowania. To, jak tekst jest ustawiony na ekranie,
    odtwarzają narzędzia — Ty piszesz sam tekst.
 
-## 3. Limity — jedna liczba, którą można policzyć
+## 3. Limity
 
-`limit:` podaje **liczbę polskich znaków, jaka mieści się w grze**. Liczy się każda
-litera i każdy znak interpunkcji; polska litera (`ą`, `ł`, `ż`) to jeden znak, znak
-japoński — dwa.
+`limit:` podaje **liczbę polskich znaków, jaka mieści się w grze**.
 
-- **Dialogi i narracja (`sceny.zip`): `do 270 znaków`.** Tyle mieści się w oknie
-  dialogowym: ma ono trzy linie, każda do 90 znaków polskich (zapas na różnicę między
-  japońskimi a polskimi znakami). To jeden budżet na całą kwestię.
-- **Nazwy i tabele (`widoki.zip`): `do N znaków`.** `N` to długość najdłuższego tekstu,
-  jaki gra wyświetla w tym samym polu.
+- **Dialogi i narracja (`sceny.zip`): `do 270 znaków`.**
+- **Nazwy i tabele (`widoki.zip`): `do N znaków`.** `N` to długość najdłuższego tekstu.
+- **Roboty i encyklopedia:** bez zmierzonego limitu — tłumaczysz pełny opis.
 
-## 4. Polskie znaki i interpunkcja
+## 4. Polskie znaki
 
-`ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` działają — polska czcionka w grze została
-zaprojektowana z tymi znakami. Poza nimi nie używaj innych znaków spoza zwykłego ASCII
-i japońskiej interpunkcji, którą widzisz w tekście japońskim (`…`, `―`, `‘ ’ “ ”`, `♪`,
-`×`). Zamiast myślnika `—` pisz `-`.
+`ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` działają. Poza nimi nie używaj innych znaków
+spoza zwykłego ASCII i japońskiej interpunkcji. Zamiast myślnika `—` pisz `-`.
 
 ## 5. Pliki w pakiecie
 
@@ -80,51 +74,37 @@ i japońskiej interpunkcji, którą widzisz w tekście japońskim (`…`, `―`,
 |------|-------|
 | `README.md` | Te instrukcje |
 | `sceny.zip` | Fabula: dialogi i narracja z `stage.bin` |
-| `widoki.zip` | Nazwy, biosy, cytaty, roboty, bronie, umiejętności, przedmioty, interfejs, synopsy, nazwy map |
+| `widoki.zip` | 12 plików: postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
 | `spis-scen.md` | Spis wszystkich scen (w `sceny.zip`) |
 
-## 6. Pliki źródłowe
+## 6. Mechanizm patchowania
 
-Tekst pochodzi z plików gry:
+Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip`. Patch składa się z
+dwóch skryptów w repozytorium:
+
+**a) Dialogi (`stage.bin`)**
+
+    python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
+
+**b) Nazwy/opisy/UI (`compdata.bn` + ELF)**
+
+    python3 tools/apply_pool.py <iso> --from names.json --write
+
+**c) Samodzielny bat**
+
+W katalogu `kit/` jest `PATCH_PL.bat` — uruchamia cały proces dialogów.
+Wskazujesz tylko folder z plikami MD i swoje ISO.
+
+## 7. Pliki źródłowe
+
 - `stage.bin` — scenariusz główny (205 odcineków, dialogi i narracja)
 - `srvc.bin` — dialog bitwy (cytaty bitewne)
-- `compdata.bn` — nazwy, biosy, teksty interfejsu, opisy jednostków i broni
+- `compdata.bn` — nazwy, biosy, teksty interfejsu, opisy jednostek i broni
 - `HSFC.BIN` — synopsy etapów
 - `mapname.bin` — nazwy map
-
-## 7. Mechanizm patchowania (po zakończeniu tłumaczenia)
-
-Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip` (nie musisz zmieniać
-niczego innego). Mechanizm patchowania składa się z dwóch skryptów w repozytorium:
-
-**a) Patch dialogów (`stage.bin`)**
-
-    Python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
-
-Skrypt:
-1. Czyta pliki MD, parsuje linie `PL:`
-2. Łączy każdy PL wpis z oryginalnym wierszem w `stage.bin` (przez pasujący tekst japoński)
-3. Tworzy JSON w formacie przyjmowanym przez `apply_script.py`
-4. Uruchamia `apply_script.py`, który wstrzykuje tłumaczenia do ISO w miejscu
-5. Uruchamia `verify_pointers.py` do weryfikacji struktury
-
-**b) Patch nazw/opisów/UI (`compdata.bn`)**
-
-Nazwy, opisy jednostków, broni i teksty UI wymagają osobnego narzędzia
-(`apply_pool.py` od vendora). To narzędzie nie zostało jeszcze wplecione do batch-a
-— będzie dołączone w kolejnej wersji pakietu.
-
-**c) Samodzielny bat (dialogi)**
-
-W katalogu `kit/` znajduje się `PATCH_PL.bat`, który uruchamia cały proces
-dialogów w jednym kroku:
-1. Wskazujesz folder z plikami MD
-2. Wskazujesz swoje ISO
-3. Bat tworzy JSON, patchuje ISO i zweryfikowuje wskaźniki
-
-**Uwaga:** Zrób backup ISO przed patchowaniem. Always test the patched ISO in PCSX2.
+- `SLPS_258.87` — boot ELF: umiejętności, spirity, teksty UI
+- `MtVZknKW.bin` / `MtVZknPt.bin` / `MtVZknRt.bin` — encyklopedia (zukan)
 
 ## 8. Wersja
 
-Wersja 2: pełny pakiet z wszystkimi tekstami z plików gry, z kontekstem
-scen (uczestnicy), pełną złożonością widoków i mechanizmem patchowania.
+Wersja 3: pełny pakiet z wszystkimi tekstami z plików gry.
