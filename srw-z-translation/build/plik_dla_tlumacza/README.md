@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 4
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 5
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -12,9 +12,10 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
    Do wpisania: **28972 linii `PL:`** (razem w całym pakiecie
    **95328**).
-3. Pod każdym japońskim tekstem jest linia `EN:` i `PL:` — **polski wpisujesz po `PL:`**.
-   Uwaga: SRW Z to japońska wersja oryginalna; angielska kolumna referencyjna
-   (fanowskie tłumaczenie retro-trans) nie jest jeszcze dołączona — patrz punkt 8.
+3. Pod japońskim tekstem jest linia `PL:` — **polski wpisujesz po `PL:`**. Nad nią
+   może być linia `EN:` z angielskim tłumaczeniem retro-trans (tylko jako pomoc
+   przy zrozumieniu; nie wpisujesz tam nic). Brak linii `EN:` przy kwestii znaczy,
+   że tłumaczenia angielskiego tej kwestii upstream nie ma.
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
 
@@ -23,7 +24,6 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 ```text
 14. [Dialog - ヘンケン] 「ん…？」
    limit: do 61 znaków
-   EN: (brak wersji angielskiej w grze)
    PL:
 ```
 
@@ -35,7 +35,8 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
   spacjami**.
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
-- `EN:` — SRW Z to japońska wersja oryginalna; w grze nie ma angielskiego.
+- `EN:` — angielskie tłumaczenie retro-trans (gdy ta kwestia je ma); tylko do
+  czytania, nic tu nie wpisujesz.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
 
 ## 2. Zasady
@@ -130,7 +131,8 @@ w widokach są konserwatywne (zapas po stronie oryginału JP).
 W katalogu `kit/` jest `PATCH_PL.bat` — kopiuje Twoje ISO do nowej kopii
 (oryginał zostaje nietknięty), pyta o folder z plikami MD i o ISO, a potem
 przeprowadza kroki z pkt a) na kopii. Patch polskiej czcionki (ELF) jest
-osobnym krokiem testowym `PATCH_TEST.bat` do czasu potwierdzenia w PCSX2.
+osobnym krokiem `PATCH_TEST.bat` (polska czcionka potwierdzona w teście
+PCSX2 właściciela).
 
 ## 7. Pliki źródłowe
 
@@ -144,8 +146,10 @@ osobnym krokiem testowym `PATCH_TEST.bat` do czasu potwierdzenia w PCSX2.
 
 ## 8. Wersja
 
-Wersja 4: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 5: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
-Znane braki wobec ustaleń z właścicielem: kolumna referencyjna EN retro-trans
-nie jest jeszcze dołączona (placeholder `EN:`), a polska czcionka czeka na
-potwierdzenie w PCSX2. Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
+Uwagi do tej wersji: kolumna EN (retro-trans) jest przy większości kwestii
+dialogowych; przy brakujących liniach EN celowo ich nie ma. Widoki nie mają
+kolumny EN. Kolejność scen w paczce jest techniczną kolejnością rekordów gry,
+a nie chronologią rozgrywki (trasy Rand/Setsuko — patrz `spis-scen.md`).
+Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

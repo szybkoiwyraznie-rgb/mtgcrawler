@@ -230,3 +230,38 @@ Po akceptacji właściciela pakiet v4 wystawiono na Dysk dla Tłumacza:
 `local/inputs/data/`). Zwrot Tłumacza: wypełnione MD z `sceny.zip`
 i `widoki.zip` — dialogi wgrywamy `apply_pl_translation.py`,
 widoki czekają na narzędzia (§7 pkt 5).
+
+## 10. Pakiet v5 — poprawki po uwadze właściciela (2026-12-28)
+
+Właściciel znalazł w v4 trzy braki prezentacji (treść JP/limity były
+poprawne, sloty bez zmian: 66 356 + 28 972 = 95 328):
+
+1. **Chronologia/tras brak.** `spis-scen.md` miał kolejność plików gry
+   podaną drobnym drukiem, bez podziału na trasy Rand/Setsuko. Builder
+   sortuje sceny nazwą pliku (`stg_001, stg_002, …`), co z trasami
+   miesza się od początku (np. Scena 2 `stg_001` = Stage 1 Setsuko,
+   Scena 14 `stg_010` = Stage 1 Randa). W v5 spis mówi to wprost na
+   górze i daje te dwa przykłady otwarcia; **numeracja epizodów wg
+   tras celowo nie jest oznaczona** — wymaga wyprowadzenia z wykresu
+   scenariusza gry (osobne opracowanie), a nie zgadywania.
+2. **Serie przy uczestnikach tylko częściowo i tylko w spisie**
+   (pierwszych 5, czasem bez serii; nagłówki scen bez serii w ogóle).
+   W v5: serie z encyklopedii ZKN (PRDC) przy każdym uczestniku
+   w nagłówku sceny i w pełnym spisie (bez ucinania po 5). Klucze:
+   pełna nazwa CHFN i pseudonim CHNN — formy mówców dialogowych
+   (np. ガロード・ラン → ガロード). Klucz niejednoznaczny między
+   seriami (np. ロベルト: Zeta vs Orguss) zostaje bez serii, zamiast
+   wskazywać złą. Pokrycie: 7 606 / 8 333 linii uczestników (91,3%).
+3. **Spam `EN: (brak wersji angielskiej w grze)` przy każdej kwestii.**
+   W v5 linii-wypełniaczy nie ma wcale. Zamiast tego pakiet ma
+   prawdziwą kolumnę EN retro-trans (upstream `english_script.json`
+   z pinu `fed4c8b9…`, SHA-256
+   `9b362db777eecd3ee74b44982ddbc05b15df1d2c157d76a8389ab814e5046f9d`,
+   kopia w `local/inputs/`), dopasowaną po kluczach `(rec, off)`:
+   58 850 linii EN w scenach; brak linii EN = brak tej kwestii
+   w upstream EN. Widoki nadal bez kolumny EN (jedna uwaga w README).
+
+Dostawa v5 (Drive `SRWZ`): `plik_dla_tlumacza_v5.zip`,
+id `1oYLDZd3H995f2gazrF6j8yufU8P3cKzC`, 5 820 715 B, SHA-256
+`c8cdfe320c976c5109f8e54f57d3e37e969dde8be20eb814dd3458818ea1af92`
+(MD5 Drive = lokalny ✓). Tłumaczowi przekazać **v5 zamiast v4**.

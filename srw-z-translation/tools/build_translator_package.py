@@ -38,9 +38,37 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 4
+VERSION = 5
 
-NO_EN = '(brak wersji angielskiej w grze)'
+EN_PATH = HERE / 'local' / 'inputs' / 'english_script.json'
+EN_MAP: dict = {}
+
+
+def load_en_map() -> dict:
+    """retro-trans English (pinned fed4c8b analysis/english_script.json),
+    keyed by (rec, off) -- the same record/offset keys as our STAGE rows.
+    Clean entries only (no JP text, no control junk); missing -> no EN line."""
+    if not EN_PATH.is_file():
+        return {}
+    raw = json.load(open(EN_PATH, encoding='utf-8'))
+    out = {}
+    for r in raw.get('rows', []):
+        en = r.get('en') or ''
+        if not en or JP.search(en) or any(ord(c) < 9 for c in en):
+            continue
+        out[(r.get('rec'), r.get('off'))] = en
+    return out
+
+
+def en_body(en_text: str) -> str:
+    """Strip upstream 'Speaker\n「body」' framing like the JP rows have."""
+    parts = en_text.split('\n', 1)
+    body = parts[1] if len(parts) > 1 else en_text
+    body = body.strip()
+    for a, b in [('「', '」'), ('『', '』')]:
+        if body.startswith(a) and body.endswith(b):
+            body = body[1:-1].strip()
+    return body
 
 KAGI = u'「'
 PAREN = u'（'
@@ -481,14 +509,39 @@ def group_name(scene_key: str) -> str:
     return f'odcinek-{scene_key[:10]}'
 
 
-def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict) -> list[str]:
+def build_series_map(zkn_all):
+    """Participant/robot name -> series title from ZKN encyclopedia (PRDC).
+
+    Speakers in dialogue use short forms (ガロード, レントン), while ZKN
+    CHFN holds full names (ガロード・ラン) and CHNN the short/nickname form,
+    so register full name, nickname AND given name (before '・') as keys."""
+    import compdata_index as cdi
+    # Exact speaker forms only (full name CHFN / nickname CHNN). A key
+    # claimed by several series (same-name doubles, e.g. Roberto in
+    # Zeta vs Orguss) is ambiguous scene-by-scene, so it stays bare
+    # instead of pointing at the wrong series.
+    candidates: dict[str, set] = {}
+    for e in zkn_all:
+        if e.get('kind') in ('CHAR', 'ROBO'):
+            series = cdi.zkn_entry_series(e)
+            if not series:
+                continue
+            fields = e.get('fields', {}) or {}
+            for key in (cdi.zkn_entry_name(e), fields.get('CHNN', '')):
+                if key:
+                    candidates.setdefault(key, set()).add(series)
+    return {k: next(iter(v)) for k, v in candidates.items() if len(v) == 1}
+
+
+def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict, name_to_series: dict) -> list[str]:
     lines = [f'## Scena {seq}/{total} — {scene["key"]}',
              f'- odcinek: {scene["key"]}',
              f'- linii: {scene["lines"]}']
     if scene.get('participants'):
         lines.append('- uczestnicy:')
         for name in scene['participants']:
-            lines.append(f'  - {name}')
+            series = name_to_series.get(name, '')
+            lines.append(f'  - {name} ({series})' if series else f'  - {name}')
     lines.append('')
 
     for index, row in enumerate(scene['rows'], start=1):
@@ -523,13 +576,20 @@ def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict) -> l
             continue
         seen_lines[jp] = index
 
-        lines.append('   EN: ' + NO_EN)
+        en_text = EN_MAP.get((row.get('rec'), row.get('off')))
+        if en_text:
+            eb = en_body(en_text)
+            if eb:
+                el = eb.split('\n')
+                lines.append('   EN: ' + el[0].strip())
+                for extra in el[1:]:
+                    lines.append('   ' + extra.strip())
         lines.append('   PL:')
     lines += ['', '_koniec sceny_', '']
     return lines
 
 
-def build_scene_files(scenes: list[dict]) -> dict[str, str]:
+def build_scene_files(scenes: list[dict], name_to_series: dict) -> dict[str, str]:
     groups: dict[str, list[dict]] = collections.OrderedDict()
     for scene in scenes:
         groups.setdefault(group_name(scene['key']), []).append(scene)
@@ -557,27 +617,25 @@ def build_scene_files(scenes: list[dict]) -> dict[str, str]:
                      'linii (kubełek 3×34) zajmują się narzędzia.', '']
             for scene in chunk:
                 seq += 1
-                lines += render_scene_block(seq, total, scene, seen_lines)
+                lines += render_scene_block(seq, total, scene, seen_lines, name_to_series)
             files[f'{base}{suffix}.md'] = '\n'.join(lines).rstrip() + '\n'
     return files
 
 
 def render_index(scenes: list[dict], zkn_all: list[dict]) -> str:
-    # Build participant → series lookup from encyclopedia
-    import compdata_index as cdi
-    name_to_series = {}
-    for e in zkn_all:
-        if e.get('kind') in ('CHAR', 'ROBO'):
-            name = cdi.zkn_entry_name(e)
-            series = cdi.zkn_entry_series(e)
-            if name and series and name not in name_to_series:
-                name_to_series[name] = series
+    name_to_series = build_series_map(zkn_all)
 
     groups: dict[str, list[dict]] = collections.OrderedDict()
     for scene in scenes:
         groups.setdefault(group_name(scene['key']), []).append(scene)
     lines = ['# Spis scen — SRW Z', '',
-             'Kolejność jest kolejnością plików gry.',
+             'Kolejność jest kolejnością rekordów w pliku gry (stg_001, stg_002, …) — '
+             'to kolejność TECHNICZNA, potrzebna narzędziom zwrotnym. NIE jest to '
+             'chronologia rozgrywki: trasy bohaterów Rand i Setsuko są w rekordach '
+             'wymieszane, a numeracja odcinków wg trasy nie jest tu oznaczona '
+             '(mapowanie na wykres scenariusza gry jest osobnym opracowaniem).',
+             'Przykłady z otwarcia: Scena 2 (stg_001) to Stage 1 trasy Setsuko; '
+             'Scena 14 (stg_010) to Stage 1 trasy Randa.',
              f'Numer sceny w nagłówku (`## Scena 12/{len(scenes)}`) jest numerem '
              'w tym spisie.', '',
              '## Grupy', '',
@@ -589,15 +647,13 @@ def render_index(scenes: list[dict], zkn_all: list[dict]) -> str:
               '|---|-------|-------|-------|---------------------|']
     for index, scene in enumerate(scenes, start=1):
         parts_list = []
-        for p in scene.get('participants', [])[:5]:
+        for p in scene.get('participants', []):
             series = name_to_series.get(p, '')
             if series:
                 parts_list.append(f'{p} ({series})')
             else:
                 parts_list.append(p)
         parts = ', '.join(parts_list)
-        if len(scene.get('participants', [])) > 5:
-            parts += '…'
         lines.append(f'| {index} | {group_name(scene["key"])} | {scene["key"]} '
                      f'| {scene["lines"]} | {parts} |')
     return '\n'.join(lines) + '\n'
@@ -809,7 +865,6 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
                          f'tłumaczenie dziedziczy się samo)')
             return lines
         seen[name] = index
-        lines.append('   EN: ' + NO_EN)
         lines.append('   PL:')
         return lines
 
@@ -825,7 +880,6 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
                      f'tłumaczenie dziedziczy się samo)')
         return lines
     seen[text] = index
-    lines.append('   EN: ' + NO_EN)
     lines.append('   PL:')
     return lines
 
@@ -854,7 +908,6 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
             return lines
         seen[title] = index
-        lines.append('   EN: ' + NO_EN)
         lines.append('   PL:')
         return lines
     elif cats == 'keywords':
@@ -871,7 +924,6 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
             return lines
         seen[word] = index
-        lines.append('   EN: ' + NO_EN)
         lines.append('   PL:')
         return lines
     elif cats == 'names_short':
@@ -891,7 +943,6 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
             return lines
         seen[chfn] = index
-        lines.append('   EN: ' + NO_EN)
         lines.append('   PL:')
         return lines
     return []
@@ -947,7 +998,6 @@ def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
                      f'tłumaczenie dziedziczy się samo)')
         return lines
     seen[name] = index
-    lines.append('   EN: ' + NO_EN)
     lines.append('   PL:')
     return lines
 
@@ -965,7 +1015,6 @@ def render_weapon_element(index: int, weapon_row: dict, seen: dict) -> list[str]
                      f'tłumaczenie dziedziczy się samo)')
         return lines
     seen[weapon] = index
-    lines.append('   EN: ' + NO_EN)
     lines.append('   PL:')
     return lines
 
@@ -1075,9 +1124,10 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
    Do wpisania: **{view_slots} linii `PL:`** (razem w całym pakiecie
    **{scene_slots + view_slots}**).
-3. Pod każdym japońskim tekstem jest linia `EN:` i `PL:` — **polski wpisujesz po `PL:`**.
-   Uwaga: SRW Z to japońska wersja oryginalna; angielska kolumna referencyjna
-   (fanowskie tłumaczenie retro-trans) nie jest jeszcze dołączona — patrz punkt 8.
+3. Pod japońskim tekstem jest linia `PL:` — **polski wpisujesz po `PL:`**. Nad nią
+   może być linia `EN:` z angielskim tłumaczeniem retro-trans (tylko jako pomoc
+   przy zrozumieniu; nie wpisujesz tam nic). Brak linii `EN:` przy kwestii znaczy,
+   że tłumaczenia angielskiego tej kwestii upstream nie ma.
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
 
@@ -1086,7 +1136,6 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 ```text
 14. [Dialog - ヘンケン] 「ん…？」
    limit: do 61 znaków
-   EN: (brak wersji angielskiej w grze)
    PL:
 ```
 
@@ -1098,7 +1147,8 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
   spacjami**.
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
-- `EN:` — SRW Z to japońska wersja oryginalna; w grze nie ma angielskiego.
+- `EN:` — angielskie tłumaczenie retro-trans (gdy ta kwestia je ma); tylko do
+  czytania, nic tu nie wpisujesz.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
 
 ## 2. Zasady
@@ -1193,7 +1243,8 @@ w widokach są konserwatywne (zapas po stronie oryginału JP).
 W katalogu `kit/` jest `PATCH_PL.bat` — kopiuje Twoje ISO do nowej kopii
 (oryginał zostaje nietknięty), pyta o folder z plikami MD i o ISO, a potem
 przeprowadza kroki z pkt a) na kopii. Patch polskiej czcionki (ELF) jest
-osobnym krokiem testowym `PATCH_TEST.bat` do czasu potwierdzenia w PCSX2.
+osobnym krokiem `PATCH_TEST.bat` (polska czcionka potwierdzona w teście
+PCSX2 właściciela).
 
 ## 7. Pliki źródłowe
 
@@ -1209,14 +1260,18 @@ osobnym krokiem testowym `PATCH_TEST.bat` do czasu potwierdzenia w PCSX2.
 
 Wersja {VERSION}: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
-Znane braki wobec ustaleń z właścicielem: kolumna referencyjna EN retro-trans
-nie jest jeszcze dołączona (placeholder `EN:`), a polska czcionka czeka na
-potwierdzenie w PCSX2. Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
+Uwagi do tej wersji: kolumna EN (retro-trans) jest przy większości kwestii
+dialogowych; przy brakujących liniach EN celowo ich nie ma. Widoki nie mają
+kolumny EN. Kolejność scen w paczce jest techniczną kolejnością rekordów gry,
+a nie chronologią rozgrywki (trasy Rand/Setsuko — patrz `spis-scen.md`).
+Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 
 
 def main():
     scenes = load_scenes()
+    EN_MAP.update(load_en_map())
+    print(f'EN reference rows: {len(EN_MAP)}')
     print(f'Scenes: {len(scenes)}')
     scene_lines = sum(s['lines'] for s in scenes)
     print(f'Scene lines: {scene_lines}')
@@ -1231,7 +1286,8 @@ def main():
             zkn_all.extend(entries)
     print(f'Total ZKN entries: {len(zkn_all)}')
 
-    scene_files = build_scene_files(scenes)
+    name_to_series = build_series_map(zkn_all)
+    scene_files = build_scene_files(scenes, name_to_series)
     scene_files['spis-scen.md'] = render_index(scenes, zkn_all)
     print(f'Scene files: {len(scene_files)}')
 
