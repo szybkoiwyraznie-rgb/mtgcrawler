@@ -1,9 +1,4 @@
-# Windows batch files must keep CRLF line endings - stored verbatim (no eol conversion),
-# so GitHub "Download ZIP" (which ignores eol attributes) also delivers CRLF.
-*.bat -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
-# PowerShell 5.1 collectors are handed to the owner as files: keep BOM + CRLF
-# verbatim too, and do not report the CR as trailing whitespace in diffs.
-*.ps1 -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
-# SRW Y snapshots are SHA-256 bound: preserve original bytes on every platform.
-srw-y-translation/translations/template-v8/** -text
-srw-y-translation/data/s6-full/** -text
+# Preserve upstream bytes in vendored third-party sources and keep their
+# CRLF/whitespace out of whitespace checks.
+srw-z-translation/tools/vendor/xbrz/** binary
+srw-z-translation/tools/vendor/PCSX2-COPYING.GPLv3 binary

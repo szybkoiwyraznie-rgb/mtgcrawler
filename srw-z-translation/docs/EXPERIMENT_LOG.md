@@ -343,3 +343,45 @@ python tools/extract_upscale_all.py --target-width 3840
 - `tools/experiments/scan_all_files.py` (skaner pełnego pliku)
 - `manifest.json` (metadane 53 tekstur)
 - `docs/EXPERIMENT_LOG.md` (pełny log)
+
+## 2026-12-28 — lokalny pipeline TIM2/GS + prawdziwy xBRZ (sandbox, bez runtime)
+
+Dodano repository-owned `tools/srwz_texture.py`, `tools/srwz_pipeline.py`,
+`tools/xbrz.py` i mały wrapper C++17. Tabele GS pochodzą z PCSX2 v2.9.144
+(`265d123dc`); xBRZ z `atheros/xbrzscale` `a2d8dce723e8fab548bf8460b46eeebfc64abca6`.
+Nie używano SDL ani NEAREST jako fallbacku. Dane gry, PNG i buildy pozostają
+w ignorowanym `local/`.
+
+Wyniki:
+
+- `local/.venv/bin/python -m unittest discover -s srw-z-translation/tests -v`:
+  **12/12 OK**. Testy są syntetyczne i nie czytają plików gry.
+- `local/.venv/bin/python srw-z-translation/local/probes/validate_standalone.py`:
+  **80/80 exact RGBA porównań**, 11 kontrolnych PNG, **91** sprawdzeń hashy,
+  **0** niezgodności. To kandydackie skojarzenia, nie unikalne/runtime mapowanie;
+  pozostałe 26 kontrolnych PNG nie jest zatwierdzone w tym przebiegu.
+- `local/.venv/bin/python srw-z-translation/tools/srwz_texture.py catalog
+  --input-dir srw-z-translation/local/inputs/data --output .../catalog_standalone.json`:
+  **9 246 rekordów, 0 błędów**; rekordy są identyczne z zachowanym baseline
+  `catalog_rebuilt.json` (czas ok. 134 s). Katalog jest strukturalny,
+  nie waliduje obrazów ani palet.
+- Golden xBRZ: bezpośrednie wywołanie `xbrz::scale` w C++ i wrapper RGBA dały
+  identyczne bajty; SHA-256 surowych RGBA
+  `18eee77e4859351efb13a55165fb8b68f39f0786ab2223c93d466539dd648b56`.
+
+Receipt pobranej paczki `SRW_Z_TEXTURE_EXTRACT_4K.zip`: Drive ID
+`1JgqrP007CfIkAK0rnm8rNZaIzAsJVnGX`, **22 683 B**, SHA-256
+`f24b5363c131d15a4b1a0a1384a1eb86bc9d3b6b6dd25797eb190995579fc747`.
+ZIP ma 8 członków (stare skrypty/manifest/logi), zero PNG i poprawne CRC;
+lokalna kopia jest w `local/inputs/`. Obecność paczki nie jest walidacją.
+Stare twierdzenia o „53 teksturach” i NEAREST pozostają oznaczone jako
+historyczne, niezatwierdzone.
+
+Ograniczenia: obecny decoder/hash obsługuje tylko pełne, block-aligned
+PSMT4/PSMT8; PSMT4HL/PSMT4HH, PSM36, kolory bezpośrednie, częściowe bloki i
+regiony są odrzucane. Runtime TEXA/CLUT/CSM, unikalne skojarzenia, prawdziwy
+pakiet 4K i działanie replacements w PCSX2 2.9.144 pozostają niepotwierdzone.
+Nie uruchomiono emulatora i nie wygenerowano pakietu 4K. Dodatkowo lokalny
+`run` dla `KvMData.bin @0x10480`, palety unit 1 i założonego TEXA 128/128/0
+wygenerował oryginał zgodny piksel po pikselu z kontrolą oraz xBRZ x2 (512×512)
+i manifest hashy. Nie jest to dowód prawidłowych założeń TEXA.

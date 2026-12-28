@@ -17,23 +17,28 @@ praca nad SRW Y.
   Kod, testy i dokumentację techniczną trzymamy w tym projekcie.
 - Nie zakładamy działania w PCSX2 bez dowodu od właściciela.
 
-## Stan wyjściowy
+## Aktualny stan (2026-12-28)
 
-W repozytorium znajdują się eksperymentalne skrypty TIM2/GS oraz instrukcja
-`SRW_Z_TEXTURE_EXTRACT_INSTRUCTIONS.md`. Nie są one jeszcze wiarygodnym,
-kompletnym pipeline'em: część zawiera ścieżki absolutne i przybliżone
-dekodowanie, a wcześniejsze wyniki ekstrakcji nie mają pozytywnej kontroli
-obrazu. Nie należy traktować liczby „53 tekstur” jako potwierdzonej pełnej
-kolekcji.
+Dodano lokalny, testowany pipeline `tools/srwz_pipeline.py`, moduł
+`tools/srwz_texture.py` i prawdziwy wrapper xBRZ. Testy syntetyczne przechodzą
+12/12; kontrolny probe odtwarza 80/80 exact porównań dla 11 wybranych PNG-ów.
+Katalog strukturalny ma 9 246 rekordów i zero błędów. Są to wyniki sandboxowe
+dla określonych kandydatów, nie dowód runtime ani pełnej kolekcji.
+
+Szczegóły, komendy, hashe i receipt paczki Drive są w
+[`TEXTURE_PIPELINE.md`](TEXTURE_PIPELINE.md). Stare instrukcje
+`SRW_Z_TEXTURE_EXTRACT_INSTRUCTIONS.md` są historyczne: ich twierdzenia o
+„53 teksturach” i NEAREST nie są zatwierdzoną specyfikacją.
 
 ## Kolejne kroki
 
-1. Ustalić poprawny format TIM2/TIM i układ GS dla każdego występującego
-   formatu, zweryfikować dekoder na znanych podglądach/zrzutach.
-2. Zbudować katalog źródeł i czytelny manifest bez duplikatów oraz błędnych
-   trafień magicznych bajtów.
-3. Dodać skalowanie xBRZ z testami i trybem podglądu, bez zastępowania go
-   nearest-neighbor.
-4. Oddzielić generowanie obrazów od nazewnictwa podmian PCSX2; hashe GS i
-   poprawne dopasowanie zamieszczenia wymagają osobnej walidacji.
-5. Udokumentować wyniki, ograniczenia i wymagany test właściciela.
+1. Zweryfikować PSMT4HL/PSMT4HH, PSM36, 1024×512, kolory bezpośrednie,
+   częściowe bloki i regiony; obecny pipeline je odrzuca zamiast zgadywać.
+2. Ustal runtime TEXA i rzeczywiste skojarzenia CLUT/CSM dla kandydatów;
+   duplicate palet i zbieżne piksele nie wystarczają.
+3. Oddzielić generowanie obrazów od nazewnictwa podmian PCSX2; hashe GS,
+   wariant bit 14 i poprawne zamieszczenie wymagają osobnej walidacji.
+4. Przygotować decyzję o prawdziwym pakiecie 4K dopiero po walidacji skal i
+   canvasów; obecne przezroczyste dopełnienie nie jest pełnym pakietem 4K.
+5. Uzyskać dowód właściciela z PCSX2 2.9.144 przed jakimkolwiek twierdzeniem
+   o działaniu podmian.

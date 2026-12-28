@@ -1,0 +1,152 @@
+# SRW Z — lokalny pipeline tekstur i xBRZ
+
+## Zakres i granice walidacji
+
+Ten dokument opisuje narzędzia dla wznowionego, wyłącznie teksturowego zakresu
+SRW Z dla PCSX2 2.9.144. Nie jest to produkcja tłumaczenia ani praca nad SRW Y.
+
+**Potwierdzone w sandboxie:** strukturalny parser TIM2/BanLZ, wybrane kandydackie
+dekodowania PSMT4/PSMT8, hashe GS i palet dla konkretnych kontroli oraz prawdziwe
+skalowanie xBRZ. **Niepotwierdzone:** uniwersalny dekoder wszystkich formatów,
+autorytatywne skojarzenia TEX0/CLUT/TEXA, działanie podmian w emulatorze i
+kompletny pakiet 4K. Nie ma dowodu runtime od właściciela.
+
+Stare skrypty w `tools/experiments/`, `tools/extract_upscale_all.py` i
+`tools/upscale_4k.py` są historią eksperymentów. Nie należy ich używać jako
+zatwierdzonego pipeline'u ani zastępować prawdziwego xBRZ przez NEAREST.
+
+## Narzędzia
+
+- `tools/srwz_texture.py` — parser TIM2, sekwencyjny BanLZ, adresowanie GS PSMT4/8,
+  dekodowanie indeksów, jawnie wybrana paleta, hashe XXH3 i nazwy podmian.
+- `tools/srwz_pipeline.py` — lokalne ekstrakcja jednego kandydata, manifest,
+  opcjonalne xBRZ i opcjonalne przezroczyste dopełnienie canvasu.
+- `tools/xbrz.py` + `tools/xbrz_wrapper.cpp` — budowa i wywołanie xBRZ przez C ABI,
+  bez SDL i bez fallbacku NEAREST.
+- `tools/gs_tables.py` — tabele GS z PCSX2 v2.9.144; źródło i licencja są opisane
+  w `tools/THIRD_PARTY_NOTICES.md`.
+- `tools/vendor/xbrz/` — niezmienione źródło xBRZ z `atheros/xbrzscale`
+  `a2d8dce723e8fab548bf8460b46eeebfc64abca6`.
+
+Wymagania: Python 3.10+, NumPy, Pillow, xxhash i `g++` z C++17 do budowy xBRZ.
+Biblioteka xBRZ jest artefaktem builda w ignorowanym `local/build/xbrz/`.
+
+## Użycie
+
+Z katalogu `srw-z-translation/` (ścieżki wejściowe są przykładowe; pliki gry
+pozostają w ignorowanym `local/`):
+
+```bash
+python3 tools/srwz_pipeline.py run \
+  --image local/inputs/data/KvMData.bin --image-offset 0x10480 \
+  --palette local/inputs/data/KvMData.bin --palette-offset 0x10480 \
+  --palette-unit 1 --alpha-ta0 128 --alpha-ta1 128 --alpha-aem 0 \
+  --factor 4 --output-dir local/out/control
+```
+
+Wynik zawiera `original.png`, opcjonalnie `xbrz_x4.png` i `manifest.json`.
+Paleta jest kandydatem wskazanym jawnie; narzędzie nie dobiera jej automatycznie
+po podobieństwie nazw, duplicate palet czy zbieżności pikseli. Wartości TEXA są
+oznaczone jako założenie podglądu.
+
+Faktor 1 zapisuje tylko oryginał. Faktory 2–6 wywołują xBRZ. Opcjonalne
+`--canvas-width` / `--canvas-height` dodają przezroczyste prawo/dół bez
+przeskalowania; nie udają niecałkowitego skalowania xBRZ. Na przykład
+`--factor 4 --canvas-width 3840 --canvas-height 2160` tworzy canvas 4K z
+przezroczystym dopełnieniem, a nie wypełniony obraz 4K. Decyzje o prawdziwym
+pakiecie 4K pozostają otwarte.
+
+Osobno można zbudować bibliotekę i skalować PNG:
+
+```bash
+python3 tools/xbrz.py build
+python3 tools/xbrz.py scale --input local/out/control/original.png \
+  --output local/out/control/xbrz_x4.png --factor 4
+```
+
+## Hasze i nazwy PCSX2
+
+Hash obrazu i hash palety są obliczane osobno. Nazwa nie jest generowana
+automatycznie przez pipeline ekstrakcji, ponieważ wymaga potwierdzenia stanu
+runtime i skojarzenia palety.
+
+PCSX2 v2.9.144 używa `%PRIx64` (bez wiodących zer) dla hashów i ośmiu cyfr
+hex dla pola bits. Bit 14 jest w tym źródle `unused0` i jest czyszczony; starsze
+zrzuty miały w tym miejscu TCC. API zwraca oba warianty nazwy, a bit 14 nie jest
+traktowany jako dowód alpha.
+
+## Wyniki kontroli (kandydaty, nie autorytatywne skojarzenia)
+
+Odnowiony, ignorowany probe `local/probes/validate_standalone.py` odtworzył:
+
+- **80/80** exact porównań RGBA dla **11** kontrolnych PNG-ów;
+- **91** sprawdzeń hashy TEX0/CLUT, **0** niezgodności;
+- pełny katalog strukturalny: **9 246** rekordów, **0** błędów; rekordy są
+  zgodne z zachowanym baseline.
+
+To nie są 80 niezależnych tekstur: duplicate palet, warianty alpha i wiele
+kandydatów dają identyczne wyniki. Pozostałe 26 kontrolnych PNG-ów nie zostały
+zatwierdzone w tym przebiegu.
+
+Przykładowe reprodukcje TEX0 w `KvMData.bin`:
+
+| offset | TEX0 hash |
+|---|---|
+| `0x0` | `8ebfe15219895eda` |
+| `0x8240` | `88313c84eb18177d` |
+| `0x10480` | `6afb41d7cc8e9a20` |
+| `0x186c0` | `b46ebb5e78226af3` |
+| `0x5a2b0` | `fe99b6ef2b13d416` |
+| `0x15b3b0` | `e450858a9082e102` |
+| `0x1dbc30` | `f4c08d23bdcce611` |
+| `0x21c070` | `dd26b6ab5d2b6931` |
+
+Przykłady exact RGBA obejmują m.in. `0x10480` + CLUT unit 1,
+`0x186c0` + unit 0/1, `0x0` + paleta z rekordu `0x10480` unit 9,
+`0x5a2b0` + unit 0 i `0x15b3b0` + unit 0. Pełna lista kandydatów i wyniki są w
+ignorowanym `local/probes/validate_standalone.json`; nie są one dowodem
+unikalnego runtime mapping.
+
+## Testy
+
+Z katalogu repozytorium, po zainstalowaniu zależności:
+
+```bash
+python3 -m unittest discover -s srw-z-translation/tests -v
+```
+
+W tym workspace:
+
+```bash
+local/.venv/bin/python -m unittest discover -s srw-z-translation/tests -v
+local/.venv/bin/python srw-z-translation/local/probes/validate_standalone.py
+```
+
+Testy syntetyczne: **12/12 OK**. Golden test xBRZ porównuje wynik z bezpośrednim
+wywołaniem `xbrz::scale` w C++; SHA-256 surowych RGBA wynosi
+`18eee77e4859351efb13a55165fb8b68f39f0786ab2223c93d466539dd648b56`.
+
+## Receipt paczki z Drive
+
+`SRW_Z_TEXTURE_EXTRACT_4K.zip`:
+
+- Drive ID: `1JgqrP007CfIkAK0rnm8rNZaIzAsJVnGX`;
+- rozmiar: **22 683 B**;
+- SHA-256: `f24b5363c131d15a4b1a0a1384a1eb86bc9d3b6b6dd25797eb190995579fc747`;
+- lokalna kopia: `local/inputs/SRW_Z_TEXTURE_EXTRACT_4K.zip` (ignorowana).
+
+ZIP ma 8 członków i przechodzi `testzip`, ale zawiera stare skrypty, manifest i
+logi, nie obrazy 4K. Jego obecność nie jest walidacją. Twierdzenia zawarte w
+starych instrukcjach o „53 teksturach” i NEAREST są historyczne i nie są
+zaakceptowanym wynikiem.
+
+## Otwarte formaty i następne kroki
+
+1. PSMT4HL/PSMT4HH, PSM36, 1024×512, kolory bezpośrednie, częściowe bloki i
+   regiony wymagają osobnego zweryfikowanego implementation; obecny kod je
+   odrzuca zamiast zgadywać.
+2. Trzeba ustalić runtime TEXA i rzeczywiste CLUT/CSM dla każdego kandydata;
+   nie wolno wnioskować ich z duplikatów palet ani zbieżnych pikseli.
+3. Dopiero po osobnej walidacji hashy, nazw i skojarzeń można przygotować
+   replacements dla PCSX2. Wymagany jest dowód właściciela z PCSX2 2.9.144.
+4. Nie wygenerowano tu pakietu 4K ani nie uruchomiono emulatora.
