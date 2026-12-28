@@ -760,8 +760,8 @@ def build_scene_files(scenes: list[dict], name_to_series: dict) -> dict[str, str
                      '(pisownia w `00_postacie.md`). `JP:` to tekst do '
                      'przetłumaczenia, polski wpisujesz po `PL:` w jednej '
                      'linii (łamaniem linii 3×34 zajmują się narzędzia). '
-                     'Nawiasy 「」 są częścią kwestii — zachowaj je po '
-                     'polsku na początku i na końcu każdej kwestii. '
+                     'Nawiasów 「」 po `PL:` nie wpisuj — dopisuje je '
+                     'narzędzie przy zapisie (limit już je uwzględnia). '
                      '`limit:` to zmierzony budżet miejsca w grze '
                      '(patrz README pakietu).', '']
             for scene in chunk:
@@ -1756,8 +1756,9 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
 - `JP:` — **dokładnie ten tekst tłumaczysz**, nic więcej i nic z linii
   kontekstowych. Jeśli tekst ma kilka linii, kolejne linie są **wcięte
   trzema spacjami** pod `JP:`.
-- W dialogach i narracji nawiasy `「」` / `（…）` są częścią kwestii pokazywanej
-  w grze — **zachowaj je w polskim tekście** na początku i na końcu kwestii.
+- Nawiasów `「」` / `（…）` po `PL:` **nie wpisuj** — dopisuje je narzędzie
+  przy zapisie (limit przy kwestii już uwzględnia je w koszcie). Jeśli je
+  mimo to wpiszesz, narzędzie zdejmie je i dopisze raz — nic się nie podwoi.
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
@@ -1783,8 +1784,8 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
    `00_postacie.md` i tam ich potem używasz w dialogach.
 6. Tekst japoński pokazujemy **bez znaków, których nie widać**: bez wcięć, bez pustych
    linii, bez znaczników formatowania. To, jak tekst jest ustawiony na ekranie,
-   odtwarzają narzędzia — Ty piszesz sam tekst. (Wyjątek: nawiasy `「」` i `（…）`
-   w dialogach i narracji są częścią widocznej kwestii — je zachowujesz.)
+   odtwarzają narzędzia — Ty piszesz sam tekst. (Nawiasy `「」` i `（…）`
+   dopisuje narzędzie — nie wpisuj ich po `PL:`.)
 
 ## 3. Limity
 
@@ -1794,7 +1795,8 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
 
 - **Dialogi i narracja (`sceny.zip`):** okno gry to **3 linie × 34 kolumny**.
   Limit przy kwestii to wyłącznie budżet wyświetlania: ile polskich znaków
-  mieści okno po odjęciu nawiasów i rozwinięć tokenów (`$n` zajmuje 7 kolumn,
+  mieści okno po odjęciu nawiasów (dopisywanych przez narzędzie)
+  i rozwinięć tokenów (`$n` zajmuje 7 kolumn,
   `$F` 14, choć widać 2 znaki) — typowo **98 znaków**, mniej przy tokenach.
   Długość tekstu **nie jest** ograniczona długością japońskiego oryginału:
   jeśli polska kwestia jest dłuższa niż miejsce po oryginale w pliku gry,
@@ -1910,7 +1912,7 @@ jednoznaczny: krótkie linie kontekstu nad `limit:` (tylko do czytania —
 wyjaśnione raz na górze każdego pliku, bez powtarzania przy każdym
 elemencie), `JP:` (to tłumaczysz), `PL:` (tu piszesz po polsku);
 w scenach nazwisko mówcy (`mówi:`) jest tylko kontekstem, a nawiasy 「」
-zachowujesz w polskim tekście.
+dopisuje narzędzie (po `PL:` ich nie wpisujesz).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 

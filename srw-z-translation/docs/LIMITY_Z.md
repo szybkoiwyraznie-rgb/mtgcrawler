@@ -494,3 +494,44 @@ a element ma tylko krótkie linie kontekstu nad `limit:` — dokładnie:
 
 ZIP v12: 3 503 683 B, SHA-256 579b5b9bc64f090acdf575e2805d2636414d9fa75f0b4b0607c465dc82301728,
 MD5 3966ae29be1b57109c7751fca82a3484.
+
+## 17. Odpowiedzi tłumaczowi (2026-12-28) — nawiasy, tokeny, $n, synopsy, cytaty, mechy
+
+Pytania tłumacza po przekazaniu pakietu v12; odpowiedzi i wdrożone poprawki kodu:
+
+1. **Nawiasy 「」/（）** — importer (build_row_text) zdejmuje je z PL, jeśli są,
+   i dopisuje raz; podwajania nie ma. Jednolita zasada (poprawione teksty
+   README/nagłówków w builderze): **po PL: pisz bez nawiasów**, limit kwestie
+   liczy już z nimi w koszcie (98 = 32+34+32 kolumn tekstu).
+2. **《…》** — markery linków zostają, treść w środku po polsku. Importer teraz
+   odrzuca PL o innej liczbie 《/》 niż JP (nowa walidacja).
+3. **$n / trasy** — warunku trasy per linia w pliku gry NIE ma: wspólne sceny to
+   jeden rekord, gra podstawia samo imię ($n). Etykiet `(wariant: …)` jak w Y
+   nie da się wygenerować ze Z. Zasada: w plikach wspólnych kwestie z $n po
+   polsku **neutralne rodzajowo**; w plikach trasowych (prologi Setsuko/Rand,
+   ścieżka A/B) rekord jest trasowy, więc formy rodzajowe zgodne z bohaterem
+   trasy są bezpieczne. Dodatkowo importer odrzuca PL, w którym zmieniła się
+   liczba tokenów $F/$n/$f/$l/$c względem JP (nowa walidacja).
+4. **Okno 3×34** — kolejnych linii NIE wcinamy: każda linia od lewej, maks.
+   34 kolumny; linia 1: budżet 32 (nawias otwierający = 2 kol.), ostatnia:
+   34−2 (zamykający). Limit 98 zakłada brak tokenów.
+5. **Synopsy** — potwierdzone: 621 kawałków po ~48 B, ciętych w pół słowa
+   (ostatni kawałek odcinka krótszy). Zgoda na zasady tłumacza: odcinek to
+   jeden ciąg, polski dzielić między słowami na te same elementy wg limitów.
+   Docelowo przy przebudowie (po przywróceniu plików gry) zapis synopsów do
+   zmiany (jeden element/odcinek albo jednolite limity slotów).
+6. **Cytaty bitewne bez mówcy** — słusznie, najważniejsze. Atrybucji mówców
+   nie da się zrobić bez srvc.bin (utracony przy restore workspace) — po
+   przywróceniu plików gry dołożę przy cytatach linię postaci (kontekst) z
+   tabel cytatów srvc. Do tego czasu cytaty zostają na koniec (etap 6).
+7. **„…”** — tak: 2 kolumny w oknie sceny (ecols: ord>0x2000) i 2 bajty cp932;
+   pojedynczy znak lepszy niż „...” (3 kolumny).
+8. **04_bronie `mechy:` przy maszynach oryginalnych** — prawdopodobne
+   przesunięcie: kotwice alignmentu w compdata_index kończą się na mechach
+   1–327, rejon końcowy (oryginały, m.in. Virgola/Gunleon) jest ekstrapolowany
+   z dryfu (349→577). Weryfikacja i poprawa po przywróceniu compdata.bn;
+   od tłumacza poprosiliśmy o 2–3 konkretne przykłady (broń / mech pokazany /
+   mech oczekiwany). Linie `seria:` w 03_roboty nie są tym dotknięte (z ZKN).
+
+Stan: poprawki tekstów buildera i walidacja importera w kodzie; pakiet ZIP
+bez zmian do czasu przywrócenia plików wejściowych i przebudowy.

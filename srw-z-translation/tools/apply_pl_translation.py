@@ -128,6 +128,16 @@ def build_row_text(speaker: str, jp_body: str, pl_text: str,
         text = text[len(open_b):]
     if close_b and text.endswith(close_b):
         text = text[:-len(close_b)]
+    # Tokens and 《》 link markers must survive exactly as in JP.
+    for tok in ('$F', '$n', '$f', '$l', '$c'):
+        if jp_body.count(tok) != text.count(tok):
+            return None, (f'token {tok} musi zostać dokładnie '
+                          f'{jp_body.count(tok)} raz(y) jak w JP '
+                          f'(w PL jest {text.count(tok)})')
+    if (jp_body.count('《') != text.count('《')
+            or jp_body.count('》') != text.count('》')):
+        return None, ('nawiasy 《…》 muszą zostać po polsku w tej samej '
+                      'liczbie co w JP — tłumaczysz tylko tekst w środku')
     lines = wrap_body(text, open_b, close_b)
     if lines is None:
         cols = ecols(text.replace("\n", " "))
