@@ -26,7 +26,8 @@ and refuses to write if any row fails the box check or relocation
 locked, as upstream.
 
 Matching logic:
-  - MD files show the body text (「...」) with speaker in the label
+  - MD files show the body text under a JP: marker (v11); speaker is a
+    kontekst: line (old files: speaker inside the label)
   - stage.bin rows are full: "speaker\n「body」"
   - We match by the JP body text, then construct the full row
     as "speaker\n{pl_text}" for the relocation writer
@@ -197,45 +198,68 @@ def extract_all_rows(path: Path) -> list[dict]:
 def parse_md_pl(text: str) -> list[dict]:
     """Parse an MD file and extract PL translations with their JP source.
 
+    v11 format per element:
+        N. [Label]
+           kontekst: ... (read-only, never collected as JP)
+           JP: <text to translate> (+ indented continuation lines)
+           limit: ...
+           PL: <polish>
+    Old-format files (JP text right after the label, speaker inside
+    the label as [Dialog - X]) are still understood as a fallback.
+
     Returns list of {'jp_body': ..., 'pl': ..., 'speaker': ...}
     """
     entries = []
-    lines = text.split('\n')
     current = None
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        m = re.match(r'^(\d+)\. \[(.+?)\] ', line)
+    in_jp = False
+    for line in text.split('\n'):
+        m = re.match(r'^(\d+)\. \[(.+?)\](?:[ \t]+(.*))?$', line)
         if m:
             if current:
                 entries.append(current)
             label = m.group(2)
-            # Extract speaker from label: "Dialog - デンゼル" or "Narracja - デンゼル"
             speaker = None
-            if ' - ' in label:
+            if ' - ' in label:  # old format: [Dialog - X]
                 speaker = label.split(' - ', 1)[1]
-            jp_first = line[m.end():]  # text after "N. [Label] "
-            current = {'jp_lines': [jp_first] if jp_first else [],
-                       'pl': None, 'speaker': speaker}
-        if current is not None:
-            stripped = line.strip()
-            if stripped.startswith('PL:'):
-                pl_text = stripped[3:].strip()
-                if pl_text:
-                    current['pl'] = pl_text
-            elif line.startswith('   ') and not line.startswith('   PL'):
-                cont = line[3:].strip()
-                if cont and not cont.startswith('limit:') \
-                   and not cont.startswith('tokeny:') \
-                   and not cont.startswith('EN:') \
-                   and not cont.startswith('(') \
-                   and not cont.startswith('_'):
-                    current['jp_lines'].append(cont)
-        i += 1
+            current = {'jp_lines': [], 'pl': None, 'speaker': speaker}
+            in_jp = False
+            rest = (m.group(3) or '').strip()
+            if rest:  # old format: JP text starts on the header line
+                current['jp_lines'].append(rest)
+                in_jp = True
+            continue
+        if current is None:
+            continue
+        stripped = line.strip()
+        if stripped.startswith('kontekst:'):
+            in_jp = False
+            km = re.search(r'mówi\s+(\S+)', stripped)
+            if km and current['speaker'] is None:
+                current['speaker'] = km.group(1)
+            continue
+        if stripped.startswith('JP:'):
+            in_jp = True
+            first = stripped[3:].strip()
+            if first:
+                current['jp_lines'].append(first)
+            continue
+        if stripped.startswith('PL:'):
+            in_jp = False
+            pl_text = stripped[3:].strip()
+            if pl_text:
+                current['pl'] = pl_text
+            continue
+        if stripped.startswith(('limit:', 'tokeny:', 'EN:', '(')):
+            in_jp = False
+            continue
+        if in_jp and line.startswith('   '):
+            cont = line[3:].strip()
+            if cont:
+                current['jp_lines'].append(cont)
+
     if current:
         entries.append(current)
 
-    # Normalize
     for e in entries:
         e['jp_body'] = '\n'.join(e['jp_lines'])
     return entries

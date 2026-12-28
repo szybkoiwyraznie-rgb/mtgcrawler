@@ -38,7 +38,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 10
+VERSION = 11
 
 KAGI = u'「'
 PAREN = u'（'
@@ -693,19 +693,25 @@ def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict, name
 
         if parsed_dlg:
             speaker, body = parsed_dlg
-            label_text = f'Dialog - {speaker}'
+            label_text = 'Dialog'
             jp = body
+            kto = (f'mówi {speaker} — nazwisko mówcy tylko do czytania, '
+                   f'nie tłumacz go (pisownia w 00_postacie.md)')
         elif parsed_narr:
             speaker, body = parsed_narr
-            label_text = f'Narracja - {speaker}'
+            label_text = 'Narracja'
             jp = body
+            kto = (f'narracja (głos: {speaker}) — tylko do czytania'
+                   if speaker else 'narracja — tylko do czytania')
         else:
             continue
 
         if not jp:
             continue
 
-        lines += render_text(f'{index}. [{label_text}] ', jp)
+        lines.append(f'{index}. [{label_text}]')
+        lines.append(f'   kontekst: {kto}')
+        lines += render_text('   JP: ', jp)
         lines.append('   limit: ' + scene_limit(text, row['slot']))
         found = tokens(jp)
         if found:
@@ -750,10 +756,16 @@ def build_scene_files(scenes: list[dict], name_to_series: dict) -> dict[str, str
                      'Sceny w tym pliku są w kolejności rozgrywki (chronologia gry). '
                      'Trasa i odcinek gry każdej sceny są w jej nagłówku '
                      '(patrz `spis-scen.md`).',
-                     'Każda kwestia ma własny `limit:` pod sobą (zmierzony budżet '
-                     'miejsca w grze dla tego wiersza — patrz README pakietu). '
-                     'Polski tekst wpisujesz w jednej linii po `PL:` — łamaniem '
-                     'linii (kubełek 3×34) zajmują się narzędzia.', '']
+                     'Każdy element ma tę samą budowę: `kontekst:` to tylko '
+                     'informacja do czytania (np. kto mówi — nazwisk mówców '
+                     'NIE tłumaczysz; ich pisownię bierzesz z '
+                     '`00_postacie.md`), `JP:` to tekst do przetłumaczenia, '
+                     'a polski wpisujesz po `PL:` w jednej linii (łamaniem '
+                     'linii 3×34 zajmują się narzędzia). Nawiasy 「」 są '
+                     'częścią kwestii — zachowaj je w polskim tekście na '
+                     'początku i na końcu każdej kwestii. `limit:` to '
+                     'zmierzony budżet miejsca w grze dla tego wiersza '
+                     '(patrz README pakietu).', '']
             for scene in chunk:
                 seq += 1
                 lines += render_scene_block(seq, total, scene, seen_lines, name_to_series)
@@ -888,15 +900,17 @@ def _clean_desc(text: str) -> str:
                       for line in (text or '').split('\n')).strip()
 
 
-def _piece_lines(index, label, header, body, limit_text, seen, context=None):
-    """One translatable piece (name or description) of a split entity."""
-    lines = [f'{index}. [{label}] {header}']
+def _piece_lines(index, label, jp_text, limit_text, seen, context=None):
+    """One translatable piece (name or description) of a split entity.
+
+    Uniform v11 format: kontekst (never translated), JP (translate
+    exactly this), limit, PL (Polish here)."""
+    lines = [f'{index}. [{label}]']
     if context:
-        lines.append(f'   {context}')
-    if body:
-        lines += render_text('   ', body)
+        lines.append(f'   kontekst: {context}')
+    lines += render_text('   JP: ', jp_text)
     lines.append(f'   limit: {limit_text}')
-    key = (label, header if not body else body)
+    key = (label, jp_text)
     repeat = seen.get(key)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -1135,38 +1149,27 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
     if cats == 'battle_quotes' and row.get('pool_quote') and not row.get('label'):
         label = 'Cytat (pula gry)'
 
-    # Spirits: name is the label, description is the text
+    lines = [f'{index}. [{label}]']
     if cats == 'spirits' and 'name' in row:
-        name = row['name']
+        # Spirit name is kontekst; the description is the JP text.
+        lines.append(f"   kontekst: nazwa spirita: {row['name']}")
         text = row['text']
-        lines = [f'{index}. [{label}] {name}']
-        lines += render_text('   ', text)
-        lines.append('   limit: ' + view_limit(cats, text))
-        found = tokens(text)
-        if found:
-            lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
-        repeat = seen.get(name)
-        if repeat is not None:
-            lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
-                         f'tłumaczenie dziedziczy się samo)')
-            return lines
-        seen[name] = index
-        lines.append('   PL:')
-        return lines
-
-    text = row['text']
-    lines = render_text(f'{index}. [{label}] ', text)
+        key = row['name']
+    else:
+        text = row['text']
+        key = text
+    lines += render_text('   JP: ', text)
     lines.append('   limit: ' + view_limit(cats, text,
                                             pool=bool(row.get('pool_quote'))))
     found = tokens(text)
     if found:
         lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
-    repeat = seen.get(text)
+    repeat = seen.get(key)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
                      f'tłumaczenie dziedziczy się samo)')
         return lines
-    seen[text] = index
+    seen[key] = index
     lines.append('   PL:')
     return lines
 
@@ -1268,9 +1271,10 @@ def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
     attribution in 04_bronie.md. Limit is the measured pool slot size
     of the mech name string in COMPDATA."""
     name = robot['name']
-    lines = [f'{index}. [Robot] {name}']
+    lines = [f'{index}. [Robot]']
     if robot.get('series'):
-        lines.append(f"   seria: {robot['series']}")
+        lines.append(f"   kontekst: seria: {robot['series']}")
+    lines += render_text('   JP: ', name)
     n = robot.get('name_limit') or jp_bytes(name)
     lines.append(f'   limit: do {n} znaków (miejsce nazwy w puli gry)')
     repeat = seen.get(name)
@@ -1285,7 +1289,8 @@ def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
 
 def render_series_element(index: int, name: str, seen: dict) -> list[str]:
     """One franchise (series) name from the ZKN PRDC fields."""
-    lines = [f'{index}. [Seria] {name}']
+    lines = [f'{index}. [Seria]']
+    lines += render_text('   JP: ', name)
     lines.append('   limit: ' + _name_limit_text(name))
     repeat = seen.get(name)
     if repeat is not None:
@@ -1300,9 +1305,10 @@ def render_series_element(index: int, name: str, seen: dict) -> list[str]:
 def render_char_element(index: int, ch: dict, seen: dict) -> list[str]:
     """One character name (00_postacie.md); alias is its own element."""
     name = ch['name']
-    lines = [f'{index}. [Postać] {name}']
+    lines = [f'{index}. [Postać]']
     if ch['series']:
-        lines.append(f"   seria: {ch['series']}")
+        lines.append(f"   kontekst: seria: {ch['series']}")
+    lines += render_text('   JP: ', name)
     lines.append('   limit: ' + _name_limit_text(name))
     repeat = seen.get(name)
     if repeat is not None:
@@ -1317,8 +1323,11 @@ def render_char_element(index: int, ch: dict, seen: dict) -> list[str]:
 def render_alias_element(index: int, ch: dict, seen: dict) -> list[str]:
     """One character alias/nickname (CHNN), right after its character."""
     alias = ch['alias']
-    lines = [f'{index}. [Alias] {alias}']
-    lines.append(f"   postać: {ch['name']}")
+    lines = [f'{index}. [Alias]']
+    lines.append(f"   kontekst: postać: {ch['name']}")
+    if ch.get('series'):
+        lines.append(f"   kontekst: seria: {ch['series']}")
+    lines += render_text('   JP: ', alias)
     lines.append('   limit: ' + _name_limit_text(alias))
     repeat = seen.get(alias)
     if repeat is not None:
@@ -1331,12 +1340,16 @@ def render_alias_element(index: int, ch: dict, seen: dict) -> list[str]:
 
 
 def render_bio_element(index: int, ch: dict, seen: dict) -> list[str]:
-    """One biography (01_biosy.md): character or robot, with series."""
+    """One biography (01_biosy.md): character or robot, with series.
+
+    The owner and series are kontekst (read-only orientation); the JP
+    block is exactly the biography text to translate."""
     label = 'Bio robota' if ch.get('robot') else 'Bio'
-    lines = [f"{index}. [{label}] {ch['name']}"]
+    lines = [f'{index}. [{label}]']
+    lines.append(f"   kontekst: właściciel: {ch['name']}")
     if ch.get('series'):
-        lines.append(f"   seria: {ch['series']}")
-    lines += render_text('   ', ch['desc'])
+        lines.append(f"   kontekst: seria: {ch['series']}")
+    lines += render_text('   JP: ', ch['desc'])
     lines.append('   limit: ' + view_limit('bios', ch['desc']))
     key = (label, ch['name'])
     repeat = seen.get(key)
@@ -1350,13 +1363,14 @@ def render_bio_element(index: int, ch: dict, seen: dict) -> list[str]:
 
 
 def render_weapon_element(index: int, weapon_row: dict, seen: dict) -> list[str]:
-    """Render a weapon entry with its mech attribution."""
+    """Render a weapon entry with its mech attribution (kontekst)."""
     weapon = weapon_row['weapon']
     mechs = weapon_row.get('mechs') or (
         [weapon_row['mech']] if weapon_row.get('mech') else [])
-    lines = [f'{index}. [Broń] {weapon}']
+    lines = [f'{index}. [Broń]']
     if mechs:
-        lines.append('   mechy: ' + '、'.join(mechs))
+        lines.append('   kontekst: mechy: ' + '、'.join(mechs))
+    lines += render_text('   JP: ', weapon)
     lines.append('   limit: ' + view_limit('weapons', weapon))
     repeat = seen.get(weapon)
     if repeat is not None:
@@ -1412,7 +1426,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'nazwy będzie trzeba przepakować w encyklopedii '
                      f'gry przy zapisie; tutaj liczy się jedna spójna '
                      f'pisownia w całym pakiecie.',
-                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'Format elementu: `kontekst:` = tylko do czytania (nie tłumacz), `JP:` = tekst do przetłumaczenia, `PL:` = tu wpisujesz polski. Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen: dict = {}
             index = 0
@@ -1436,10 +1450,10 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             lines = [f'# {title} — SRW Z', '',
                      f'{len(bios)} biosów postaci i {len(robot_bios)} '
                      f'biosów robotów z encyklopedii gry. Każdy bio ma '
-                     f'w nazwie elementu, czyj jest, oraz serię '
-                     f'pochodzenia. Nazwy postaci są w 00_postacie.md, '
+                     f'w linii `kontekst:` podanego właściciela oraz '
+                     f'serię pochodzenia. Nazwy postaci są w 00_postacie.md, '
                      f'a nazwy robotów (z serią) w 03_roboty.md.',
-                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'Format elementu: `kontekst:` = tylko do czytania (nie tłumacz), `JP:` = tekst do przetłumaczenia, `PL:` = tu wpisujesz polski. Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen = {}
             index = 0
@@ -1466,7 +1480,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'dziedziczą to tłumaczenie.',
                      'Limity cytatów z srvc.bin są dokładne co do bajta; '
                      'cytaty z puli COMPDATA mają limit długości oryginału JP. '
-                     'Polski wpisujesz po `PL:`.', '']
+                     'Format elementu: `kontekst:` = tylko do czytania (nie tłumacz), `JP:` = tekst do przetłumaczenia, `PL:` = tu wpisujesz polski. Polski wpisujesz po `PL:`.', '']
             seen = {}
             for index, row in enumerate(uniq, start=1):
                 lines += render_view_element(index, row, cat, seen)
@@ -1485,7 +1499,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'JP (patrz 00_postacie.md). Opisy robotów są '
                      f'w 01_biosy.md ([Bio robota]), a bronie '
                      f'z przypisaniem do mechów w 04_bronie.md.',
-                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'Format elementu: `kontekst:` = tylko do czytania (nie tłumacz), `JP:` = tekst do przetłumaczenia, `PL:` = tu wpisujesz polski. Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             index = 0
             seen_s: dict = {}
@@ -1513,11 +1527,10 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'gdy rekord broni ma dwie nazwy; powtarzające się '
                      f'nazwy mają oznaczenie powtórzenia i dziedziczą '
                      f'tłumaczenie).',
-                     'Każda pozycja pokazuje w wierszu `mechy:`, z jakiego '
-                     'mecha pochodzi; gdy ta sama nazwa występuje u kilku '
-                     'mechów, wiersz wymienia wszystkie. Pełne listy broni '
-                     'przy mechach: plik 03_roboty.md.',
-                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'Każda pozycja pokazuje w linii `kontekst: mechy:`, '
+                     'z jakiego mecha pochodzi; gdy ta sama nazwa występuje '
+                     'u kilku mechów, linia wymienia wszystkie.',
+                     'Format elementu: `kontekst:` = tylko do czytania (nie tłumacz), `JP:` = tekst do przetłumaczenia, `PL:` = tu wpisujesz polski. Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen = {}
             for index, wrow in enumerate(weapons_data, start=1):
@@ -1527,15 +1540,15 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             continue
 
         if cat == 'skills':
-            # Name and description are separate entities: a multi-line
-            # entry whose first line looks like a name is split into
-            # [Umiejętność] (own limit!) + [Opis umiejętności]. Entries
-            # that are pure descriptions stay whole.
+            # Name and description are separate elements, each with its
+            # own limit. A multi-line entry is split only when the
+            # first line really looks like a name; wrapped sentences
+            # and stat-effect lines stay whole descriptions.
             lines = [f'# {title} — SRW Z', '',
                      f'{len(all_cats.get(cat, []))} wpisów. Nazwa '
                      f'i opis umiejętności to osobne elementy z własnymi '
                      f'limitami — nie mieszaj ich.',
-                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'Format elementu: `kontekst:` = tylko do czytania (nie tłumacz), `JP:` = tekst do przetłumaczenia, `PL:` = tu wpisujesz polski. Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen = {}
             index = 0
@@ -1551,22 +1564,17 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                         and not _desc_like(first)
                         and not _no_split_end):
                     index += 1
-                    lines += _piece_lines(index, 'Umiejętność', first, '',
+                    lines += _piece_lines(index, 'Umiejętność', first,
                                           view_limit(cat, first), seen)
                     lines.append('')
                     index += 1
-                    lines += _piece_lines(index, 'Opis umiejętności', first,
-                                          rest, view_limit(cat, rest), seen,
+                    lines += _piece_lines(index, 'Opis umiejętności', rest,
+                                          view_limit(cat, rest), seen,
                                           context=f'umiejętność: {first}')
-                    lines.append('')
-                elif rest:
-                    index += 1
-                    lines += _piece_lines(index, 'Umiejętność', first, rest,
-                                          view_limit(cat, text), seen)
                     lines.append('')
                 else:
                     index += 1
-                    lines += _piece_lines(index, 'Umiejętność', text, '',
+                    lines += _piece_lines(index, 'Umiejętność', text,
                                           view_limit(cat, text), seen)
                     lines.append('')
             files[filename] = '\n'.join(lines).rstrip() + '\n'
@@ -1578,19 +1586,19 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             lines = [f'# {title} — SRW Z', '',
                      f'{len(all_cats.get(cat, []))} spiritów. Każdy spirit '
                      f'ma dwa elementy: nazwę i opis — z osobnymi limitami.',
-                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'Format elementu: `kontekst:` = tylko do czytania (nie tłumacz), `JP:` = tekst do przetłumaczenia, `PL:` = tu wpisujesz polski. Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen = {}
             index = 0
             for sp in all_cats.get(cat, []):
                 index += 1
-                lines += _piece_lines(index, 'Spirit', sp['name'], '',
+                lines += _piece_lines(index, 'Spirit', sp['name'],
                                       view_limit(cat, sp['name']), seen)
                 lines.append('')
                 index += 1
-                lines += _piece_lines(index, 'Opis spirita', sp['name'],
-                                      sp['text'], view_limit(cat, sp['text']),
-                                      seen, context=f"spirit: {sp['name']}")
+                lines += _piece_lines(index, 'Opis spirita', sp['text'],
+                                      view_limit(cat, sp['text']), seen,
+                                      context=f"spirit: {sp['name']}")
                 lines.append('')
             files[filename] = '\n'.join(lines).rstrip() + '\n'
             continue
@@ -1598,11 +1606,12 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
         if cat == 'items':
             # Pool parts come as name/description pairs in pool order.
             # Names are their own elements; descriptions (stat-effect
-            # lines or sentences) are [Opis części] with the part named.
+            # lines or sentences) are [Opis części] with the part named
+            # in kontekst.
             lines = [f'# {title} — SRW Z', '',
                      f'{len(all_cats.get(cat, []))} wpisów. Nazwa części '
                      f'i jej opis to osobne elementy z własnymi limitami.',
-                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'Format elementu: `kontekst:` = tylko do czytania (nie tłumacz), `JP:` = tekst do przetłumaczenia, `PL:` = tu wpisujesz polski. Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen = {}
             index = 0
@@ -1612,30 +1621,25 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                 first, _, rest = text.partition('\n')
                 if rest and len(first) <= 24 and not _desc_like(first):
                     index += 1
-                    lines += _piece_lines(index, 'Przedmiot', first, '',
+                    lines += _piece_lines(index, 'Przedmiot', first,
                                           view_limit(cat, first), seen)
                     lines.append('')
                     last_name = first
                     index += 1
-                    lines += _piece_lines(index, 'Opis części', first, rest,
+                    lines += _piece_lines(index, 'Opis części', rest,
                                           view_limit(cat, rest), seen,
                                           context=f'część: {first}')
                     lines.append('')
                 elif _desc_like(text):
                     index += 1
                     ctx = f'część: {last_name}' if last_name else None
-                    if rest:
-                        lines += _piece_lines(index, 'Opis części', first,
-                                              rest, view_limit(cat, text),
-                                              seen, context=ctx)
-                    else:
-                        lines += _piece_lines(index, 'Opis części', text, '',
-                                              view_limit(cat, text), seen,
-                                              context=ctx)
+                    lines += _piece_lines(index, 'Opis części', text,
+                                          view_limit(cat, text), seen,
+                                          context=ctx)
                     lines.append('')
                 else:
                     index += 1
-                    lines += _piece_lines(index, 'Przedmiot', text, '',
+                    lines += _piece_lines(index, 'Przedmiot', text,
                                           view_limit(cat, text), seen)
                     lines.append('')
                     last_name = text
@@ -1649,7 +1653,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'{len(all_cats.get(cat, []))} terminów. Każdy termin '
                      f'ma osobne elementy: nazwę terminu, źródło (serię) '
                      f'i definicję — z osobnymi limitami.',
-                     'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
+                     'Format elementu: `kontekst:` = tylko do czytania (nie tłumacz), `JP:` = tekst do przetłumaczenia, `PL:` = tu wpisujesz polski. Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen = {}
             index = 0
@@ -1660,18 +1664,18 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                 desc = _clean_desc(f.get('DSCR') or '')
                 if word:
                     index += 1
-                    lines += _piece_lines(index, 'Termin', word, '',
+                    lines += _piece_lines(index, 'Termin', word,
                                           view_limit(cat, word), seen)
                     lines.append('')
                 if srce:
                     index += 1
-                    lines += _piece_lines(index, 'Źródło', srce, '',
+                    lines += _piece_lines(index, 'Źródło', srce,
                                           view_limit(cat, srce), seen,
                                           context=f'termin: {word}')
                     lines.append('')
                 if desc:
                     index += 1
-                    lines += _piece_lines(index, 'Definicja', word, desc,
+                    lines += _piece_lines(index, 'Definicja', desc,
                                           view_limit(cat, desc), seen,
                                           context=f'termin: {word}')
                     lines.append('')
@@ -1683,7 +1687,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             continue
         lines = [f'# {title} — SRW Z', '',
                  f'{len(cat_rows)} elementów. Kolejność jest kolejnością gry.',
-                 'Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści pole '
+                 'Format elementu: `kontekst:` = tylko do czytania (nie tłumacz), `JP:` = tekst do przetłumaczenia, `PL:` = tu wpisujesz polski. Polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści pole '
                  'w grze.', '']
         seen: dict = {}
         is_zkn = False
@@ -1726,14 +1730,18 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
    Do wpisania: **{view_slots} linii `PL:`** (razem w całym pakiecie
    **{scene_slots + view_slots}**).
-3. Pod japońskim tekstem jest linia `PL:` — **polski wpisujesz po `PL:`**.
+3. Każdy element ma trzy części: `kontekst:` (informacja do czytania —
+   **nie tłumacz**), `JP:` (tekst do przetłumaczenia) i `PL:` (**polski
+   wpisujesz po `PL:`**).
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
 
 ## 1. Jak wygląda jeden element
 
 ```text
-14. [Dialog - ヘンケン] 「ん…？」
+14. [Dialog]
+   kontekst: mówi ヘンケン (nie tłumacz nazwiska mówcy — pisownia w 00_postacie.md)
+   JP: 「ん…？」
    limit: do 61 znaków
    PL:
 ```
@@ -1741,16 +1749,22 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 Liczba przy `limit:` jest **inna dla każdego elementu** — to zmierzony budżet
 miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyjny.
 
-- Pierwsza linia: numer, kto mówi (`[Dialog - imię]`, `[Narracja - imię]`…)
-  i tekst japoński. Jeśli japoński ma kilka linii, kolejne linie są **wcięte trzema
-  spacjami**.
+- `kontekst:` — **tylko do czytania, nie tłumacz**: kto mówi, seria, właściciel
+  opisu, część, której dotyczy opis itd. Te linie mówią wyłącznie, czego
+  dotyczy element. Nazwisk mówców w scenach nie tłumaczysz — ich pisownię
+  ustalasz raz w `00_postacie.md`.
+- `JP:` — **dokładnie ten tekst tłumaczysz**, nic więcej i nic z linii
+  `kontekst:`. Jeśli tekst ma kilka linii, kolejne linie są **wcięte trzema
+  spacjami** pod `JP:`.
+- W dialogach i narracji nawiasy `「」` / `（…）` są częścią kwestii pokazywanej
+  w grze — **zachowaj je w polskim tekście** na początku i na końcu kwestii.
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
 
 ## 2. Zasady
 
-1. **Piszesz tylko po `PL:`.** Linia japońska nad `PL:` jest nienaruszalna — po niej
+1. **Piszesz tylko po `PL:`.** Blok `JP:` nad `PL:` jest nienaruszalny — po nim
    narzędzia znajdują miejsce w grze.
 2. **Nie zmieniasz numerów ani kolejności elementów** (`1.`, `2.`, `3.`).
 3. **Cały tekst jednej kwestii wpisujesz w jednej linii po `PL:`** — nie łamiesz linii
@@ -1769,7 +1783,8 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
    `00_postacie.md` i tam ich potem używasz w dialogach.
 6. Tekst japoński pokazujemy **bez znaków, których nie widać**: bez wcięć, bez pustych
    linii, bez znaczników formatowania. To, jak tekst jest ustawiony na ekranie,
-   odtwarzają narzędzia — Ty piszesz sam tekst.
+   odtwarzają narzędzia — Ty piszesz sam tekst. (Wyjątek: nawiasy `「」` i `（…）`
+   w dialogach i narracji są częścią widocznej kwestii — je zachowujesz.)
 
 ## 3. Limity
 
@@ -1890,7 +1905,10 @@ zawierają już tylko nazwy z seriami (opisy robotów przeniesione do
 biosów jako [Bio robota]); umiejętności, spirity, przedmioty
 i encyklopedia rozdzielają nazwę i opis na osobne elementy
 z osobnymi limitami; imiona/aliasy/serie to słownik pełnej pisowni
-bez sztywnego limitu bajtowego JP.
+bez sztywnego limitu bajtowego JP. W v11 format każdego elementu jest
+jednoznaczny: `kontekst:` (nie tłumaczysz), `JP:` (to tłumaczysz),
+`PL:` (tu piszesz po polsku); w scenach nazwisko mówcy jest tylko
+kontekstem, a nawiasy 「」 zachowujesz w polskim tekście.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 

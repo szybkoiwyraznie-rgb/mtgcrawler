@@ -429,3 +429,35 @@ Skład v10: 204 sceny / 66 082 slotów + 29 505 slotów widoków = 95 587.
 ZIP: 3 422 729 B, SHA-256 64d515cd8daf273e13d7703795d7ac47cdd5256ba6344585aa6c927dbd886322,
 MD5 6e74f782cdd33481089e778413f91f47. Parser PL zweryfikowany na wszystkich
 12 plikach widoków (round-trip OK).
+
+## 15. Pakiet v11 (2026-12-28) — jednoznaczny format elementu
+
+Uwaga właściciela: tłumacz nie wiedział, co tłumaczyć, a co jest kontekstem
+(ekran scen: mówca w etykiecie, nawiasy 「」; widoki: tekst JP w nagłówku elementu
+obok danych kontekstowych). Od v11 **każdy element w całym pakiecie** ma budowę:
+
+    N. [Label]
+       kontekst: ...   (wyłącznie do czytania — nigdy nie tłumacz)
+       JP: <dokładnie tekst do przetłumaczenia> (+ wcięte linie kontynuacji)
+       limit: ...
+       PL: <tu polski>
+
+- Sceny: etykieta to samo `[Dialog]`/`[Narracja]`; mówca przeniesiony do linii
+  `kontekst: mówi X — nazwisko tylko do czytania (pisownia w 00_postacie.md)`.
+  Nawiasy 「」/(…) są częścią JP i README każe zachować je w PL.
+- Widoki: właściciel/seria/mechy/część/termin to linie `kontekst:`; nagłówek
+  elementu nie zawiera już tekstu JP. Opisów dotycząca nazwa encji jest zawsze
+  w kontekście, nigdy w JP.
+- Parser `parse_md_pl` (apply_pl_translation.py) przepisany na format v11
+  (zbiera JP tylko z bloku `JP:`, mówcę z `kontekst: mówi …`), z fallbackiem
+  na stare pliki. Zweryfikowany: round-trip liczników na wszystkich plikach
+  scen i widoków, testy z wypełnionym PL (scena + bio), stary format.
+- Zmiana uboczna: dedup elementów opisowych kluczem (label, tekst JP) zamiast
+  samego opisu — np. dwie umiejętności różniące się pierwszą linią nie
+  dziedziczą już po sobie nawzajem (+25 slotów widoków).
+
+Skład v11: 204 sceny / 66 082 slotów + 29 530 slotów widoków = 95 612.
+Treści (które elementy i limity) bez zmian względem v10 — to wyłącznie
+przebudowa zapisu elementów i instrukcji.
+ZIP v11: 3 679 007 B, SHA-256 4d26254b31237a51725d075d9cbc034675601ff58b869116e8e565fe1edf097c,
+MD5 1d307d79cef0fc8f85a6d3fd61a7044d.

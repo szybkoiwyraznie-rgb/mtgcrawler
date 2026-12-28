@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 10
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 11
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -11,16 +11,20 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    legenda tras w `spis-scen.md`). Do wpisania: **66082 linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
-   Do wpisania: **29505 linii `PL:`** (razem w całym pakiecie
-   **95587**).
-3. Pod japońskim tekstem jest linia `PL:` — **polski wpisujesz po `PL:`**.
+   Do wpisania: **29530 linii `PL:`** (razem w całym pakiecie
+   **95612**).
+3. Każdy element ma trzy części: `kontekst:` (informacja do czytania —
+   **nie tłumacz**), `JP:` (tekst do przetłumaczenia) i `PL:` (**polski
+   wpisujesz po `PL:`**).
 4. Odsyłasz pliki **tak jak są** (może być zip). Nie zmieniasz nazw plików, numerów
    ani linii japońskich.
 
 ## 1. Jak wygląda jeden element
 
 ```text
-14. [Dialog - ヘンケン] 「ん…？」
+14. [Dialog]
+   kontekst: mówi ヘンケン (nie tłumacz nazwiska mówcy — pisownia w 00_postacie.md)
+   JP: 「ん…？」
    limit: do 61 znaków
    PL:
 ```
@@ -28,16 +32,22 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 Liczba przy `limit:` jest **inna dla każdego elementu** — to zmierzony budżet
 miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyjny.
 
-- Pierwsza linia: numer, kto mówi (`[Dialog - imię]`, `[Narracja - imię]`…)
-  i tekst japoński. Jeśli japoński ma kilka linii, kolejne linie są **wcięte trzema
-  spacjami**.
+- `kontekst:` — **tylko do czytania, nie tłumacz**: kto mówi, seria, właściciel
+  opisu, część, której dotyczy opis itd. Te linie mówią wyłącznie, czego
+  dotyczy element. Nazwisk mówców w scenach nie tłumaczysz — ich pisownię
+  ustalasz raz w `00_postacie.md`.
+- `JP:` — **dokładnie ten tekst tłumaczysz**, nic więcej i nic z linii
+  `kontekst:`. Jeśli tekst ma kilka linii, kolejne linie są **wcięte trzema
+  spacjami** pod `JP:`.
+- W dialogach i narracji nawiasy `「」` / `（…）` są częścią kwestii pokazywanej
+  w grze — **zachowaj je w polskim tekście** na początku i na końcu kwestii.
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
 
 ## 2. Zasady
 
-1. **Piszesz tylko po `PL:`.** Linia japońska nad `PL:` jest nienaruszalna — po niej
+1. **Piszesz tylko po `PL:`.** Blok `JP:` nad `PL:` jest nienaruszalny — po nim
    narzędzia znajdują miejsce w grze.
 2. **Nie zmieniasz numerów ani kolejności elementów** (`1.`, `2.`, `3.`).
 3. **Cały tekst jednej kwestii wpisujesz w jednej linii po `PL:`** — nie łamiesz linii
@@ -56,7 +66,8 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
    `00_postacie.md` i tam ich potem używasz w dialogach.
 6. Tekst japoński pokazujemy **bez znaków, których nie widać**: bez wcięć, bez pustych
    linii, bez znaczników formatowania. To, jak tekst jest ustawiony na ekranie,
-   odtwarzają narzędzia — Ty piszesz sam tekst.
+   odtwarzają narzędzia — Ty piszesz sam tekst. (Wyjątek: nawiasy `「」` i `（…）`
+   w dialogach i narracji są częścią widocznej kwestii — je zachowujesz.)
 
 ## 3. Limity
 
@@ -158,7 +169,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 10: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 11: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -177,5 +188,8 @@ zawierają już tylko nazwy z seriami (opisy robotów przeniesione do
 biosów jako [Bio robota]); umiejętności, spirity, przedmioty
 i encyklopedia rozdzielają nazwę i opis na osobne elementy
 z osobnymi limitami; imiona/aliasy/serie to słownik pełnej pisowni
-bez sztywnego limitu bajtowego JP.
+bez sztywnego limitu bajtowego JP. W v11 format każdego elementu jest
+jednoznaczny: `kontekst:` (nie tłumaczysz), `JP:` (to tłumaczysz),
+`PL:` (tu piszesz po polsku); w scenach nazwisko mówcy jest tylko
+kontekstem, a nawiasy 「」 zachowujesz w polskim tekście.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
