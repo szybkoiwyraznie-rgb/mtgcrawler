@@ -39,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 13
+VERSION = 14
 
 KAGI = u'「'
 PAREN = u'（'
@@ -1161,6 +1161,10 @@ def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[st
     else:
         text = row['text']
         key = text
+    if cats == 'battle_quotes' and row.get('srvc_blocks'):
+        bl = row['srvc_blocks']
+        blabel = 'blok' if len(bl) == 1 else 'bloki'
+        lines.append(f'   {blabel}: ' + '、'.join(str(b) for b in bl))
     if cats == 'battle_quotes' and row.get('speakers'):
         lines.append('   mówi: ' + '、'.join(row['speakers']))
     lines.append('   limit: ' + view_limit(cats, text,
@@ -1618,6 +1622,24 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             uniq = list(uniq_map.values())
             for r in uniq:
                 r['speakers'] = speaker_map.get(r['text'], [])
+            # Certain grouping key (Q9): srvc.bin block numbers per
+            # quote text. One block = one in-game voice set; the
+            # mówI: line is only a weapon-based guess at the mech.
+            seg_path = D / 'srvc.seg'
+            if seg_path.is_file():
+                seg_bytes = seg_path.read_bytes()
+                seg_offs = [struct.unpack_from('<I', seg_bytes, 4 * k)[0]
+                            for k in range(len(seg_bytes) // 4)]
+                text_blocks: dict[str, set] = collections.defaultdict(set)
+                for r in cat_rows:
+                    if r.get('source') == 'srvc' and 'off' in r:
+                        bi = bisect.bisect_right(seg_offs, r['off']) - 1
+                        if bi >= 0:
+                            text_blocks[r['text']].add(bi)
+                for r in uniq:
+                    bl = sorted(text_blocks.get(r['text'], ()))
+                    if bl:
+                        r['srvc_blocks'] = bl
             pool_n = sum(1 for r in uniq if r.get('pool_quote'))
             lines = [f'# {title} — SRW Z', '',
                      f'{len(uniq)} unikalnych cytatów bitewnych '
@@ -1628,11 +1650,18 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'dziedziczą to tłumaczenie.',
                      'Limity cytatów z srvc.bin są dokładne co do bajta; '
                      'cytaty z puli COMPDATA mają limit długości oryginału JP. '
-                     'Linia `mówi:` (gdy jest) podaje mówiącego pilota i jego '
-                     'maszynę, ustalone na podstawie nazw broni w bloku '
-                     'cytatów — to tylko kontekst do czytania. Cytaty bez '
-                     '`mówi:` to wspólne okrzyki wielu pilotów albo cytaty '
-                     'z puli COMPDATA. '
+                     'Przy cytatach z srvc.bin linia `blok:` (lub `bloki:`) '
+                     'podaje numer bloku w pliku srvc.bin — to pewny klucz: '
+                     'jeden blok to jeden zestaw cytatów jednego głosu w '
+                     'grze, więc cytaty z tego samego bloku mają tego '
+                     'samego mówcę. Linia `mówi:` (gdy jest) to tylko '
+                     'przypuszczenie na podstawie nazw broni, wskazujące '
+                     'maszynę — piloci z tej samej serii dzielą czasem te '
+                     'same bronie, więc mówca z `mówi:` bywa błędny; gdy '
+                     'treść cytatu przeczy `mówi:`, decyduje numer bloku '
+                     '(ustal mówcę z całego bloku). Cytaty bez `blok:` to '
+                     'cytaty z puli COMPDATA; teksty z kilku bloków to '
+                     'wspólne okrzyki wielu pilotów. '
                      'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`.', '']
             seen = {}
             for index, row in enumerate(uniq, start=1):
@@ -1902,7 +1931,7 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 Liczba przy `limit:` jest **inna dla każdego elementu** — to zmierzony budżet
 miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyjny.
 
-- Linie nad `limit:` (`mówi:`, `seria:`, `właściciel:`, `mechy:`, `część:`
+- Linie nad `limit:` (`mówi:`, `blok:`, `seria:`, `właściciel:`, `mechy:`, `część:`
   itd.) — **tylko do czytania, nie tłumacz**: mówią, kogo lub czego dotyczy
   element. Na górze każdego pliku jest o tym jedna uwaga — celowo nie
   powtarzamy jej przy każdym elemencie. Nazwisk mówców w scenach nie
@@ -2066,7 +2095,12 @@ jednoznaczny: krótkie linie kontekstu nad `limit:` (tylko do czytania —
 wyjaśnione raz na górze każdego pliku, bez powtarzania przy każdym
 elemencie), `JP:` (to tłumaczysz), `PL:` (tu piszesz po polsku);
 w scenach nazwisko mówcy (`mówi:`) jest tylko kontekstem, a nawiasy 「」
-dopisuje narzędzie (po `PL:` ich nie wpisujesz).
+dopisuje narzędzie (po `PL:` ich nie wpisujesz). W v14: cytaty z srvc.bin
+mają dodatkowo linię `blok:` z numerem bloku w srvc.bin (pewny klucz
+grupujący cytaty jednego mówcy); linia `mówi:` przy cytatach bitewnych jest
+przypuszczeniem na podstawie nazw broni i może mylić pilotów z tej samej
+serii — gdy treść przeczy `mówi:`, decyduje numer bloku (patrz nagłówek
+pliku 02_cytaty_bitewne.md).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 

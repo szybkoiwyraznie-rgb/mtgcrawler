@@ -267,7 +267,7 @@ def parse_md_pl(text: str) -> list[dict]:
             if pl_text:
                 current['pl'] = pl_text
             continue
-        if stripped.startswith(('limit:', 'tokeny:', 'EN:', '(')):
+        if stripped.startswith(('limit:', 'tokeny:', 'EN:', 'blok:', 'bloki:', '(')):
             in_jp = False
             continue
         if in_jp and line.startswith('   '):

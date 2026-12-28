@@ -582,3 +582,48 @@ SHA-256 b822005dbef0f2ab85f2f1248c554659538a114ec995bf3b4172fa196c7bed9c.
 Teksty JP identyczne z v12 we wszystkich plikach poza 03_roboty.md
 (+7 nazw, nic usunięte); w 02 dodane linie `mówi:`, w 04 poprawione
 linie `mechy:` dla maszyn oryginalnych.
+
+## 19. Q9 (2026-12-28) — mówcy cytatów: brak ID pilota w srvc.bin, numery bloków w v14
+
+Pytanie Tłumacza po v13: linia `mówi:` łączy różne postacie pod jedną
+maszyną (przykłady: „反撃しろ！ 各砲座は奴を狙え！” z nr 1501 pod
+マリン・レイガン; pod ハマーン・カーン także 「レコアさん、見てて下さいよ！」
+i 「パプテマス様はやらせない！」; pod ラクス・クライン
+「シン、詰めが甘いぞ！」; ケルビム兵 1450 kwestii z pilotami Aquariona).
+Czy w srvc.bin jest identyfikator pilota (jak w Y v8)?
+
+Śledztwo (proby /tmp/probe_q9*.py):
+
+1. **Nagłówek bloku (8 B)** to tylko marker `0x4F00`, liczba grup i
+   liczby linii (n1/n2); tabela grup to trójki (pierwsza linia, liczba,
+   tag `0xFF`) partycjonujące linie bloku. Żadnego pola pilota nie ma.
+2. **Rekordy mechów compdata** (17 słów): dla 150 par blok↔mech poziomu A
+   żadne pole (ani bajt/słowo) nie równa się numerowi bloku (max 1–2
+   trafienia = przypadek).
+3. **Kolejność bloków ≠ kolejność CHAR** encyklopedii: 49,4% inwersji
+   (61 par z jednoznacznym pilotem) — losowo.
+4. Tabela par w SLPS (72 wpisy `(i, wartość)`, wartości do 381 > 353
+   bloków) to nie mapa pilot→blok (test z indeksami CHAR: 0/61 trafień);
+   uporządkowane listy u16 w compdata to indeksy puli stringów.
+   Przypisanie pilot→blok musi siedzieć w tabeli zestawów głosowych
+   pilotów w danych gry (tabela pilotów compdata nie jest jeszcze
+   zdekodowana; nazwy pilotów w rekordzie compdata występują rzadko:
+   108/411 substringów CHFN) — to osobny projekt RE, poza zasięgiem
+   pakietu tłumacza.
+
+Odpowiedź Tłumaczowi: pewnego ID pilota z srvc.bin nie da się wyjąć;
+zastosowano jego wariant awaryjny — **pakiet v14** dokłada przy każdym
+cytecie z srvc.bin linię `blok: N` (numery bloków, gdy tekst występuje
+w kilku: `bloki: …`), pewny klucz grupujący (jeden blok = jeden zestaw
+głosowy w grze). Pokrycie: 23 703 unikalne teksty srvc (w tym 2 752
+z kilku bloków = wspólne okrzyki). Linia `mówi:` zostaje jako
+przypuszczenie wg broni, z poprawionym ostrzeżeniem w nagłówku 02
+(gdy treść przeczy `mówi:`, decyduje blok). Kontrola na przykładach
+Tłumacza: 「レコアさん…」 = blok 60, 「パプテマス様はやらせない！」 =
+blok 104 — różni mówcy (w v13 oba błędnie pod ハマーン・カーン);
+「反撃しろ！…」 (nr 1501) = blok 17; 「シン、詰めが甘いぞ！」 = blok 12.
+Importer pomija linie `blok:`/`bloki:` (przetestowano). Teksty JP
+identyczne z v13 we wszystkich plikach; sloty bez zmian (95 619).
+
+Pakiet v14: 3 556 421 B, SHA-256
+8117af76822d8757b72313374e9b472f39b2ddced2073121cc93d11b3b1c22d5.

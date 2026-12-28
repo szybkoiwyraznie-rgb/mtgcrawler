@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 13
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 14
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -32,7 +32,7 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 Liczba przy `limit:` jest **inna dla każdego elementu** — to zmierzony budżet
 miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyjny.
 
-- Linie nad `limit:` (`mówi:`, `seria:`, `właściciel:`, `mechy:`, `część:`
+- Linie nad `limit:` (`mówi:`, `blok:`, `seria:`, `właściciel:`, `mechy:`, `część:`
   itd.) — **tylko do czytania, nie tłumacz**: mówią, kogo lub czego dotyczy
   element. Na górze każdego pliku jest o tym jedna uwaga — celowo nie
   powtarzamy jej przy każdym elemencie. Nazwisk mówców w scenach nie
@@ -172,7 +172,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 13: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 14: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -196,5 +196,10 @@ jednoznaczny: krótkie linie kontekstu nad `limit:` (tylko do czytania —
 wyjaśnione raz na górze każdego pliku, bez powtarzania przy każdym
 elemencie), `JP:` (to tłumaczysz), `PL:` (tu piszesz po polsku);
 w scenach nazwisko mówcy (`mówi:`) jest tylko kontekstem, a nawiasy 「」
-dopisuje narzędzie (po `PL:` ich nie wpisujesz).
+dopisuje narzędzie (po `PL:` ich nie wpisujesz). W v14: cytaty z srvc.bin
+mają dodatkowo linię `blok:` z numerem bloku w srvc.bin (pewny klucz
+grupujący cytaty jednego mówcy); linia `mówi:` przy cytatach bitewnych jest
+przypuszczeniem na podstawie nazw broni i może mylić pilotów z tej samej
+serii — gdy treść przeczy `mówi:`, decyduje numer bloku (patrz nagłówek
+pliku 02_cytaty_bitewne.md).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
