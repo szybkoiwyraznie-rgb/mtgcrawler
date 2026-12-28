@@ -160,13 +160,16 @@ wynik negatywny `pcsx2-t16i4` są w
 [`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md). Arkusz kontaktowy
 i manifest mają odpowiednio ID `1_O3sRpStwg674chxkMfENMV1fnFEDR0y` i
 `1NPA6mNLKwXiDJWLLz6r_LwE7HP8NaKe7`. Dla wszystkich 16 uploadów MD5
-i rozmiary są zgodne z lokalnymi plikami. To nadal tylko kandydatki do oceny właściciela,
-nie walidacja PCSX2.
+i rozmiary są zgodne z lokalnymi plikami. Właściciel przekazał werdykt
+wizualny; szczegóły są w [`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md).
+To nadal nie jest walidacja PCSX2.
 
 ## Następny krok
 
-Właściciel ma sklasyfikować każdą kandydatkę V02–V07 jako **TEXTURE** albo
-**NOISE**, podając dokładną nazwę/`Candidate Drive ID`. Do czasu tego werdyktu
-nie przyjmujemy wizualnego potwierdzenia. Do ustalenia technicznego nadal
-pozostaje rzeczywisty model transferów GS, regionów, nakładania się, mipmap
-i stanu CLUT albo prawdziwy zrzut PCSX2/ISO.
+Właściciel ocenił **V02/V03/V05** jako tekstury, **V06** jako wyraźne elementy
+UI z zastrzeżeniem różnicy koloru, a **V04/V07** jako nieczytelne/szum. V05 ma
+tylko jedną wersję; nie ma drugiego wyniku dla nieudanego wariantu
+`pcsx2-t16i4`. Negatywne wyniki V04/V07 dotyczą tylko wybranych offsetów i
+założeń CLUT, nie całych plików. Następny krok techniczny to nowy, jawnie
+opisany test CLUT/regionów dla tych niejednoznaczności oraz rzeczywisty
+zrzut PCSX2/ISO do walidacji runtime.

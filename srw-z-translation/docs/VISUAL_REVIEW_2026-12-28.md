@@ -4,7 +4,7 @@
 
 - Wygenerowano **11 kandydackich PNG-ów** z **sześciu różnych binarnych plików gry**: PSMT8/PSMT4, T32/T16, widoki raw/BanLZ oraz wymiary 256×256, 320×320, 512×256, 512×512 i 640×352.
 - Dla większości obrazów zapisano parę wariantów z jawną, różną permutacją CLUT. To jest test podglądu dekodera, nie dowód poprawnego runtime.
-- Właściciel ma sklasyfikować każdy plik jako **TEXTURE** albo **NOISE**. Nie odebrano jeszcze werdyktu właściciela i nie przypisujemy kandydatom takiej klasyfikacji w tej dokumentacji.
+- Właściciel przekazał werdykt wizualny dla V02–V07; zapisano go poniżej. Jest to ocena wyglądu kandydatek, nie potwierdzenie poprawności dekodera ani runtime.
 - Nie użyto ISO, `dumps.zip`, referencyjnych PNG-ów ani skalowania. Wszystkie kandydatki pochodzą z plików pobranych z Drive. Żaden wynik nie jest walidacją PCSX2.
 
 ## Wejścia i tożsamości źródeł
@@ -55,6 +55,22 @@ Dla widoków raw hash widoku jest równy hashowi źródłowego pliku. Offsety `T
 
 Wszystkie 11 kandydatów ma różne hashe RGBA; nie traktujemy ich jako niezależnych dowodów runtime. `V02` i `V03` mają wymiary TIM2 różne od deklarowanych wymiarów TEX0; `V04`–`V07` mają zgodne wymiary, ale zgodność strukturalna również nie jest dowodem runtime.
 
+## Werdykt wizualny właściciela (2026-12-28)
+
+| Review | Werdykt właściciela |
+|---|---|
+| V02 | Obie wersje (`tested-256`, `none`) to ładne tekstury przedmiotów; wyglądają na takie same. |
+| V03 | Obie wersje to tekstura mapy; minimalne różnice, obie wyglądają na poprawne. |
+| V04 | Ikony, ale całkowicie nieczytelne i zaszumione; obie wersje. |
+| V05 | Tylko jedna wygenerowana wersja (`none`): czarno-biały układ scalony, wygląda na poprawną teksturę. |
+| V06 | Obie wersje wyglądają na elementy UI, są wyraźne, ale różnią się kolorem. |
+| V07 | Obie wersje są kompletnie nieczytelne — mazie/szum. |
+
+Werdykt dotyczy tylko tych konkretnych offsetów i założeń CLUT. V04/V07 są
+wynikami negatywnymi dla tych kandydatek, nie dowodem braku tekstur w całych
+plikach. V02/V03/V05/V06 nie są jeszcze dowodem runtime. Dla V06 nie wybieramy
+koloru bez dodatkowego wskazania właściciela lub niezależnego odniesienia.
+
 ## Artefakty pomocnicze i upload
 
 Folder Drive: `SRWZ` (`1HnENcLdKxc_2j3k5CBewUhyvYrXFhKl0`). Lista po nazwie zwróciła 16 plików, bez następnej strony. Dla wszystkich 16 plików zgodne są rozmiary i MD5 lokalne z metadanymi Drive.
@@ -79,4 +95,11 @@ Pełny manifest z offsetami obrazów/palety, hashami widoków, RGBA i parametram
 
 ## Następny krok
 
-Oczekujemy werdyktu właściciela dla każdego `Candidate Drive ID` w tabeli powyżej. Dopiero po klasyfikacji i ewentualnym nowym pytaniu technicznym będzie można ocenić, która ścieżka dekodowania wymaga dalszej pracy.
+Werdykt właściciela został zapisany powyżej. V02/V03/V05 wyglądają na tekstury,
+a V06 na wyraźne elementy UI; wszystkie cztery mogą służyć jako kontrolne przykłady
+do dalszego, ukierunkowanego testu. V04/V07 są negatywne dla tych konkretnych
+kandydatek. Nie wybieramy jeszcze
+jednoznacznie poprawnej ścieżki dekodowania: V06 pozostawia niejednoznaczność koloru,
+a V02/V03 nie rozstrzygają runtime. Następnym krokiem technicznym jest nowy, jawnie
+opisany test CLUT/regionów dla tych niejednoznaczności, a ostatecznej walidacji
+wymaga rzeczywisty zrzut PCSX2/ISO.

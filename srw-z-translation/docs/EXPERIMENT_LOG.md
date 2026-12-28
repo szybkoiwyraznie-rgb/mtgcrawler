@@ -632,6 +632,26 @@ Zapisano także wynik negatywny: dla `KvMData.bin` TIM2 `0x41200` wariant
 `pcsx2-t16i4` zwrócił `IndexError('index 16 is out of bounds for axis 0 with
 size 16')`; nie utworzono ani nie wgrano tego obrazu. Po przebazowaniu
 syntetyczny suite wyniósł **47/47 OK**. Pełne dane są w
-[`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md). Oczekujemy
-werdyktu właściciela TEXTURE/NOISE dla poszczególnych Candidate Drive IDs;
-żaden obraz nie jest dowodem runtime.
+[`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md).
+
+## 2026-12-28 — werdykt wizualny właściciela dla V02–V07
+
+Właściciel ocenił poszczególne kandydatki na podstawie arkusza kontaktowego
+i osobnych PNG-ów:
+
+- **V02:** obie wersje to ładne tekstury przedmiotów i wyglądają na takie same.
+- **V03:** obie wersje to tekstura mapy; minimalne różnice, obie wyglądają na
+  poprawne.
+- **V04:** ikony, ale całkowicie nieczytelne i zaszumione; obie wersje.
+- **V05:** tylko jedna wersja — czarno-biały układ scalony, wygląda na
+  poprawną teksturę. Drugi wariant nie powstał z powodu opisanego błędu
+  `pcsx2-t16i4`.
+- **V06:** obie wersje wyglądają na elementy UI i są wyraźne, ale różnią się
+  kolorem.
+- **V07:** obie wersje są kompletnie nieczytelne — mazie/szum.
+
+To jest werdykt wizualny dla konkretnych offsetów i założeń CLUT, nie dowód
+runtime. V04/V07 nie wykluczają istnienia innych tekstur w tych plikach.
+Dla V06 nie wybieramy koloru bez dodatkowego wskazania właściciela lub
+niezależnego odniesienia. Pełny zapis znajduje się w
+[`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md).
