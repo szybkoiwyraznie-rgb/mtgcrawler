@@ -802,3 +802,23 @@ Dry-run rozpakowanego kitu: 2 picture inventory-only, zero obrazów.
 Nie uruchomiono Windows BAT/okna wyboru ISO ani instalacji Windows wheels. Nie
 używano ISO właściciela i nie wykonano PCSX2/runtime. Pełny receipt:
 [`HD_KIT_SMOKE_2026-12-28.md`](HD_KIT_SMOKE_2026-12-28.md).
+
+## 2026-12-28 — jednoplikowe pakiety Rand i Setsuko
+
+Właściciel wyjaśnił ścieżkę gry: po **Start/Load** jest wybór **Rand albo
+Setsuko**, zatwierdzenie bohatera i prolog danej postaci. Rand odpowiada offsetowi
+`0x5a2b0`, Setsuko — `0x9a6f0`. Przygotowano dwa osobne pakiety
+`TEST_ONLY_NOT_RUNTIME`, każdy z jednym kandydackim PNG 512×512 z wariantu
+`pcsx2-current`, README, manifestem i SHA256SUMS. Nie zawierają x4, legacy, ISO
+ani BIN-ów; oba przeszły CRC/read-back i test po rozpakowaniu.
+
+- Rand: ZIP ID `1uJ02loDnPYDLXGk-L1zJ_pPhJpNctsz2`, 85 269 B, SHA-256
+  `71cdda9eceddb91269291725c212f3b0f3146b2146b73ce3083649c8edbc1461`.
+- Setsuko: ZIP ID `15kC5-YepI766E1_wkx3kEZ5BsSwP4Ov4`, 89 278 B, SHA-256
+  `10b008ea5641e25235db6e9c807ab9e017fc82c91de1af3b77c1af5a50d3c18a`.
+
+Lista Drive potwierdziła oba pliki i rozmiary; nie wykonano bajtowej weryfikacji
+ZIP-ów przez download-back. `runtime_validated=false`,
+`replacement_validated=false`. Nie kopiować obu pakietów do tego samego katalogu
+replacements. Szczegóły:
+[`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).

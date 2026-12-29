@@ -77,3 +77,23 @@ Lista Drive potwierdziła 16 plików w folderze, w tym nowe trzy z powyższymi
 rozmiarami. Instrukcja i receipt przeszły odczyt tekstowy download-back.
 Dla ZIP-a wykonano lokalną kontrolę CRC/read-back; **nie wykonano bajtowej
 weryfikacji ZIP-a przez download-back z Drive**.
+
+## Jednoplikowe pakiety dla Rand i Setsuko
+
+Po wyjaśnieniu ścieżki gry przygotowano dwa mniejsze pakiety, aby nie trzeba było
+wybierać spośród siedmiu długich nazw. Oba zawierają tylko jeden kandydacki PNG
+512×512 z wariantu `pcsx2-current`, README, manifest i SHA256SUMS. Nie zawierają
+x4, `pcsx2-legacy`, ISO ani BIN-ów. `runtime_validated=false` i
+`replacement_validated=false`.
+
+| Bohater / offset | Pakiet i Drive ID | Rozmiar / SHA-256 |
+|---|---|---|
+| Rand / `0x5a2b0` | `SRWZ_rand_TEST_ONLY_NOT_RUNTIME_2026-12-28.zip` / `1uJ02loDnPYDLXGk-L1zJ_pPhJpNctsz2` | 85 269 B / `71cdda9eceddb91269291725c212f3b0f3146b2146b73ce3083649c8edbc1461` |
+| Setsuko / `0x9a6f0` | `SRWZ_setsuko_TEST_ONLY_NOT_RUNTIME_2026-12-28.zip` / `15kC5-YepI766E1_wkx3kEZ5BsSwP4Ov4` | 89 278 B / `10b008ea5641e25235db6e9c807ab9e017fc82c91de1af3b77c1af5a50d3c18a` |
+
+Oba ZIP-y przeszły lokalną kontrolę CRC/read-back oraz test po rozpakowaniu;
+pliki kandydackie mają hashe zgodne z odpowiednimi originals. Lista Drive
+potwierdziła oba nowe pliki i ich rozmiary. Nie wykonano bajtowej weryfikacji tych
+dwóch ZIP-ów przez download-back z Drive. Ścieżka testu: **Load/Start → wybór
+Rand lub Setsuko → zatwierdzenie bohatera → prolog → zrzut wyniku**. Nie należy
+kopiować obu pakietów do tego samego katalogu replacements.
