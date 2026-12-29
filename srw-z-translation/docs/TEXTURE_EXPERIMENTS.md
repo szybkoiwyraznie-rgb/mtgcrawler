@@ -212,3 +212,13 @@ zestawu GS-block oraz decyzja koloru V06 (`raw` versus `pcsx2-t32i4`). Dopiero
 potem sensowny jest ukierunkowany test skojarzenia CLUT dla V04/V07 na podstawie
 nowego dowodu strukturalnego lub niezależnego zrzutu PCSX2; nie kolejny szeroki
 skan. Ostateczna walidacja wymaga rzeczywistego zrzutu PCSX2/ISO.
+
+## Siedem wizualnie zatwierdzonych kandydatów `KvMData.bin` (2026-12-28)
+
+Właściciel potwierdził wszystkie siedem nowych bitmap jako prawidłowe obrazy
+mechów i postaci. Przygotowano osobny pakiet **TEST_ONLY_NOT_RUNTIME** z
+instrukcją dla właściciela i wgrano go do folderu Drive
+`1yW95qgqROFWB2egr42KigAy2MQ_WYRUr`. Pięć kandydatów ma pixel-exact referencyjny
+PNG; dla `0x21c070` i `0x15b3b0` pozostają tylko kandydackie nazwy/listy.
+Nie jest to zatwierdzony pakiet replacements ani dowód runtime. Szczegóły:
+[`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).

@@ -48,6 +48,12 @@ Wszystkie siedem ma PSM 19 (PSMT8), wymiary 512×512 i jawny wariant CLUT
 unit 0/`tested-256`. Zgodność strukturalna lub pixel-exact join z wcześniejszym
 referencyjnym PNG nie zastępuje oceny tego pakietu ani dowodu runtime.
 
+Dodatkowy audyt przed przygotowaniem pakietu testowego potwierdził pixel-exact
+RGBA dla pięciu referencyjnych PNG-ów (`0x1dbc30`, `0x5a2b0`, `0x9a6f0`,
+`0xdab30`, `0x19b7f0`). Dla `0x21c070` i `0x15b3b0` nie ma referencyjnego PNG;
+mają one tylko kandydackie nazwy/hash-e i wpisy list. Szczegóły i ograniczenia:
+[`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
+
 ## Pakiet przeglądu i proweniencja Drive
 
 Lokalny, ignorowany katalog: `srw-z-translation/local/texture-review-mechs-portraits-2026-12-28/`.
@@ -69,7 +75,8 @@ weryfikacji tych uploadów**; nie opisujemy ich jako bajtowo zweryfikowanych.
 ## Werdykt właściciela i kolejny krok
 
 Werdykt wizualny dla wszystkich siedmiu offsetów został zapisany powyżej.
-Następnym krokiem jest ukierunkowany test dla konkretnego targetu w PCSX2:
-potrzebny jest identyfikator texture/replacement albo zrzut runtime, a dopiero
-potem można ustalić jawne powiązanie obraz→CLUT i sprawdzić wynik w grze.
-Nie tworzymy automatycznie `replacements` na podstawie samej zgody wizualnej.
+Przygotowano osobny, ignorowany pakiet kandydacki do testu PCSX2 z instrukcją
+`ZACZNIJ_TUTAJ_PL.txt`; jest on oznaczony `TEST_ONLY_NOT_RUNTIME`. Pierwszy test
+ma użyć jednego oryginalnego PNG 512×512 z wariantu `pcsx2-current`, nie wszystkich
+siedmiu naraz. Wynik wymaga zrzutu z gry; pakiet nie jest zatwierdzonym replacements.
+Szczegóły: [`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).

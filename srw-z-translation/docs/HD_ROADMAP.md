@@ -23,8 +23,11 @@ zawarte w repozytorium.
   rzeczywiste ISO i PCSX2 nadal nie są zwalidowane.
 - Siedem kandydatów `KvMData.bin` ma osobny pakiet przeglądu i **pozytywny werdykt
   wizualny właściciela** dla wszystkich siedmiu: [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
-  Werdykt potwierdza wygląd bitmap i etykiety mech/portrait, nie runtime ani
-  gotowe replacements; dalszy krok to ukierunkowany test konkretnego targetu w PCSX2.
+  Przygotowano i wgrano na Drive pakiet **TEST_ONLY_NOT_RUNTIME** z krótką instrukcją;
+  pięć kandydatów ma pixel-exact referencyjny PNG, dwa pozostałe tylko nazwy/listy.
+  To nie są zatwierdzone replacements; jedyny kolejny krok wymagający właściciela to
+  test jednego pliku w PCSX2 i zrzut wyniku. Szczegóły:
+  [`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
 
 ## Etapy i kryteria zamknięcia
 

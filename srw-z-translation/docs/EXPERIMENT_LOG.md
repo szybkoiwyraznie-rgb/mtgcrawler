@@ -758,6 +758,35 @@ obrazu→CLUT, dopiero potem ocena wyniku w grze. ISO nie było używane ani
 modyfikowane. Szczegóły:
 [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
 
+## 2026-12-28 — kandydacki pakiet testowy dla siedmiu zatwierdzonych bitmap
+
+Przygotowano osobny, ignorowany pakiet `local/approved-kvm-candidates-2026-12-28/`
+i ZIP `local/SRWZ_kvm_candidates_TEST_ONLY_NOT_RUNTIME_2026-12-28.zip`.
+ZIP ma **8 101 589 B, 39 członków**, SHA-256
+`9b96b12daec7ff8e7e0cbd3ced23c2e9b8be8bcd70bb9b5018244dfe54b85238`;
+`testzip()=None`, read-back członków i kontrola po rozpakowaniu 38 wpisów
+SHA256SUMS przeszły. Sprawdzono 14 kandydackich plików PCSX2 (7 current + 7 legacy):
+wszystkie są 512×512 RGBA i mają piksele identyczne z originals. ZIP nie zawiera
+ISO, BIN-ów ani IMG.
+
+Audyt wykazał pixel-exact RGBA dla pięciu referencyjnych PNG-ów:
+`0x1dbc30`, `0x5a2b0`, `0x9a6f0`, `0xdab30`, `0x19b7f0`. Dla `0x21c070` i
+`0x15b3b0` nie ma referencyjnego PNG; zachowano tylko kandydackie nazwy/hash-e
+i wpisy list, bez twierdzenia o pixel-exact. Pakiet zawiera osobno warianty
+`pcsx2-current` (`unused0=0`) i `pcsx2-legacy` (`unused0=1`), których nie wolno
+mieszać. Pierwszy test ma użyć jednego oryginalnego PNG 512×512 z current;
+x4 jest tylko podglądem. `runtime_validated=false`,
+`replacement_validated=false`, `complete=false`.
+
+Wgrano na Drive folder `1yW95qgqROFWB2egr42KigAy2MQ_WYRUr`: ZIP ID
+`1T22IRnSnM3g2s0r0XDa1JrHdIBSQ-Npo`, instrukcję `ZACZNIJ_TUTAJ_PL.txt` ID
+`1SHffbqfNYy1II6U-tPhsWU5s73cgFdmy`, receipt ID
+`1FULUZRNQxeDR8u1F0rCG_GtCLe9geSvv`. Lista Drive potwierdziła rozmiary;
+instrukcja i receipt przeszły odczyt tekstowy. Nie wykonano bajtowej weryfikacji
+ZIP-a przez download-back z Drive. Syntetyczny suite: **56/56 OK w 6,460 s**.
+ISO nie było używane ani modyfikowane. Pełny receipt:
+[`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
+
 ## 2026-12-28 — build i smoke test rozpakowanego offline kitu HD
 
 Zbudowano kit z rewizji `03e0ae0463df1f556a7004448faf893fc48d5290`:
