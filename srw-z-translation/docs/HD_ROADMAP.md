@@ -17,6 +17,10 @@ zawarte w repozytorium.
 - `coverage.json` rozdziela picture od wariantów kandydatów i zachowuje
   `complete=false` oraz `runtime_validated=false`. Ograniczony inwentarz 27
   plików i jego sześć błędów: [`TEXTURE_COVERAGE_2026-12-28.md`](TEXTURE_COVERAGE_2026-12-28.md).
+- Offline ZIP z rewizji `03e0ae0` przeszedł CRC/read-back oraz smoke test z
+  rozpakowanego kitu (własny build xBRZ, syntetyczny batch i dry-run); receipt:
+  [`HD_KIT_SMOKE_2026-12-28.md`](HD_KIT_SMOKE_2026-12-28.md). Windows BAT,
+  rzeczywiste ISO i PCSX2 nadal nie są zwalidowane.
 - Siedem kandydatów `KvMData.bin` ma osobny pakiet przeglądu; **właściciel nadal
   musi go ocenić**: [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
   Nie ma werdyktu dla tego zestawu ani dowodu PCSX2.

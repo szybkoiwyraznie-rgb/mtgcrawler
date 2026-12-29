@@ -724,7 +724,7 @@ od wariantów palet i zachowuje odrzucenia wariantów oraz `complete=false` /
 `runtime_validated=false`. Samodzielny kit zawiera nowy moduł, a BAT dziedziczy
 opcjonalne manifesty i ustawienia canvasu jako fallbacki środowiskowe.
 
-Syntetyczny suite: **56/56 OK w 6,512 s** (`PYTHONPATH=srw-z-translation/tools /tmp/srwz-visual-venv/bin/python -m unittest discover -s srw-z-translation/tests -v`). Testy obejmują zewnętrzną paletę, picture 1 jako
+Syntetyczny suite: **56/56 OK w 6,916 s** (`PYTHONPATH=srw-z-translation/tools /tmp/srwz-visual-venv/bin/python -m unittest discover -s srw-z-translation/tests -v`). Testy obejmują zewnętrzną paletę, picture 1 jako
 CLUT dla picture 0, wildcardy, brak palety, arkusz kontaktowy, canvas i kit.
 Nie wykonano Windows BAT ani testu PCSX2.
 
@@ -742,3 +742,19 @@ nie przenosimy werdyktów z V02–V07. Lokalny ZIP ma 6 047 583 B, SHA-256
 i `testzip()=None`; upload nie został zweryfikowany download-back. Szczegóły:
 [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
 ISO nie było używane ani modyfikowane.
+
+## 2026-12-28 — build i smoke test rozpakowanego offline kitu HD
+
+Zbudowano kit z rewizji `03e0ae0463df1f556a7004448faf893fc48d5290`:
+`local/dist/SRW_Z_HD_INSTALLER.zip`, **98 841 065 B, 53 pliki**, SHA-256
+`bffffe483a620db21a271a732b3ec0fda72d434fb08d2a883b9cf958ee2ddd7e`.
+`testzip()=None`, read-back członków przeszedł, a `tools/srwz_extras.py` jest
+obecny i bajtowo identyczny ze źródłem. Z rozpakowanego ZIP-a zbudowano xBRZ
+(SHA-256 biblioteki smoke `849069ade545ecb37e14f726abfc4291f73a53497756374d0444cb3f1ab897b1`)
+i wykonano syntetyczny batch z jawną zewnętrzną paletą: 2 picture, kategorię
+`mech`, x2 64×32, arkusz kontaktowy i coverage; hashe wejść nie zmieniły się.
+Dry-run rozpakowanego kitu: 2 picture inventory-only, zero obrazów.
+
+Nie uruchomiono Windows BAT/okna wyboru ISO ani instalacji Windows wheels. Nie
+używano ISO właściciela i nie wykonano PCSX2/runtime. Pełny receipt:
+[`HD_KIT_SMOKE_2026-12-28.md`](HD_KIT_SMOKE_2026-12-28.md).

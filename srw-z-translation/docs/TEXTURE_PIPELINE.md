@@ -288,7 +288,7 @@ srw-z-translation/local/.venv/bin/python -m unittest discover -s srw-z-translati
 srw-z-translation/local/.venv/bin/python srw-z-translation/local/probes/validate_standalone.py
 ```
 
-Testy syntetyczne w tym checkpointcie: **56/56 OK w 6,512 s**. Golden test xBRZ porównuje wynik z bezpośrednim
+Testy syntetyczne w tym checkpointcie: **56/56 OK w 6,916 s**. Golden test xBRZ porównuje wynik z bezpośrednim
 wywołaniem `xbrz::scale` w C++; SHA-256 surowych RGBA wynosi
 `18eee77e4859351efb13a55165fb8b68f39f0786ab2223c93d466539dd648b56`.
 Dodatkowy efemeryczny harness niezależnej skalarnej rekonstrukcji GS przeszedł
