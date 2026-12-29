@@ -222,3 +222,18 @@ instrukcją dla właściciela i wgrano go do folderu Drive
 PNG; dla `0x21c070` i `0x15b3b0` pozostają tylko kandydackie nazwy/listy.
 Nie jest to zatwierdzony pakiet replacements ani dowód runtime. Szczegóły:
 [`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
+
+## Rand AI x4 — osobny eksperyment wizualny (2026-12-28)
+
+Po zgłoszeniu, że istniejący x4 nadal wygląda jak powiększona pikselacja,
+przetestowano lokalnie Real-ESRGAN i Real-CUGAN. Wybrano do osobnego review
+Real-CUGAN conservative x4 z RGB z modelu i alfą identyczną z istniejącym
+xBRZ. Kandydat ma 2048×2048, SHA-256
+`19e267ce3ada0a3d2d73b2f0116e8512df7281ef03d539a1cc2a7e3d8e6e910a`.
+AI może dopowiedzieć szczegóły; nie jest to pixel-exact, literalna 4K ani
+walidacja runtime. Lokalny ZIP review ma 2 131 090 B i hash
+`7f638b90366ae1f40aaff2d16c9b2563ddd5cbba05309023bd0fd9ac09fefb56`.
+Instrukcja i arkusz zostały wgrane na Drive; upload samego ZIP-a został
+zablokowany limitem transferu i nie wysłał pliku. Werdykt właściciela jest
+oczekiwany. Szczegóły i hasze modeli:
+[`RAND_AI_UPSCALING_REVIEW_2026-12-28.md`](RAND_AI_UPSCALING_REVIEW_2026-12-28.md).

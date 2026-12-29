@@ -25,9 +25,13 @@ zawarte w repozytorium.
   wizualny właściciela** dla wszystkich siedmiu: [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
   Przygotowano i wgrano na Drive pakiet **TEST_ONLY_NOT_RUNTIME** z krótką instrukcją;
   pięć kandydatów ma pixel-exact referencyjny PNG, dwa pozostałe tylko nazwy/listy.
-  To nie są zatwierdzone replacements; jedyny kolejny krok wymagający właściciela to
-  test jednego pliku w PCSX2 i zrzut wyniku. Szczegóły:
-  [`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
+  To nie są zatwierdzone replacements. Dla pierwotnego zestawu osobny test jednego
+  pliku w PCSX2 i zrzut wyniku pozostają osobnym krokiem. Po zgłoszeniu pikselacji
+  Rand przygotowano dodatkowy, wyłącznie wizualny kandydat AI x4; jego werdykt
+  właściciela jest nadal oczekiwany. Szczegóły pierwotnego pakietu:
+  [`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md),
+  a osobnego review AI:
+  [`RAND_AI_UPSCALING_REVIEW_2026-12-28.md`](RAND_AI_UPSCALING_REVIEW_2026-12-28.md).
 
 ## Etapy i kryteria zamknięcia
 
