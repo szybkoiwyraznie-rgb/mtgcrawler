@@ -168,6 +168,19 @@ def build_row_text(speaker: str, jp_body: str, pl_text: str,
             or jp_body.count('》') != text.count('》')):
         return None, ('nawiasy 《…》 muszą zostać po polsku w tej samej '
                       'liczbie co w JP — tłumaczysz tylko tekst w środku')
+    # Fullwidth ＜…＞ are DRAWN characters, not game markup (docs/LIMITY_Z.md
+    # §23): the translator translates what is inside and keeps both brackets,
+    # so the pair count must survive.  ASCII <NN> markup is different - it is
+    # consumed by the renderer, so it has to stay verbatim too.
+    if (jp_body.count('＜') != text.count('＜')
+            or jp_body.count('＞') != text.count('＞')):
+        return None, ('nawiasy ＜…＞ muszą zostać po polsku w tej samej '
+                      'liczbie co w JP — one są rysowane na ekranie, '
+                      'tłumaczysz tylko tekst w środku')
+    for markup in re.findall(r'<-?\d+>', jp_body):
+        if text.count(markup) != jp_body.count(markup):
+            return None, (f'znacznik gry {markup} musi zostać dokładnie '
+                          f'{jp_body.count(markup)} raz(y) jak w JP')
 
     # Choice menus are a list of bracketed lines.  The translator keeps
     # all pairs in one physical PL line; split them back into separate

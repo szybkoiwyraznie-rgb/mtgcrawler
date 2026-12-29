@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 17
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 18
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -46,8 +46,17 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
   **Wyjątek: menu wyboru** — tam zachowujesz trzy pary `「」` (zasada 3
   w pkt 2).
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
-- `tokeny:` — kody gry, które zostają nietknięte.
-- `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
+- `tokeny:` — kody gry, które zostają nietknięte (m.in. znaczniki ikon
+  w postaci `<>` z liczbą, np. `<28>`).
+- `PL:` — tu wpisujesz polski, w tej samej linii co znacznik. **Puste `PL:`
+  znaczy „bez zmian”** — tekst japoński zostaje w grze i nic nie jest
+  zapisywane. Tak zostawiasz elementy, których nie tłumaczymy (np. ciągi
+  ikon, znaki testowe, układ kana).
+- Nawiasy pełnoszerokie `＜…＞` w `JP:` **są widocznym tekstem** — to nie ikona
+  ani znacznik gry. Tłumaczysz tekst w środku, a oba nawiasy `＜` `＞`
+  zostawiasz (narzędzie sprawdza, że jest ich tyle samo co w japońskim).
+  Przykład: `JP: ＜設定画面へ＞` → `PL: ＜Do ekranu ustawień＞`. Znacznikiem
+  ikony jest **wyłącznie** ASCII `<>` z liczbą (`<28>`, `<-5>`) — tego nie ruszasz.
 
 ## 2. Zasady
 
@@ -87,6 +96,14 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
    samym JP: np. `「ワン！」` może być szczekaniem psa u jednego mówcy
    i „One!” Kappeia u drugiego.
 
+8. **Nazwy mają osobny, zmierzony limit ekranu.** `limit:` przy nazwie
+   mówi, ile znaków mieści **pole, w którym gra rysuje tę nazwę** — nie ile
+   miała japońska nazwa. Krótkie nazwy (np. `愛`, `集中`) mają teraz limit
+   **7 znaków**, a nazwy umiejętności w siatce wyszukiwania **10**; dłuższy
+   niż oryginał JP zapis (przepakowanie/relokacja) jest po naszej stronie.
+   Mimo to **10–14 znaków w nazwach spiritów/umiejętności się nie zmieści** —
+   kolumna nazw spiritów ma 91 px, czyli 7 polskich znaków (patrz punkt 3).
+
 ## 3. Limity
 
 `limit:` podaje **liczbę polskich znaków, jaka mieści się w grze w miejscu tego
@@ -113,10 +130,28 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
   (Cytaty tylko z puli COMPDATA mają limit długości oryginału JP.)
 - **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
-  długość oryginału japońskiego wyrażona w bajtach (polski znak = 1 bajt).
-  Trzymanie się tej liczby zawsze się mieści; dłuższe nazwy wymagają
-  przepakowania puli gry i będą obsługiwane osobno — nie przekraczaj limitu
+  albo **zmierzone pole na ekranie** (nazwy), albo długość oryginału
+  japońskiego w bajtach (polski znak = 1 bajt). Trzymanie się liczby zawsze
+  się mieści; gdy polski tekst jest dłuższy niż jego miejsce w pliku gry,
+  przepakowanie/relokację robimy po swojej stronie — nie przekraczaj limitu
   bez konsultacji.
+- **Zmienione pola na ekranie** (pomiary z tej samej wersji gry, opis
+  i źródła: `docs/LIMITY_Z.md` §23). Polski znak = 1 kolumna, bo czcionka
+  projektu jest w połowie szerokości (12 px):
+
+  | pole | pojemność |
+  |---|---|
+  | kolumna nazw spiritów (koszt SP rysowany przy 91 px) | **7 znaków** |
+  | siatka wyszukiwania umiejętności (cztery kolumny) | **10 znaków** |
+  | kolumna umiejętności w okienku awansu (147 px) | 12 znaków |
+  | panel pomocy / opisy w `05`, `07`, `08`, `09` | **42 znaki w linii**, maks. 4 linie |
+  | komórka paska spiritów (jedna na spirita) | **2 znaki** |
+  | nazwa robota (`03_roboty.md`) | realny slot w pliku gry (podany w `limit:`) |
+
+  Dlatego w nazwach spiritów i umiejętności **10–14 znaków się nie zmieści**;
+  krótkie japońskie nazwy (`愛`, `集中`) dostały limit 7 znaków, a nazwy
+  umiejętności 10 — to maksimum, nie sugestia. Dłuższe opisy w `05`/`08`
+  łamiesz na tyle samo linii co japoński, pilnując 42 znaków w linii.
 - Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
   z liczbą znaków. Przy `$c` (nazwa drużyny gracza) zostaw dodatkowy zapas.
 - **Imiona postaci, aliasy i serie (`00_postacie.md`, góra
@@ -190,7 +225,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 17: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 18: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -233,4 +268,19 @@ i pełnym tekście JP, a nie po samym JP. Identyczny napis u innego mówcy
 ma własne pole PL — przybyło 2138 pól PL (sceny: 68220). Przykład:
 sc. 8 el. 257 (szczekanie psa) i sc. 12 el. 203 (Kappei „One!”) mają
 teraz niezależne tłumaczenia.
+W v18 (Q15–Q17): nawiasy pełnoszerokie `＜…＞` nie są już traktowane jak
+znacznik gry — są widocznym tekstem, więc tłumaczy się tekst w środku
+(oba nawiasy zostają; importer pilnuje ich liczby). Znacznikiem ikony jest
+tylko ASCII `<>` z liczbą (`<28>`, `<-5>`) i on jest w linii `tokeny:`.
+Krótkie nazwy (spirity, umiejętności) mają limit **pola na ekranie**:
+7 znaków w kolumnie spiritów (koszt SP przy 91 px), 10 w siatce
+wyszukiwania umiejętności — zamiast dotychczasowej długości oryginału JP.
+Puste `PL:` znaczy „bez zmian” (tekst japoński zostaje). Pomiar i źródła:
+`docs/LIMITY_Z.md` §23. Przy okazji uzupełniono linie `tokeny:`: 118
+elementów (głównie ％ w opisach umiejętności oraz ikony `<0>`, `<27>`,
+`<28>` w biosach, cytatach, przedmiotach i tekstach UI) dostało teraz
+wykaz znaczników, a 46 elementów straciło fałszywy wpis z `＜…＞`.
+Ciągi paska spiritów (16 komórek, `05_umiejetnosci.md` el. 681–688)
+mają w `limit:` wyraźną informację „zostaw puste” — dostaną osobny
+mechanizm, dwuliterowe kody na komórkę.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

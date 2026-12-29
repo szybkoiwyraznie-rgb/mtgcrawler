@@ -1,0 +1,236 @@
+"""Regression test for translator Q15–Q17 (name fields, ＜＞ text, empty PL).
+
+Q15: spirit / skill / mech names are limited by the measured on-screen
+     field, not by the JP byte length (docs/LIMITY_Z.md §23).
+Q16: fullwidth ＜…＞ is drawn text; only ASCII <NN> / <-N> is game markup.
+Q17: an empty `PL:` means "no change" - the JP text stays in the game.
+"""
+from pathlib import Path
+import io
+import sys
+import unittest
+import zipfile
+
+PROJECT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PROJECT / 'tools'))
+
+import build_translator_package as btp  # noqa: E402
+import apply_pl_translation as apt  # noqa: E402
+import repack_translator_package as rtp  # noqa: E402
+
+PACKAGE = PROJECT / 'build' / 'plik_dla_tlumacza.zip'
+
+
+class NameFieldTests(unittest.TestCase):
+    """Q15 — the limit is the field, clamped between 7 and 10 characters."""
+
+    def test_short_jp_name_gets_the_field_floor(self):
+        self.assertEqual(btp.name_limit_text('愛'),
+                         'do 7 znaków (pole nazwy na ekranie)')
+        self.assertEqual(btp.name_limit_text('集中'),
+                         'do 7 znaków (pole nazwy na ekranie)')
+
+    def test_mid_length_name_keeps_its_own_width(self):
+        self.assertEqual(btp.name_limit_chars('援護攻撃'), 8)
+        self.assertEqual(btp.name_limit_chars('カウンター'), 10)
+
+    def test_long_name_is_capped_by_the_grid(self):
+        self.assertEqual(btp.name_limit_chars('サイズ差補正無視'), 10)
+        self.assertTrue(btp.name_limit_text('サイズ差補正無視').startswith('do 10'))
+
+    def test_ten_to_fourteen_characters_would_overflow(self):
+        # Q15 asked for 10-14: the spirit column fits 7, the skill grid 10
+        for name in ('愛', '集中', '魂', '幸運'):
+            self.assertLessEqual(btp.name_limit_chars(name), 10)
+        self.assertEqual(btp.NAME_LIMIT_FLOOR, 7)
+        self.assertEqual(btp.NAME_LIMIT_CEIL, 10)
+
+    def test_spirit_element_renders_the_measured_limit(self):
+        lines = btp._piece_lines(1, 'Spirit', '愛', btp.name_limit_text('愛'), {})
+        self.assertIn('   limit: do 7 znaków (pole nazwy na ekranie)', lines)
+
+    def test_effect_label_keeps_the_jp_byte_budget(self):
+        # 「敵フェイズ回避率＋２０％」 is an effect label, not a name: the
+        # unsplit branch keeps the JP byte budget.
+        label = '敵フェイズ回避率＋２０％'
+        self.assertEqual(btp.view_limit('skills', label),
+                         'do 24 znaków (długość oryginału JP w bajtach)')
+        self.assertFalse(rtp.is_split_name(
+            ['7. [Umiejętność]', '   limit: x', '   JP: ' + label, '   PL:'],
+            None))
+
+    def test_split_name_is_recognised_by_its_description_half(self):
+        name = ['85. [Umiejętność]', '   limit: x', '   JP: 底力', '   PL:']
+        desc = ['86. [Opis umiejętności]', '   umiejętność: 底力',
+                '   limit: y', '   JP: ＨＰが少ないほど強い。', '   PL:']
+        self.assertTrue(rtp.is_split_name(name, desc))
+        self.assertFalse(rtp.is_split_name(desc, None))
+
+
+class BracketTokenTests(unittest.TestCase):
+    """Q16 — ＜…＞ is visible text, ASCII <NN> is the only markup."""
+
+    def test_fullwidth_brackets_are_not_tokens(self):
+        self.assertEqual(btp.tokens('すでに＜小改造ゲージ明＞で表示されます。'), [])
+        self.assertEqual(btp.tokens('＜小武器改造ゲージ明＞'), [])
+        self.assertEqual(btp.tokens('＜設定画面へ＞'), [])
+
+    def test_ascii_icon_markup_is_still_a_token(self):
+        self.assertEqual(btp.tokens('<0>を押すとキー操作の一覧'), ['<0>'])
+        self.assertEqual(btp.tokens('<-1>ボタンと<-2>ボタン'), ['<-1>', '<-2>'])
+        self.assertEqual(btp.tokens('<28>で決定'), ['<28>'])
+
+    def test_token_line_lists_each_token_once(self):
+        self.assertEqual(
+            btp.token_lines('<28>と<28>、<-5>'),
+            ['   tokeny: zachowaj dokładnie: <28>, <-5>'])
+        self.assertEqual(btp.token_lines('bez znaczników'), [])
+
+    def test_importer_rejects_a_dropped_bracket_pair(self):
+        _new, err = apt.build_row_text(
+            '', 'すでに＜小改造ゲージ明＞で表示されます。',
+            'już ＜Mały wskaźnik ulepszeń widać.', 120)
+        self.assertIn('＜', err)
+
+    def test_importer_accepts_a_translated_bracket_pair(self):
+        _new, err = apt.build_row_text(
+            '', 'すでに＜小改造ゲージ明＞で表示されます。',
+            'już ＜Mały wskaźnik ulepszeń＞ widać.', 120)
+        self.assertEqual(err, '')
+
+    def test_importer_rejects_a_lost_icon_token(self):
+        _new, err = apt.build_row_text('', '<28>で決定', 'Zatwierdź', 120)
+        self.assertIn('<28>', err)
+
+
+class EmptyPlTests(unittest.TestCase):
+    """Q17 — an empty PL: leaves the JP text untouched."""
+
+    MD = (
+        '1. [Tekst interfejsu]\n'
+        '   limit: do 41 znaków (długość oryginału JP w bajtach)\n'
+        '   JP: 戦闘準備にNULLロボット設定はやばいっしょ\n'
+        '   PL: \n'
+        '\n'
+        '2. [Tekst interfejsu]\n'
+        '   JP: ページ内のリスト数が設定されてませんYo.\n'
+        '   PL: Ustaw liczbę pozycji na stronie.\n'
+    )
+
+    def test_empty_pl_is_no_change(self):
+        entries = apt.parse_md_pl(self.MD)
+        self.assertEqual(len(entries), 2)
+        self.assertIsNone(entries[0]['pl'])
+
+    def test_filled_pl_is_kept(self):
+        entries = apt.parse_md_pl(self.MD)
+        self.assertEqual(entries[1]['pl'], 'Ustaw liczbę pozycji na stronie.')
+
+    def test_only_filled_rows_are_applied(self):
+        # main() applies exactly the entries with a non-empty pl
+        entries = apt.parse_md_pl(self.MD)
+        applied = [e for e in entries if e['pl']]
+        self.assertEqual(len(applied), 1)
+        self.assertEqual(applied[0]['jp_body'],
+                         'ページ内のリスト数が設定されてませんYo.')
+
+
+class ShippedPackageTests(unittest.TestCase):
+    """The delivered zip must match the rules above, byte for byte."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.files = {}
+        with zipfile.ZipFile(PACKAGE) as outer:
+            for inner in ('sceny.zip', 'widoki.zip'):
+                with zipfile.ZipFile(io.BytesIO(outer.read(inner))) as zf:
+                    for name in zf.namelist():
+                        cls.files[inner + '/' + name] = zf.read(name).decode(
+                            'utf-8')
+
+    def elements(self, text):
+        blocks, current = [], []
+        for line in text.split('\n'):
+            if line[:1].isdigit() and '. [' in line:
+                if current:
+                    blocks.append(current)
+                current = [line]
+            elif current:
+                current.append(line)
+        if current:
+            blocks.append(current)
+        return blocks
+
+    def jp_of(self, block):
+        parts, inside = [], False
+        for line in block:
+            if line.startswith('   JP:'):
+                parts = [line[len('   JP:'):].strip()]
+                inside = True
+                continue
+            if line.startswith('   tokeny:'):
+                inside = False
+                continue
+            if inside and line.startswith('   ') and line.strip() != 'PL:':
+                parts.append(line.strip())
+                continue
+            inside = False
+        return '\n'.join(p for p in parts if p)
+
+    def test_no_fullwidth_bracket_is_announced_as_a_token(self):
+        for name, text in self.files.items():
+            for line in text.split('\n'):
+                if line.startswith('   tokeny:'):
+                    self.assertNotIn('＜', line, name)
+                    self.assertNotIn('＞', line, name)
+
+    def test_every_element_lists_exactly_its_own_markup(self):
+        checked = 0
+        for name, text in self.files.items():
+            for block in self.elements(text):
+                jp = self.jp_of(block)
+                if not jp:
+                    continue
+                listed = [line for line in block if line.startswith('   tokeny:')]
+                want = btp.tokens(jp)
+                if want:
+                    self.assertEqual(len(listed), 1, name + ': ' + block[0])
+                    self.assertEqual(
+                        [t.strip() for t in
+                         listed[0].split('dokładnie: ', 1)[1].split(',')],
+                        want, name + ': ' + block[0])
+                else:
+                    self.assertEqual(listed, [], name + ': ' + block[0])
+                checked += 1
+        self.assertGreater(checked, 100000)
+
+    def test_spirit_names_carry_the_measured_field_limit(self):
+        text = self.files['widoki.zip/06_spirity.md']
+        spirits = [b for b in self.elements(text) if b[0].endswith('[Spirit]')]
+        self.assertEqual(len(spirits), 36)
+        for block in spirits:
+            jp = self.jp_of(block)
+            self.assertIn('   limit: ' + btp.name_limit_text(jp), block)
+
+    def test_spirit_band_strings_say_leave_it_empty(self):
+        text = self.files['widoki.zip/05_umiejetnosci.md']
+        for block in self.elements(text):
+            jp = self.jp_of(block)
+            if jp and btp.is_spirit_strip(jp):
+                self.assertIn('   limit: ' + btp.SPIRIT_STRIP_LIMIT, block,
+                              block[0])
+
+    def test_element_count_is_untouched_by_the_correction(self):
+        self.assertEqual(
+            sum(1 for t in self.files.values()
+                for line in t.split('\n') if line == '   PL:'),
+            68220 + 29546)
+
+    def test_correction_pass_is_idempotent(self):
+        for name, text in self.files.items():
+            self.assertEqual(rtp.fix_file(name.split('/', 1)[1], text)[0],
+                             text, name)
+
+
+if __name__ == '__main__':
+    unittest.main()

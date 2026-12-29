@@ -39,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 17
+VERSION = 18
 
 KAGI = u'「'
 PAREN = u'（'
@@ -84,7 +84,12 @@ def stage_limit_chars(row_text: str, slot: int) -> int:
     token_extra = sum(ecols(t) - len(t) for t in TOKEN_RE.findall(body))
     return max(0, BOX_LINES * BOX_WIDTH - 4 - token_extra)
 
-TOKEN_RE = re.compile(r'%[sd]|＠\d|％|＃|\{[^}]*\}|＜[^＞]+＞|\$[A-Za-z][A-Za-z0-9]*'
+# Game markup the translator must not touch.  Fullwidth ＜…＞ is NOT markup:
+# those two characters are DRAWN (docs/LIMITY_Z.md §23) and only their
+# CONTENT is translated.  The real inline markup is ASCII, a signed number
+# between angle brackets (upstream: `<28>`, `<-5>`), which the renderer
+# consumes before the font path ever sees it.
+TOKEN_RE = re.compile(r'%[sd]|＠\d|％|＃|\{[^}]*\}|<-?\d+>|\$[A-Za-z][A-Za-z0-9]*'
                       r'|\[[A-Za-z]+\d*:?\]|《[^》]*》')
 
 SPACE_RUN = re.compile(r'[ \t\u00a0\u2000-\u200a\u202f\u205f\u3000]+')
@@ -416,6 +421,21 @@ def tokens(text: str) -> list[str]:
             seen.add(match)
             found.append(match)
     return found
+
+
+def token_lines(*texts: str) -> list[str]:
+    """The `tokeny:` line for one element (empty when it has no tokens).
+
+    Every element renders it - a name, a bio and a description can carry
+    game markup just as well as a dialogue line can (e.g. the ASCII icon
+    tokens `<28>` in the UI help texts).
+    """
+    found: list[str] = []
+    for text in texts:
+        for tok in tokens(text):
+            if tok not in found:
+                found.append(tok)
+    return ['   tokeny: zachowaj dokładnie: ' + ', '.join(found)] if found else []
 
 
 def parse_dialogue(text: str) -> tuple[str, str] | None:
@@ -934,6 +954,7 @@ def _piece_lines(index, label, jp_text, limit_text, seen, context=None):
         lines.append(f'   {context}')
     lines.append(f'   limit: {limit_text}')
     lines += render_text('   JP: ', jp_text)
+    lines += token_lines(jp_text)
     key = (label, jp_text)
     repeat = seen.get(key)
     if repeat is not None:
@@ -962,6 +983,68 @@ _STAT_START = ('移動力', '運動性', '照準値', '防御力', '回避率', 
 
 def _desc_like(text: str) -> bool:
     return text.startswith(_STAT_START) or _sentence_like(text)
+
+
+# ─── Name fields: measured on-screen budgets (Q15, 2026-12-29) ───
+#
+# These numbers are the widest value that still fits the FIELD the game
+# draws the name in.  Sources are the upstream retro-trans SRW Z notes
+# (same game build, measured on screen; see docs/LIMITY_Z.md §23):
+#   * spirit-command column: the SP cost is drawn at a fixed ~91 px, and
+#     seven glyphs already reach it ("Intuiti20n" in the screenshot).  Our
+#     Polish glyphs advance 12 px, so 7 × 12 = 84 px < 91 px -> 7 characters.
+#   * ability/skill names in the search grid: four fixed columns, ten
+#     glyphs measured ("Assist Atk" clear, "Support Atk" runs into the next
+#     column) -> 10 characters.
+# Storage is a separate matter: these names are NUL-terminated ELF strings
+# and the shortest of them sit in 8-byte slots (分析 = 4 B JP / 8 B slot,
+# measured upstream), so a short name may grow to 7 characters in place.
+# Anything longer than its slot is our problem at write time (relocation),
+# never the translator's.
+NAME_LIMIT_FLOOR = 7
+NAME_LIMIT_CEIL = 10
+
+# Header paragraphs for the two name-heavy view files.  Kept as constants so
+# the mechanical package corrections (tools/repack_translator_package.py)
+# reproduce exactly what a full rebuild writes.
+SPIRITS_HEADER_NOTE = (
+    'Nazwa to pole na ekranie: kolumna nazw spiritów kończy się tam, gdzie '
+    'gra rysuje koszt SP (91 px = 7 polskich znaków), a nazwy umiejętności '
+    'w siatce wyszukiwania mają 10 znaków. Krótkie japońskie nazwy dostały '
+    'więc limit 7, nie 2–4. Polskie znaki są w połowie szerokości, czyli '
+    '1 znak = 1 kolumna.')
+SKILLS_HEADER_NOTE = (
+    'Nazwa ma limit pola na ekranie: 10 znaków w siatce wyszukiwania '
+    'umiejętności (7 przy spiritach). Opisy w tym pliku to tekst panelu '
+    'pomocy: 42 znaki w linii, maks. 4 linie — łam je na tyle samo linii '
+    'co japoński.')
+
+
+def name_limit_chars(jp_name: str) -> int:
+    """PL character budget for a name drawn in one of the measured fields."""
+    return min(max(jp_bytes(jp_name), NAME_LIMIT_FLOOR), NAME_LIMIT_CEIL)
+
+
+def name_limit_text(jp_name: str) -> str:
+    """`limit:` line for a name element (floor 7, ceiling 10 characters)."""
+    return f'do {name_limit_chars(jp_name)} znaków (pole nazwy na ekranie)'
+
+
+# The spirit band: one string per strip, one full-width (24 px) cell per
+# spirit, drawn as a fixed-pitch row with the pilot's own spirits painted in
+# white over the grey list (upstream patch_micro_glyphs.py).  These are not
+# prose and not names - they cannot be translated cell by cell here, so the
+# translator leaves them empty and they get a dedicated pass.
+SPIRIT_STRIP_KANJI = frozenset('熱魂閃不鉄集必加迅覚手狙直幸努乱分')
+SPIRIT_STRIP_LIMIT = ('nie dotyczy: ciąg komórek paska spiritów '
+                      '(1 spiryt = 1 komórka 24 px) — zostaw puste, '
+                      'obsłużymy to osobnym mechanizmem')
+
+
+def is_spirit_strip(text: str) -> bool:
+    """True for the 16/17-cell spirit-band strings (and their halves)."""
+    body = (text or '').replace('／', '').replace('\n', '')
+    return len(body) >= 8 and all(c in SPIRIT_STRIP_KANJI for c in body)
 
 
 def categorize_view_rows(rows: list[dict], source: str,
@@ -1226,6 +1309,7 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
             lines.append(f'   pilot: {pilot}')
         lines += render_text('   ', desc)
         lines.append('   limit: ' + view_limit(cats, desc))
+        lines += token_lines(desc)
         repeat = seen.get(title)
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
@@ -1242,6 +1326,7 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
             lines.append(f'   źródło: {source}')
         lines += render_text('   ', desc)
         lines.append('   limit: ' + view_limit(cats, desc))
+        lines += token_lines(desc)
         repeat = seen.get(word)
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
@@ -1261,6 +1346,7 @@ def render_zkn_element(index: int, entry: dict, cats: str, seen: dict) -> list[s
             lines.append(f'   seria: {prdc}')
         lines += render_text('   ', desc)
         lines.append('   limit: ' + view_limit(cats, desc))
+        lines += token_lines(desc)
         repeat = seen.get(chfn)
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic)')
@@ -1430,6 +1516,7 @@ def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
     n = robot.get('name_limit') or jp_bytes(name)
     lines.append(f'   limit: do {n} znaków (miejsce nazwy w puli gry)')
     lines += render_text('   JP: ', name)
+    lines += token_lines(name)
     repeat = seen.get(name)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -1445,6 +1532,7 @@ def render_series_element(index: int, name: str, seen: dict) -> list[str]:
     lines = [f'{index}. [Seria]']
     lines.append('   limit: ' + _name_limit_text(name))
     lines += render_text('   JP: ', name)
+    lines += token_lines(name)
     repeat = seen.get(name)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -1463,6 +1551,7 @@ def render_char_element(index: int, ch: dict, seen: dict) -> list[str]:
         lines.append(f"   seria: {ch['series']}")
     lines.append('   limit: ' + _name_limit_text(name))
     lines += render_text('   JP: ', name)
+    lines += token_lines(name)
     repeat = seen.get(name)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -1490,6 +1579,7 @@ def render_alias_element(index: int, ch: dict, seen: dict) -> list[str]:
         lines.append(f"   seria: {ch['series']}")
     lines.append('   limit: ' + _name_limit_text(alias))
     lines += render_text('   JP: ', alias)
+    lines += token_lines(alias)
     # CHNN belongs to this CHAR record, not to a global alias string:
     # never collapse two people's fields into a "repeat".
     lines.append('   PL:')
@@ -1509,6 +1599,7 @@ def render_bio_element(index: int, ch: dict, seen: dict) -> list[str]:
         lines.append(f"   seria: {ch['series']}")
     lines.append('   limit: ' + view_limit('bios', ch['desc']))
     lines += render_text('   JP: ', ch['desc'])
+    lines += token_lines(ch['desc'])
     key = (label, ch['name'])
     repeat = seen.get(key)
     if repeat is not None:
@@ -1530,6 +1621,7 @@ def render_weapon_element(index: int, weapon_row: dict, seen: dict) -> list[str]
         lines.append('   mechy: ' + '、'.join(mechs))
     lines.append('   limit: ' + view_limit('weapons', weapon))
     lines += render_text('   JP: ', weapon)
+    lines += token_lines(weapon)
     repeat = seen.get(weapon)
     if repeat is not None:
         lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
@@ -1745,6 +1837,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'{len(all_cats.get(cat, []))} wpisów. Nazwa '
                      f'i opis umiejętności to osobne elementy z własnymi '
                      f'limitami — nie mieszaj ich.',
+                     SKILLS_HEADER_NOTE,
                      'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen = {}
@@ -1756,23 +1849,31 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                     first[-1:] in 'がにをのにはへとでやも'
                     or first.endswith(('から', 'まで', 'より', 'する',
                                        'される', 'なる', 'ます', 'です')))
-                if (rest and len(first) <= 30 and '。' not in first
+                strip = is_spirit_strip(text)
+                if (rest and not strip and len(first) <= 30
+                        and '。' not in first
                         and not _sentence_like(first)
                         and not _desc_like(first)
                         and not _no_split_end):
                     index += 1
                     lines += _piece_lines(index, 'Umiejętność', first,
-                                          view_limit(cat, first), seen)
+                                          name_limit_text(first), seen)
                     lines.append('')
                     index += 1
-                    lines += _piece_lines(index, 'Opis umiejętności', rest,
-                                          view_limit(cat, rest), seen,
-                                          context=f'umiejętność: {first}')
+                    lines += _piece_lines(
+                        index, 'Opis umiejętności', rest,
+                        SPIRIT_STRIP_LIMIT if is_spirit_strip(rest)
+                        else view_limit(cat, rest), seen,
+                        context=f'umiejętność: {first}')
                     lines.append('')
                 else:
+                    # Unsplit entries are effect labels or wrapped sentences,
+                    # not names: only names get the measured screen budget.
                     index += 1
-                    lines += _piece_lines(index, 'Umiejętność', text,
-                                          view_limit(cat, text), seen)
+                    lines += _piece_lines(
+                        index, 'Umiejętność', text,
+                        SPIRIT_STRIP_LIMIT if strip else view_limit(cat, text),
+                        seen)
                     lines.append('')
             files[filename] = '\n'.join(lines).rstrip() + '\n'
             continue
@@ -1783,6 +1884,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             lines = [f'# {title} — SRW Z', '',
                      f'{len(all_cats.get(cat, []))} spiritów. Każdy spirit '
                      f'ma dwa elementy: nazwę i opis — z osobnymi limitami.',
+                     SPIRITS_HEADER_NOTE,
                      'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen = {}
@@ -1790,7 +1892,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             for sp in all_cats.get(cat, []):
                 index += 1
                 lines += _piece_lines(index, 'Spirit', sp['name'],
-                                      view_limit(cat, sp['name']), seen)
+                                      name_limit_text(sp['name']), seen)
                 lines.append('')
                 index += 1
                 lines += _piece_lines(index, 'Opis spirita', sp['text'],
@@ -1960,8 +2062,17 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
   **Wyjątek: menu wyboru** — tam zachowujesz trzy pary `「」` (zasada 3
   w pkt 2).
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
-- `tokeny:` — kody gry, które zostają nietknięte.
-- `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
+- `tokeny:` — kody gry, które zostają nietknięte (m.in. znaczniki ikon
+  w postaci `<>` z liczbą, np. `<28>`).
+- `PL:` — tu wpisujesz polski, w tej samej linii co znacznik. **Puste `PL:`
+  znaczy „bez zmian”** — tekst japoński zostaje w grze i nic nie jest
+  zapisywane. Tak zostawiasz elementy, których nie tłumaczymy (np. ciągi
+  ikon, znaki testowe, układ kana).
+- Nawiasy pełnoszerokie `＜…＞` w `JP:` **są widocznym tekstem** — to nie ikona
+  ani znacznik gry. Tłumaczysz tekst w środku, a oba nawiasy `＜` `＞`
+  zostawiasz (narzędzie sprawdza, że jest ich tyle samo co w japońskim).
+  Przykład: `JP: ＜設定画面へ＞` → `PL: ＜Do ekranu ustawień＞`. Znacznikiem
+  ikony jest **wyłącznie** ASCII `<>` z liczbą (`<28>`, `<-5>`) — tego nie ruszasz.
 
 ## 2. Zasady
 
@@ -2001,6 +2112,14 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
    samym JP: np. `「ワン！」` może być szczekaniem psa u jednego mówcy
    i „One!” Kappeia u drugiego.
 
+8. **Nazwy mają osobny, zmierzony limit ekranu.** `limit:` przy nazwie
+   mówi, ile znaków mieści **pole, w którym gra rysuje tę nazwę** — nie ile
+   miała japońska nazwa. Krótkie nazwy (np. `愛`, `集中`) mają teraz limit
+   **7 znaków**, a nazwy umiejętności w siatce wyszukiwania **10**; dłuższy
+   niż oryginał JP zapis (przepakowanie/relokacja) jest po naszej stronie.
+   Mimo to **10–14 znaków w nazwach spiritów/umiejętności się nie zmieści** —
+   kolumna nazw spiritów ma 91 px, czyli 7 polskich znaków (patrz punkt 3).
+
 ## 3. Limity
 
 `limit:` podaje **liczbę polskich znaków, jaka mieści się w grze w miejscu tego
@@ -2027,10 +2146,28 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
   (Cytaty tylko z puli COMPDATA mają limit długości oryginału JP.)
 - **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
-  długość oryginału japońskiego wyrażona w bajtach (polski znak = 1 bajt).
-  Trzymanie się tej liczby zawsze się mieści; dłuższe nazwy wymagają
-  przepakowania puli gry i będą obsługiwane osobno — nie przekraczaj limitu
+  albo **zmierzone pole na ekranie** (nazwy), albo długość oryginału
+  japońskiego w bajtach (polski znak = 1 bajt). Trzymanie się liczby zawsze
+  się mieści; gdy polski tekst jest dłuższy niż jego miejsce w pliku gry,
+  przepakowanie/relokację robimy po swojej stronie — nie przekraczaj limitu
   bez konsultacji.
+- **Zmienione pola na ekranie** (pomiary z tej samej wersji gry, opis
+  i źródła: `docs/LIMITY_Z.md` §23). Polski znak = 1 kolumna, bo czcionka
+  projektu jest w połowie szerokości (12 px):
+
+  | pole | pojemność |
+  |---|---|
+  | kolumna nazw spiritów (koszt SP rysowany przy 91 px) | **7 znaków** |
+  | siatka wyszukiwania umiejętności (cztery kolumny) | **10 znaków** |
+  | kolumna umiejętności w okienku awansu (147 px) | 12 znaków |
+  | panel pomocy / opisy w `05`, `07`, `08`, `09` | **42 znaki w linii**, maks. 4 linie |
+  | komórka paska spiritów (jedna na spirita) | **2 znaki** |
+  | nazwa robota (`03_roboty.md`) | realny slot w pliku gry (podany w `limit:`) |
+
+  Dlatego w nazwach spiritów i umiejętności **10–14 znaków się nie zmieści**;
+  krótkie japońskie nazwy (`愛`, `集中`) dostały limit 7 znaków, a nazwy
+  umiejętności 10 — to maksimum, nie sugestia. Dłuższe opisy w `05`/`08`
+  łamiesz na tyle samo linii co japoński, pilnując 42 znaków w linii.
 - Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
   z liczbą znaków. Przy `$c` (nazwa drużyny gracza) zostaw dodatkowy zapas.
 - **Imiona postaci, aliasy i serie (`00_postacie.md`, góra
@@ -2147,6 +2284,21 @@ i pełnym tekście JP, a nie po samym JP. Identyczny napis u innego mówcy
 ma własne pole PL — przybyło 2138 pól PL (sceny: 68220). Przykład:
 sc. 8 el. 257 (szczekanie psa) i sc. 12 el. 203 (Kappei „One!”) mają
 teraz niezależne tłumaczenia.
+W v18 (Q15–Q17): nawiasy pełnoszerokie `＜…＞` nie są już traktowane jak
+znacznik gry — są widocznym tekstem, więc tłumaczy się tekst w środku
+(oba nawiasy zostają; importer pilnuje ich liczby). Znacznikiem ikony jest
+tylko ASCII `<>` z liczbą (`<28>`, `<-5>`) i on jest w linii `tokeny:`.
+Krótkie nazwy (spirity, umiejętności) mają limit **pola na ekranie**:
+7 znaków w kolumnie spiritów (koszt SP przy 91 px), 10 w siatce
+wyszukiwania umiejętności — zamiast dotychczasowej długości oryginału JP.
+Puste `PL:` znaczy „bez zmian” (tekst japoński zostaje). Pomiar i źródła:
+`docs/LIMITY_Z.md` §23. Przy okazji uzupełniono linie `tokeny:`: 118
+elementów (głównie ％ w opisach umiejętności oraz ikony `<0>`, `<27>`,
+`<28>` w biosach, cytatach, przedmiotach i tekstach UI) dostało teraz
+wykaz znaczników, a 46 elementów straciło fałszywy wpis z `＜…＞`.
+Ciągi paska spiritów (16 komórek, `05_umiejetnosci.md` el. 681–688)
+mają w `limit:` wyraźną informację „zostaw puste” — dostaną osobny
+mechanizm, dwuliterowe kody na komórkę.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 

@@ -814,3 +814,153 @@ id `1wcn_1b5dMchOkXNyn4VLRGESBaVF78Ez`, 3 547 145 B, SHA-256
 `8c1f297b2d0c5d6072cee1850674368908d5430e80d0990c4d746a17a3004c67`.
 Link: https://drive.google.com/file/d/1wcn_1b5dMchOkXNyn4VLRGESBaVF78Ez/view?usp=drivesdk
 Tłumaczowi przekazać **v17 zamiast v16**.
+
+## 23. Q15–Q17 (2026-12-29) — pola nazw, `＜…＞` to tekst, puste `PL:`
+
+Trzy pytania tłumacza z 2026-12-29, wszystkie z tych samych plików:
+`06_spirity.md`, `05_umiejetnosci.md`, `08_interfejs.md`.
+
+> **Q15.** Nazwy spiritów i umiejętności mają w JP 2–8 bajtów (愛=2,
+> 集中=4, 援護攻撃=8), więc trzeba skracać („Mł”, „Skp.”, „Wsp.atk.”).
+> Czy importer widoków pozwoli na dłuższe nazwy i ile znaków mieści pole
+> na ekranie? 10–14 by wystarczyło („Miłość”, „Skupienie”, „Wsparcie
+> ataku”). To samo dla krótkich pól w `05_umiejetnosci.md` i nazw mechów
+> („H.Shiki” kontra „Hyaku Shiki”).
+>
+> **Q16.** `＜小改造ゲージ明＞`, `＜小武器改造ゲージ明＞` (05: 233–234;
+> 08: 136–139) — to ikona gry czy widoczny tekst?
+>
+> **Q17.** Puste elementy „ikonowe” (05: 305, 681–686, 688; 08: 347, 348,
+> 395) — czy puste `PL:` znaczy „bez zmian”?
+
+### 23.1. Q15 — limitem nazwy jest pole na ekranie, nie długość JP
+
+**Odpowiedź: tak, nazwy mogą być dłuższe niż japońskie, ale nie 10–14
+wszędzie. Kolumna nazw spiritów mieści 7 polskich znaków, siatka
+wyszukiwania umiejętności 10 — 10–14 znaków w nazwie spirita lub
+umiejętności się nie zmieści (wyjdzie na koszt SP / na sąsiednią
+kolumnę).**
+
+| pole, w którym gra rysuje nazwę | szerokość | polskie znaki | skąd liczba |
+|---|---|---|---|
+| kolumna komend ducha (nazwa + koszt SP) | koszt SP rysowany przy stałym x ≈ 91 px | **7** | `fix_skill_widths.py`, `CHANGELOG.md` 0.8.68: „Names must stay at 6 glyphs or fewer”, tablice przycięte do 126 px |
+| siatka wyszukiwania umiejętności (4 kolumny) | 10 glifów w komórce | **10** | `fix_ability_widths.py`: „ten characters is the limit”, `fix_skill_widths.py`: „'Assist Atk' (10) sits clear of the next column and 'Support Atk' (11) runs into 'Chain Atk'” |
+| kolumna umiejętności w okienku awansu | 147 px | 12 | `CHANGELOG.md` 0.8.68: „SKILL NAMES sit in a 147px column” |
+| panel pomocy (`05`, `07`, `08`, `09`) | 42 kolumny × 4 linie | 42/linia | `rewrap_help.py` (mierzy linijką; JP ≈ 8 px/kratkę) |
+| komórka paska spiritów | 1 komórka pełnej szerokości, skok 24 px | **2** | `patch_micro_glyphs.py`; nasz glif ma 12 px, więc 2 litery = 24 px |
+| nazwa robota | realny slot NUL w `compdata.bn` | slot − 1 | `compdata_en.py`, `units_en.py` (np. 百式 = 8 B) |
+
+Liczby pochodzą z pomiarów upstreamu (`retro-trans/SRW-Z`, commit
+`fed4c8b`) na **tej samej wersji gry**; szerokość polskiego znaku (12 px,
+czyli pół szerokości JP 21 px) jest nasza, z `FONT_RESEARCH.md`. To nie
+jest test PCSX2 — runtime pozostaje niepotwierdzony.
+
+Dlaczego v17 podawał złe limity: brał **długość oryginału JP w bajtach**
+jako zastępnik. Dla krótkich nazw to zaniżało (愛 = 2 bajty → limit 2,
+choć pole ma 7), a dla długich zawyżało (援護攻撃 = 8 bajtów = 8 pełnych
+kratek = 16 kolumn, a pole mieści 7 liter). Jedno i drugie jest błędne,
+bo liczy się pole, nie napis.
+
+Nowa reguła (v18):
+
+- `name_limit_chars(jp) = clamp(jp_bytes, 7, 10)` — dolna granica 7 to
+  pole spiritów, górna 10 to siatka umiejętności;
+- `name_limit_text(jp)` pisze `do N znaków (pole nazwy na ekranie)`;
+- dostają ją **nazwy**: elementy `[Spirit]` w `06_spirity.md` i nazwy
+  rozdzielonych par `[Umiejętność]` + `[Opis umiejętności]` w `05`;
+- **nie dostają jej etykiety efektów** (np. `敵フェイズ回避率＋２０％`),
+  które są opisami, a nie nazwami — te zostają przy budżecie bajtowym.
+
+Dla opisów budżet bajtowy jest zresztą równoważny polu: znak JP zajmuje
+2 bajty cp932 i 2 kolumny ekranu, polski znak 1 bajt i 1 kolumnę, więc
+`N bajtów JP` = `N polskich znaków` = ta sama szerokość na ekranie.
+
+**Nazwy mechów.** `百式` ma w `compdata.bn` slot 8-bajtowy (7 znaków +
+NUL), więc „H.Shiki” (7) się mieści, a „Hyaku Shiki” (11) wymaga
+przepakowania puli nazw — to robimy po swojej stronie, dlatego
+`03_roboty.md` nadal podaje realny slot w `limit:`.
+
+### 23.2. Q16 — `＜…＞` to widoczny tekst, ikoną jest ASCII `<NN>`
+
+**Odpowiedź: to nie ikona, to zwykłe znaki na ekranie.** Tłumaczysz tekst
+w środku i zostawiasz oba nawiasy. v17 błędnie wymieniał `＜…＞` w linii
+`tokeny:`, czyli kazał zostawiać japoński tekst — to był nasz błąd.
+
+Dowody (upstream, ten sam build):
+
+- `fix_bracket_pairs.py`: pełnoszeroki `＜` i ASCII `>` są **rysowane**,
+  ich szerokości widać na ekranie; ASCII `<` (0x3C) jest natomiast
+  kodem sterującym w zakresie 0x2E–0x3D i nigdy się nie pokazuje;
+- `patch_micro_glyphs.py`: `<-5>` to znacznik **renderera** (przesunięcie
+  w pionie), konsumowany przed ścieżką tekstu — czyli prawdziwy markup;
+- `help_shorten.py`: `<NN>` rozwija się w ikonę lub nazwę terminu, więc
+  te tokeny mają inną szerokość niż znaki i muszą zostać nietknięte.
+
+Dlatego w v18:
+
+- `TOKEN_RE` rozpoznaje wyłącznie ASCII `<-?\d+>` (np. `<28>`, `<-5>`);
+- `＜小改造ゲージ明＞` → `＜Mały wskaźnik ulepszeń＞` jest poprawnym
+  tłumaczeniem (przykład: `＜設定画面へ＞` → `＜Do ekranu ustawień＞`);
+- importer wymaga tej samej liczby `＜` i `＞` co w JP oraz tej samej
+  liczby każdego znacznika `<NN>`.
+
+Stan paczki po korekcie: **105** par `＜…＞` (**76** różnych napisów)
+przestało być tokenami, a **118** elementów dostało wykaz prawdziwych
+znaczników, którego wcześniej nie miało (głównie `％` w opisach
+umiejętności — 96 elementów — oraz ikony `<0>`, `<27>`, `<28>` w biosach,
+cytatach bitewnych, przedmiotach i tekstach UI). Razem **1 977** elementów
+nosi realny markup; audyt wszystkich **103 367** elementów pakietu nie
+znalazł ani jednej niezgodności między `tokeny:` a treścią `JP:`.
+
+### 23.3. Q17 — puste `PL:` = bez zmian
+
+**Odpowiedź: tak, puste `PL:` znaczy „nie zmieniaj”.** Importer zbiera
+wyłącznie wiersze z niepustym `pl` (`apply_pl_translation.py`, filtr
+`if e['pl']`; `PL:` z samą spacją też jest puste), więc tekst japoński
+zostaje w grze nietknięty.
+
+Co to za elementy (i co z nimi zrobić):
+
+| element | co to jest | decyzja |
+|---|---|---|
+| `05`: 305 | tabela kana dla ekranu wpisywania imienia (alfabet, nie proza) | zostaw puste — ekran i tak pokazuje kana |
+| `05`: 681–684 | pełne ciągi paska spiritów: 16 komórek, po jednym spiricie na komórkę | zostaw puste **na razie** — osobny mechanizm |
+| `05`: 685–688 | te same ciągi rozdzielone przez builder na „nazwę” i „opis” (dzielenie po nowej linii) | jak wyżej; w `limit:` jest teraz wyraźne „zostaw puste” |
+| `05`: 689 | separator `ーーーーーーーー` | zostaw puste |
+| `08`: 347, 348, 395 | teksty deweloperskie („戦闘準備にNULLロボット設定はやばいっしょ”, „ページ内のリスト数が設定されてませんYo.”) — hipoteza: komunikaty builda deweloperskiego, nie treść dla gracza | zostaw puste; tłumaczenie nic nie psuje, ale nic nie daje |
+
+Pasek spiritów dostanie osobny przebieg: jedna komórka = jeden spiryt
+przy skoku 24 px, więc kod musi mieć 2 znaki (2 × 12 px). Nasza czcionka
+ma zarezerwowane komórki `[24, 24]` na takie kody; skalowanie przy
+dłuższym napisie się zapali, ale nie jest to przetestowane w grze
+(hipoteza).
+
+### 23.4. Co zmieniło się w pakiecie (v18)
+
+Mechaniczna korekta gotowej paczki v17 narzędziem
+`tools/repack_translator_package.py` (pełny rebuild wymaga plików gry,
+których tu nie ma); reguły te same, co w builderze:
+
+- sceny: **bez zmian** — 204 sceny, 99 199 linii, **68 220** pól `PL:`,
+  2 415 pozostałych powtórzeń;
+- widoki: **29 546** pól `PL:` (bez zmian), 7 plików dotkniętych;
+- 118 elementów z nową linią `tokeny:`, 46 bez fałszywego wpisu `＜…＞`;
+- 95 linii `limit:` zmienionych: 36 nazw spiritów (`06`), 51 nazw
+  umiejętności (`05`), 8 ciągów paska spiritów;
+- nagłówki `05` i `06` tłumaczą nowe limity wprost;
+- razem **97 766** pól `PL:` — liczba elementów i numeracja bez zmian
+  (korekta nie dodaje ani nie usuwa elementów).
+
+Weryfikacja: `python3 -m unittest discover -s srw-z-translation/tests`
+— **38/38 OK** (22 nowe testy: `tests/test_q15_q17.py`), w tym audyt
+dostarczonej paczki (spójność `tokeny:` dla 103 367 elementów, limity
+36 nazw spiritów, idempotencja korekty, licznik pól `PL:`). Testy
+narzędziowe, nie PCSX2.
+
+Dostawa v18 (Drive `SRWZ`): `plik_dla_tlumacza_v18.zip`,
+id `1QFnZp5nuGV5HLg6wZm9ZRjrKPk-Tbcph`, 3 549 218 B, SHA-256
+`61eeb38589272a6a05a418caf889310dedc79dc77980118ce99e21733b92bdde`,
+md5 `70c1aa96802b2c047f9b45f2c8271f60` (zgodny z plikiem lokalnym).
+Link: https://drive.google.com/file/d/1QFnZp5nuGV5HLg6wZm9ZRjrKPk-Tbcph/view?usp=drivesdk
+Tłumaczowi przekazać **v18 zamiast v17**; wypełnione pola `PL:` z v17
+zostają ważne (format i numeracja elementów się nie zmieniły).
