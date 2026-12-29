@@ -21,7 +21,14 @@ class KitTests(unittest.TestCase):
             listed[name] = digest
         actual = {path.name for path in wheels.glob("*.whl")}
         self.assertEqual(set(listed), actual)
-        self.assertEqual(len(actual), 15)
+        self.assertEqual(len(actual), 28)
+        self.assertTrue({
+            "coloredlogs-15.0.1-py2.py3-none-any.whl",
+            "humanfriendly-10.0-py2.py3-none-any.whl",
+            "pyreadline3-3.5.4-py3-none-any.whl",
+            "sympy-1.14.0-py3-none-any.whl",
+            "mpmath-1.3.0-py3-none-any.whl",
+        }.issubset(actual))
         for name, expected in listed.items():
             with self.subTest(wheel=name):
                 self.assertEqual(hashlib.sha256((wheels / name).read_bytes()).hexdigest(), expected)
@@ -30,7 +37,11 @@ class KitTests(unittest.TestCase):
         data = (PROJECT / "kit" / "INSTALUJ_HD.bat").read_bytes()
         self.assertEqual(data.count(b"\n"), data.count(b"\r\n"))
         self.assertIn(b"--no-index", data)
-        self.assertIn(b"bin/libsrwz_xbrz.dll", (PROJECT / "kit" / "README_HD.txt").read_bytes())
+        self.assertIn(b"onnxruntime", data)
+        self.assertIn(b"tools\\srwz_final.py", data)
+        readme = (PROJECT / "kit" / "README_HD.txt").read_bytes()
+        self.assertIn(b"Real-ESRGAN Anime 6B ONNX", readme)
+        self.assertIn(b"model/RealESRGAN_ANIME_6B_512x512.onnx", readme)
 
     def test_bat_offers_iso_file_picker(self):
         bat = (PROJECT / "kit" / "INSTALUJ_HD.bat").read_bytes()
@@ -63,6 +74,13 @@ class KitTests(unittest.TestCase):
         self.assertIn(b"--palette-associations", batch_source)
         self.assertIn(b"_apply_environment", batch_source)
         self.assertIn(b"tools/srwz_extras.py", (PROJECT / "tools" / "build_hd_kit.py").read_bytes())
+
+    def test_builder_includes_selected_d_model_and_entrypoint(self):
+        builder = (PROJECT / "tools" / "build_hd_kit.py").read_bytes()
+        self.assertIn(b"srwz_realesrgan.py", builder)
+        self.assertIn(b"srwz_final.py", builder)
+        self.assertIn(b"model/RealESRGAN_ANIME_6B_512x512.onnx", builder)
+        self.assertTrue((PROJECT / "model" / "RealESRGAN_ANIME_6B_512x512.onnx").is_file())
 
 
 if __name__ == "__main__":

@@ -32,12 +32,14 @@ try:  # Direct execution from a kit and package-style imports in tests.
     from . import iso9660
     from . import srwz_color as color
     from . import srwz_extras as extras
+    from . import srwz_realesrgan as realesrgan
     from . import srwz_texture as texture
     from . import xbrz
 except ImportError:  # pragma: no cover - used by the Windows BAT
     import iso9660
     import srwz_color as color
     import srwz_extras as extras
+    import srwz_realesrgan as realesrgan
     import srwz_texture as texture
     import xbrz
 
@@ -376,6 +378,20 @@ def _file_sha256(path: Path) -> str:
 class BatchRunner:
     def __init__(self, args: argparse.Namespace):
         self.args = args
+        self.upscale = getattr(args, "upscale", "xbrz")
+        self.d_target_width = getattr(args, "d_target_width", None)
+        self._d_model = None
+        if self.d_target_width is not None and self.d_target_width <= 0:
+            raise ValueError("--d-target-width must be positive")
+        if self.upscale not in ("xbrz", "d"):
+            raise ValueError("upscale must be xbrz or d")
+        if self.upscale == "d":
+            if self.d_target_width is None:
+                self.d_target_width = 3840
+            if getattr(args, "factor", 4) != 4:
+                raise ValueError("selected D is Real-ESRGAN Anime 6B x4; --factor must be 4")
+            if getattr(args, "target_4k", False) or getattr(args, "target_width", None) is not None:
+                raise ValueError("D uses --d-target-width for aspect-preserving 4K output, not a canvas")
         self.output = Path(args.output_dir).expanduser().resolve()
         self.output.mkdir(parents=True, exist_ok=True)
         self.records: list[dict] = []
@@ -646,12 +662,18 @@ class BatchRunner:
         return self._palette_hash_cache[key]
 
     def _scale(self, rgba: np.ndarray) -> tuple[np.ndarray | None, str | None, dict]:
-        """Scale with xBRZ, optionally placing the result on an exact 4K canvas.
+        """Scale with the selected algorithm, never with a silent fallback."""
 
-        Target dimensions never cause a non-integer resize.  If xBRZ output is
-        smaller than the requested canvas, transparent right/bottom padding is
-        added and recorded; if it is larger, the operation is rejected.
-        """
+        if self.upscale == "d":
+            try:
+                if self._d_model is None:
+                    self._d_model = realesrgan.RealESRGAN(getattr(self.args, "model", None))
+                scaled, metadata = self._d_model.upscale(
+                    rgba, target_width=self.d_target_width
+                )
+                return scaled, None, metadata
+            except Exception as exc:
+                return None, f"Real-ESRGAN D scaling failed: {exc}", {}
 
         target = self.target_dimensions
         if target is not None and self.args.factor == 1:
@@ -852,12 +874,13 @@ class BatchRunner:
                     clut_hash, clut_error = self._palette_hash(
                         palette_picture, palette_data, spec, palette_picture, palette_data
                     )
-                decoded_any = True
             except Exception as exc:
                 reason = f"{suffix or 'direct'}: {exc}"
                 variant_errors.append(reason)
                 self._record_rejection(source, view, picture, cid, reason)
                 continue
+
+            decoded_any = True
 
             original = self.output / "originals" / f"{cid}.png"
             _write_png(original, rgba)
@@ -1058,6 +1081,8 @@ def _run_with_runner(args: argparse.Namespace, runner: BatchRunner) -> dict:
         "runtime_validated": False,
         "all_bitmaps_verified": False,
         "coverage_complete": False,
+        "upscale": runner.upscale,
+        "model_sha256": realesrgan.MODEL_SHA256 if runner.upscale == "d" else None,
         "coverage": extras.coverage_report(
             runner.file_reports, runner.picture_ledger, runner.errors,
             discovered=discovered, processed=processed, truncated=truncated,
@@ -1066,7 +1091,7 @@ def _run_with_runner(args: argparse.Namespace, runner: BatchRunner) -> dict:
     }
     # Generate the optional review sheet before serializing the report so the
     # summary, manifest and contact_sheet.json describe the same artifact.
-    if not args.dry_run:
+    if not args.dry_run and not getattr(args, "no_contact_sheet", False):
         try:
             sheet = extras.make_contact_sheet(
                 runner.records, runner.output, runner.output / "contact_sheet.png",
@@ -1083,7 +1108,10 @@ def _run_with_runner(args: argparse.Namespace, runner: BatchRunner) -> dict:
                 runner.warnings.append(f"contact sheet: {exc}")
     report = {
         "schema": 1,
-        "status": "local_candidate_package; runtime validation required",
+        "status": (
+            "local selected-D texture output; runtime validation required"
+            if runner.upscale == "d" else "local_candidate_package; runtime validation required"
+        ),
         "input": source_metadata,
         "summary": summary,
         "files": runner.file_reports,
@@ -1096,7 +1124,9 @@ def _run_with_runner(args: argparse.Namespace, runner: BatchRunner) -> dict:
             "A replacement filename is not proof that PCSX2 will match a texture at runtime.",
             "replacement_name is a candidate; replacement_file is present only for a safe canonical output.",
             "Duplicate names and conflicting outputs are listed in warnings and replacement_collision/replacement_conflict.",
-            "xBRZ is used whenever factor > 1; there is no NEAREST fallback.",
+            ("Real-ESRGAN D x4 is used; alpha is Lanczos and no xBRZ/NEAREST fallback exists."
+             if runner.upscale == "d" else "xBRZ is used whenever factor > 1; there is no NEAREST fallback."),
+            "Unvalidated structural palette candidates remain visible in the audit.",
             "Shade Boost previews are separate post-scale visual comparisons; originals, hd and replacements remain raw.",
             "PCSX2 applies Shade Boost after scene composition, so baking it into replacements can double the display effect.",
         ],
@@ -1111,11 +1141,16 @@ def _run_with_runner(args: argparse.Namespace, runner: BatchRunner) -> dict:
     (runner.output / "coverage.json").write_text(
         json.dumps(summary["coverage"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
+    hd_description = (
+        "Real-ESRGAN Anime 6B x4 output; default target width 3840 px, Lanczos alpha\n"
+        if runner.upscale == "d" else
+        "genuine xBRZ-scaled candidates (when factor > 1; raw RGBA)\n"
+    )
     readme = (
         "SRW Z local HD texture output\n"
         "=============================\n\n"
         "originals/  decoded source-resolution candidates (raw RGBA)\n"
-        "hd/         genuine xBRZ-scaled candidates (when factor > 1; raw RGBA)\n"
+        f"hd/         {hd_description}"
         "previews/   optional PCSX2 Shade Boost visual previews only; never copy these to replacements\n"
         "replacements/  safe canonical outputs with computable PCSX2-style names (raw RGBA)\n"
         "conflicts/  colliding names preserved instead of overwritten\n"
@@ -1171,7 +1206,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     source.add_argument("--input-dir", type=Path, help="directory of already extracted game files")
     parser.add_argument("--output-dir", type=Path, default=Path("srwz-hd-output"))
     parser.add_argument("--factor", type=int, choices=range(1, 7), default=4,
-                        help="xBRZ factor; 1 writes originals only (default: 4)")
+                        help="xBRZ factor; selected D requires factor 4")
+    parser.add_argument("--upscale", choices=("xbrz", "d"), default="xbrz",
+                        help="xBRZ historical scaler or selected Real-ESRGAN D (default: xbrz)")
+    parser.add_argument("--model", type=Path,
+                        help="selected D ONNX model; defaults to the bundled model/ directory")
+    parser.add_argument("--d-target-width", type=int,
+                        help="resize D output to this width with Lanczos, preserving aspect ratio")
     parser.add_argument("--library", type=Path, help="optional xBRZ shared library")
     parser.add_argument(
         "--shade-boost-preview", action="store_true",
@@ -1201,6 +1242,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--target-height", type=int,
                         help="custom exact canvas height (requires --target-width)")
     parser.add_argument("--contact-sheet-limit", type=int, default=24)
+    parser.add_argument("--no-contact-sheet", action="store_true",
+                        help="do not generate a review/contact sheet (final installer default)")
     parser.add_argument("--contact-sheet-category", help="only this owner-curated category")
     parser.add_argument("--strict", action="store_true", help="return nonzero if records remain unresolved")
     args = parser.parse_args(argv)

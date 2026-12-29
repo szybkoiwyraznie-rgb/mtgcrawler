@@ -18,13 +18,14 @@ from pathlib import Path
 from typing import Sequence
 
 PROJECT = Path(__file__).resolve().parents[1]
-DEFAULT_STAGE = PROJECT / "local" / "dist" / "SRW_Z_HD_INSTALLER"
-DEFAULT_ZIP = PROJECT / "local" / "dist" / "SRW_Z_HD_INSTALLER.zip"
-ROOT_FOLDER = "SRW_Z_HD_INSTALLER"
+DEFAULT_STAGE = PROJECT / "local" / "dist-d" / "SRW_Z_HD_INSTALLER_D"
+DEFAULT_ZIP = PROJECT / "local" / "dist-d" / "SRW_Z_HD_INSTALLER_D.zip"
+ROOT_FOLDER = "SRW_Z_HD_INSTALLER_D"
 
 TOOL_FILES = [
     "hash_file.py", "iso9660.py", "srwz_batch.py", "srwz_pipeline.py",
-    "srwz_color.py", "srwz_extras.py", "srwz_texture.py", "gs_tables.py", "xbrz.py", "xbrz_wrapper.cpp",
+    "srwz_color.py", "srwz_extras.py", "srwz_realesrgan.py", "srwz_final.py",
+    "srwz_texture.py", "gs_tables.py", "xbrz.py", "xbrz_wrapper.cpp",
     "THIRD_PARTY_NOTICES.md",
 ]
 KIT_FILES = [
@@ -67,6 +68,11 @@ def build(stage: Path = DEFAULT_STAGE, zip_path: Path = DEFAULT_ZIP) -> dict:
         _copy(PROJECT / "tools" / relative, stage, f"tools/{relative}")
     for relative in KIT_FILES:
         _copy(PROJECT / "kit" / relative, stage, relative)
+    model_name = "RealESRGAN_ANIME_6B_512x512.onnx"
+    model_source = PROJECT / "model" / model_name
+    _copy(model_source, stage, f"model/{model_name}")
+    if sha256(model_source) != "497d31b68ab348dc64e2319791f87d06f1d7548c61d7058b51aaafa4950818a7":
+        raise RuntimeError("selected D model SHA-256 mismatch")
     wheels = PROJECT / "kit" / "wheels"
     if not wheels.is_dir():
         raise FileNotFoundError(f"offline wheels directory is missing: {wheels}")
@@ -95,7 +101,9 @@ def build(stage: Path = DEFAULT_STAGE, zip_path: Path = DEFAULT_ZIP) -> dict:
     # The BAT and Python entry points must be present in the actual archive,
     # not merely in the repository's kit directory.
     for relative in ("INSTALUJ_HD.bat", "choose_iso.ps1", "tools/srwz_batch.py",
-                     "tools/srwz_extras.py", "bin/libsrwz_xbrz.dll"):
+                     "tools/srwz_final.py", "tools/srwz_realesrgan.py",
+                     "tools/srwz_extras.py", "model/RealESRGAN_ANIME_6B_512x512.onnx",
+                     "bin/libsrwz_xbrz.dll"):
         if not (stage / relative).is_file():
             raise RuntimeError(f"kit assembly omitted {relative}")
     dll = stage / "bin" / "libsrwz_xbrz.dll"
@@ -111,7 +119,7 @@ def build(stage: Path = DEFAULT_STAGE, zip_path: Path = DEFAULT_ZIP) -> dict:
         revision = "unknown"
     files = sorted(path for path in stage.rglob("*") if path.is_file())
     manifest = {
-        "name": "SRW Z local HD texture installer",
+        "name": "SRW Z final local HD texture installer — selected D",
         "source_revision": revision,
         "root_folder": ROOT_FOLDER,
         "files": [
@@ -123,7 +131,7 @@ def build(stage: Path = DEFAULT_STAGE, zip_path: Path = DEFAULT_ZIP) -> dict:
             "ISO images", "extracted game binaries", "game screenshots",
             "generated texture packs", "local virtual environments",
         ],
-        "runtime_validation": "synthetic and extracted-kit smoke tests; Windows/ISO/PCSX2 owner validation required",
+        "runtime_validation": "synthetic D and extracted-kit checks; Windows BAT, real ISO and PCSX2 owner validation required",
         "manifest_self_excluded_from_files_list": True,
     }
     manifest_path = stage / "manifest.json"

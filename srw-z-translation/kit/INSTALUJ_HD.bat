@@ -8,15 +8,10 @@ set "DRY=0"
 set "FACTOR=4"
 set "LOG="
 
-rem Usage: INSTALUJ_HD.bat [--dry-run] [--factor N] [ISO] [output-directory]
+rem Usage: INSTALUJ_HD.bat [--dry-run] [ISO] [output-directory]
+rem Selected D is fixed to Real-ESRGAN Anime 6B x4 -> 3840 px wide.
 if /i "%~1"=="--dry-run" (
   set "DRY=1"
-  shift
-)
-if /i "%~1"=="--factor" (
-  if "%~2"=="" goto usage
-  set "FACTOR=%~2"
-  shift
   shift
 )
 if not "%~3"=="" goto usage
@@ -81,7 +76,7 @@ if not exist "%PYHD%" (
   echo Nie udalo sie utworzyc srodowiska: %VENV%
   goto finish
 )
-"%PYHD%" -c "import numpy, PIL, xxhash" >nul 2>&1
+"%PYHD%" -c "import numpy, PIL, xxhash, onnxruntime" >nul 2>&1
 if errorlevel 1 (
   echo Instalowanie zaleznosci w trybie offline...
   "%PYHD%" -m pip install --disable-pip-version-check --no-index --find-links "%~dp0wheels" -r "%~dp0requirements.txt"
@@ -108,16 +103,16 @@ set "ALPHA="
 if defined SRWZ_HD_TA0 set "ALPHA=%ALPHA% --alpha-ta0 %SRWZ_HD_TA0%"
 if defined SRWZ_HD_TA1 set "ALPHA=%ALPHA% --alpha-ta1 %SRWZ_HD_TA1%"
 if defined SRWZ_HD_AEM set "ALPHA=%ALPHA% --alpha-aem %SRWZ_HD_AEM%"
-rem Optional category/palette/canvas settings are read from the environment by srwz_batch.py.
-rem SRWZ_HD_CATEGORY_MAP, SRWZ_HD_PALETTE_ASSOCIATIONS, SRWZ_HD_CONTACT_SHEET_CATEGORY,
-rem SRWZ_HD_TARGET_4K, SRWZ_HD_TARGET_WIDTH and SRWZ_HD_TARGET_HEIGHT are fallbacks.
->>"%LOG%" echo Pipeline: %PYHD% tools\srwz_batch.py --iso "%ISO%" --output-dir "%OUT%" --factor %FACTOR% %ALPHA%
+rem Optional category/palette manifests are read from the environment by srwz_batch.py.
+rem SRWZ_HD_CATEGORY_MAP and SRWZ_HD_PALETTE_ASSOCIATIONS are fallbacks.
+rem The final D entry point fixes x4 and aspect-preserving width; no canvas/xBRZ fallback.
+>>"%LOG%" echo Pipeline: %PYHD% tools\srwz_final.py --iso "%ISO%" --output-dir "%OUT%" %ALPHA%
 if "%DRY%"=="1" goto dry_pipeline
-"%PYHD%" "%~dp0tools\srwz_batch.py" --iso "%ISO%" --output-dir "%OUT%" --factor %FACTOR% %ALPHA% >>"%LOG%" 2>&1
+"%PYHD%" "%~dp0tools\srwz_final.py" --iso "%ISO%" --output-dir "%OUT%" %ALPHA% >>"%LOG%" 2>&1
 set "RESULT=%ERRORLEVEL%"
 goto run_done
 :dry_pipeline
-"%PYHD%" "%~dp0tools\srwz_batch.py" --iso "%ISO%" --output-dir "%OUT%" --factor %FACTOR% %ALPHA% --dry-run >>"%LOG%" 2>&1
+"%PYHD%" "%~dp0tools\srwz_final.py" --iso "%ISO%" --output-dir "%OUT%" %ALPHA% --dry-run >>"%LOG%" 2>&1
 set "RESULT=%ERRORLEVEL%"
 
 :run_done
@@ -134,7 +129,7 @@ if "%RESULT%"=="0" (
 goto finish
 
 :usage
-echo Usage: INSTALUJ_HD.bat [--dry-run] [--factor N] [ISO] [output-directory]
+echo Usage: INSTALUJ_HD.bat [--dry-run] [ISO] [output-directory]
 set "RESULT=2"
 
 :finish
