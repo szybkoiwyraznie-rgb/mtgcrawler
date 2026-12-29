@@ -39,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 19
+VERSION = 20
 
 KAGI = u'「'
 PAREN = u'（'
@@ -1008,26 +1008,52 @@ NAME_LIMIT_CEIL = 10
 # the mechanical package corrections (tools/repack_translator_package.py)
 # reproduce exactly what a full rebuild writes.
 SPIRITS_HEADER_NOTE = (
-    'Nazwa to pole na ekranie: kolumna nazw spiritów kończy się tam, gdzie '
-    'gra rysuje koszt SP (91 px = 7 polskich znaków), a nazwy umiejętności '
-    'w siatce wyszukiwania mają 10 znaków. Krótkie japońskie nazwy dostały '
-    'więc limit 7, nie 2–4. Polskie znaki są w połowie szerokości, czyli '
-    '1 znak = 1 kolumna.')
+    'Nazwa dostaje JEDNĄ liczbę znaków, taką samą dla całej grupy — nie '
+    'zależy od długości nazwy japońskiej. Komendy ducha (愛, 集中, 熱血…): '
+    '7 znaków, bo tyle ma kolumna, w której gra rysuje koszt SP (91 px). '
+    'Umiejętności pilota (底力, 援護攻撃, カウンター…): 10 znaków, bo tyle '
+    'ma siatka wyszukiwania umiejętności. Liczba stoi w linii `limit:` przy '
+    'każdym elemencie — bierzesz ją stamtąd. Polskie znaki są w połowie '
+    'szerokości, czyli 1 znak = 1 kolumna.')
 SKILLS_HEADER_NOTE = (
-    'Nazwa ma limit pola na ekranie: 10 znaków w siatce wyszukiwania '
-    'umiejętności (7 przy spiritach). Opisy w tym pliku to tekst panelu '
-    'pomocy: 42 znaki w linii, maks. 4 linie — łam je na tyle samo linii '
-    'co japoński.')
+    'Nazwa umiejętności ma zawsze 10 znaków (siatka wyszukiwania '
+    'umiejętności — cztery kolumny po dziesięć). Opisy w tym pliku to tekst '
+    'panelu pomocy: 42 znaki w linii, maks. 4 linie — łam je na tyle samo '
+    'linii co japoński.')
 
 
-def name_limit_chars(jp_name: str) -> int:
-    """PL character budget for a name drawn in one of the measured fields."""
-    return min(max(jp_bytes(jp_name), NAME_LIMIT_FLOOR), NAME_LIMIT_CEIL)
+# One flat number per field - no per-name arithmetic (v20, owner feedback
+# 2026-12-29: "I read it and I still do not know how many characters these
+# fields get").  The translator reads the number off the element's `limit:`
+# line; the wording says WHICH field, so the reason is never a mystery.
+#
+#   spirit commands  -> the spirit menu column, SP cost drawn at ~91 px   7
+#   pilot abilities  -> the ability search grid, four columns of ten     10
+#   mech names       -> full names, storage repacked (see below)         23
+SPIRIT_COMMAND_LIMIT = 7
+ABILITY_NAME_LIMIT = 10
+SPIRIT_COMMAND_LIMIT_TEXT = (
+    f'do {SPIRIT_COMMAND_LIMIT} znaków (komenda ducha — kolumna z kosztem SP)')
+ABILITY_NAME_LIMIT_TEXT = (
+    f'do {ABILITY_NAME_LIMIT} znaków (nazwa umiejętności — siatka wyszukiwania)')
+
+# The spirit commands among the 36 records of the SLPS spirit/ability block
+# (0x335e80-0x337600).  The rest of that block are pilot abilities, which the
+# game draws in the ability grid instead of the spirit menu column.  Keep this
+# list in one place: it is what makes 7 vs 10 decidable.
+SPIRIT_COMMAND_NAMES = frozenset((
+    '愛', '勇気', '分析', '感応', '集中', 'てかげん', '直撃', '加速',
+    '迅速', '覚醒', '熱血', '魂', 'ひらめき', '鉄壁', '必中', '不屈',
+    '狙撃', '幸運', '努力', '気合', '激励', '応援', '祝福', '再動',
+    '補給', '信頼', '絆', '根性', 'ド根性', '奇襲', '撹乱',
+))
 
 
-def name_limit_text(jp_name: str) -> str:
-    """`limit:` line for a name element (floor 7, ceiling 10 characters)."""
-    return f'do {name_limit_chars(jp_name)} znaków (pole nazwy na ekranie)'
+def spirit_name_limit_text(jp_name: str) -> str:
+    """`limit:` line for a spirit/ability name: 7 for a spirit command, 10 else."""
+    if jp_name in SPIRIT_COMMAND_NAMES:
+        return SPIRIT_COMMAND_LIMIT_TEXT
+    return ABILITY_NAME_LIMIT_TEXT
 
 
 # ─── Mech names: full Polish names (Q18, 2026-12-29) ───
@@ -1887,7 +1913,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                         and not _no_split_end):
                     index += 1
                     lines += _piece_lines(index, 'Umiejętność', first,
-                                          name_limit_text(first), seen)
+                                          ABILITY_NAME_LIMIT_TEXT, seen)
                     lines.append('')
                     index += 1
                     lines += _piece_lines(
@@ -1922,7 +1948,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             for sp in all_cats.get(cat, []):
                 index += 1
                 lines += _piece_lines(index, 'Spirit', sp['name'],
-                                      name_limit_text(sp['name']), seen)
+                                      spirit_name_limit_text(sp['name']), seen)
                 lines.append('')
                 index += 1
                 lines += _piece_lines(index, 'Opis spirita', sp['text'],
@@ -2142,13 +2168,19 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
    samym JP: np. `「ワン！」` może być szczekaniem psa u jednego mówcy
    i „One!” Kappeia u drugiego.
 
-8. **Nazwy mają osobny, zmierzony limit ekranu.** `limit:` przy nazwie
-   mówi, ile znaków mieści **pole, w którym gra rysuje tę nazwę** — nie ile
-   miała japońska nazwa. Krótkie nazwy (np. `愛`, `集中`) mają teraz limit
-   **7 znaków**, a nazwy umiejętności w siatce wyszukiwania **10**; dłuższy
-   niż oryginał JP zapis (przepakowanie/relokacja) jest po naszej stronie.
-   Mimo to **10–14 znaków w nazwach spiritów/umiejętności się nie zmieści** —
-   kolumna nazw spiritów ma 91 px, czyli 7 polskich znaków (patrz punkt 3).
+8. **Nazwy mają jedną, zmierzoną liczbę znaków — przeczytaj ją z `limit:`.**
+   Liczba jest **taka sama dla całej grupy** i nie zależy od długości nazwy
+   japońskiej:
+   - **komendy ducha** (愛, 集中, 熱血, ひらめき…) — **7 znaków** (kolumna
+     z kosztem SP, 91 px),
+   - **umiejętności pilota** (底力, 援護攻撃, カウンター…) — **10 znaków**
+     (siatka wyszukiwania umiejętności),
+   - **nazwy robotów** — **23 znaki** (pełna nazwa; zapis przepakujemy po
+     naszej stronie, patrz `03_roboty.md`).
+
+   W linii `limit:` podajemy też, o które pole chodzi, np.
+   `do 7 znaków (komenda ducha — kolumna z kosztem SP)`. **Nie licz nic
+   sam** — jeśli `limit:` mówi 7, wpisujesz najwyżej 7 znaków.
 
 ## 3. Limity
 
@@ -2185,19 +2217,20 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   i źródła: `docs/LIMITY_Z.md` §23). Polski znak = 1 kolumna, bo czcionka
   projektu jest w połowie szerokości (12 px):
 
-  | pole | pojemność |
-  |---|---|
-  | kolumna nazw spiritów (koszt SP rysowany przy 91 px) | **7 znaków** |
-  | siatka wyszukiwania umiejętności (cztery kolumny) | **10 znaków** |
-  | kolumna umiejętności w okienku awansu (147 px) | 12 znaków |
-  | panel pomocy / opisy w `05`, `07`, `08`, `09` | **42 znaki w linii**, maks. 4 linie |
-  | komórka paska spiritów (jedna na spirita) | **2 znaki** |
+  | pole | pojemność | czego dotyczy |
+  |---|---|---|
+  | kolumna komend ducha (koszt SP rysowany przy 91 px) | **7 znaków** | komendy ducha w `06_spirity.md` |
+  | siatka wyszukiwania umiejętności (cztery kolumny) | **10 znaków** | umiejętności pilota w `06` i nazwy w `05` |
+  | kolumna umiejętności w okienku awansu (147 px) | 12 znaków | — |
+  | panel pomocy / opisy w `05`, `07`, `08`, `09` | **42 znaki w linii**, maks. 4 linie | opisy |
+  | komórka paska spiritów (jedna na spirita) | **2 znaki** | ciągi paska spiritów (zostaw puste) |
   | nazwa robota (`03_roboty.md`) | **do 23 znaków** (pełna nazwa; slot JP już nie ogranicza — pulę COMPDATA przepakowujemy) |
 
-  Dlatego w nazwach spiritów i umiejętności **10–14 znaków się nie zmieści**;
-  krótkie japońskie nazwy (`愛`, `集中`) dostały limit 7 znaków, a nazwy
-  umiejętności 10 — to maksimum, nie sugestia. Dłuższe opisy w `05`/`08`
-  łamiesz na tyle samo linii co japoński, pilnując 42 znaków w linii.
+  Wartości w tabeli to **maksimum, nie sugestia**: 10–14 znaków w komendzie
+  ducha się nie zmieści (kolumna ma 7), a w nazwie umiejętności zmieści się
+  najwyżej 10. Nazwy robotów mają 23 znaki, bo ich zapis przepakowujemy
+  (§24 w `LIMITY_Z.md`). Dłuższe opisy w `05`/`08` łamiesz na tyle samo
+  linii co japoński, pilnując 42 znaków w linii.
 - Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
   z liczbą znaków. Przy `$c` (nazwa drużyny gracza) zostaw dodatkowy zapas.
 - **Imiona postaci, aliasy i serie (`00_postacie.md`, góra
@@ -2338,6 +2371,12 @@ tyle miały najdłuższe nazwy w wydaniu EN upstreamu; do potwierdzenia
 w PCSX2). Bieg na prawdziwym `compdata.bn` i importer widoków opisuje
 `docs/LIMITY_Z.md` §24 — stan: narzędzie gotowe, plik gry nie jest
 jeszcze sprawdzony.
+W v20 (doprecyzowanie po uwadze właściciela „przeczytałem i nie wiem, ile
+mają mieć te pola”): **każda nazwa ma jedną, płaską liczbę znaków**, taką
+samą dla całej grupy — komendy ducha 7 (kolumna z kosztem SP), umiejętności
+pilota 10 (siatka wyszukiwania), nazwy robotów 23 (pełna nazwa). Koniec
+z regułą „tyle, ile ma japońska nazwa”: liczba stoi w `limit:` i mówi też,
+o które pole chodzi.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 

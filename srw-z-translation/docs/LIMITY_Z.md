@@ -861,7 +861,8 @@ choć pole ma 7), a dla długich zawyżało (援護攻撃 = 8 bajtów = 8 pełny
 kratek = 16 kolumn, a pole mieści 7 liter). Jedno i drugie jest błędne,
 bo liczy się pole, nie napis.
 
-Nowa reguła (v18):
+Nowa reguła (v18; **zastąpiona w v20 — patrz §25**, bo liczba zależała od
+długości nazwy JP i tłumacz nie wiedział, ile ma pisać):
 
 - `name_limit_chars(jp) = clamp(jp_bytes, 7, 10)` — dolna granica 7 to
   pole spiritów, górna 10 to siatka umiejętności;
@@ -1086,3 +1087,62 @@ v18**; id `1xZY1fHO-rrLHCr_wfFMrdfWq1qyB1KmW`, 3 549 497 B, SHA-256
 `71ba96950598ecf8f3f5867203f66198a0474ef451f194285c0fdb20f68801da`,
 md5 `84676b24505cd0c0def83cffe04e0f84` (zgodny z plikiem lokalnym).
 Link: https://drive.google.com/file/d/1xZY1fHO-rrLHCr_wfFMrdfWq1qyB1KmW/view?usp=drivesdk
+
+## 25. v20 (2026-12-29) — jedna płaska liczba znaków na pole
+
+Właściciel po odpowiedzi na Q15: *„ta odpowiedź jest niejednoznaczna —
+przeczytałem i nie wiem, ile mają mieć te pola”*. Miał rację: v18 podawał
+regułę „`clamp(jp_bytes, 7, 10)`”, czyli **liczbę zależną od długości nazwy
+japońskiej** (愛 → 7, 援護攻撃 → 8, カウンター → 10). Tłumacz musiałby dla
+każdego elementu liczyć bajty JP, żeby wiedzieć, ile ma pisać.
+
+**Reguła v20: jedna liczba dla całej grupy, zawsze taka sama.**
+
+| grupa | liczba | pole | gdzie |
+|---|---|---|---|
+| komendy ducha (愛, 集中, 熱血, ひらめき, 魂…) | **7** | kolumna z kosztem SP (91 px) | `06_spirity.md` |
+| umiejętności pilota (底力, 援護攻撃, カウンター…) | **10** | siatka wyszukiwania umiejętności | `06_spirity.md` |
+| nazwy umiejętności | **10** | siatka wyszukiwania umiejętności | `05_umiejetnosci.md` (pary nazwa+opis) |
+| nazwy robotów | **23** | pełna nazwa, zapis przepakowany (§24) | `03_roboty.md` |
+| etykiety efektów (`敵フェイズ回避率＋２０％`) | długość JP w bajtach | szerokość rysowanego oryginału | `05`, `07`, `08`, `09` |
+| opisy | długość JP w bajtach + 42 znaki w linii | panel pomocy | `05`, `07`, `08`, `09` |
+
+Podział „komenda ducha / umiejętność pilota” w `06` jest jednoznaczny:
+z bloku stringów w ELF (`0x335e80–0x337600`) w paczce jest **36 nazw** —
+**26 umiejętności pilota** i **10 komend ducha** (感応, 集中, てかげん, 直撃,
+加速, 迅速, 覚醒, 愛, 勇気, 分析). Lista komend jest w kodzie raz
+(`SPIRIT_COMMAND_NAMES` w `build_translator_package.py`), żeby 7 vs 10 nie
+było nigdy zgadywane.
+
+W paczce każda taka linia mówi też, **o które pole chodzi**:
+
+```
+limit: do 7 znaków (komenda ducha — kolumna z kosztem SP)
+limit: do 10 znaków (nazwa umiejętności — siatka wyszukiwania)
+limit: do 23 znaków (pełna nazwa; zapis przepakujemy po naszej stronie)
+```
+
+Tłumacz nie liczy niczego: bierze liczbę z `limit:`. Zmiana objęła 87 linii
+`limit:` (36 w `06`, 51 w `05`); numeracja elementów i liczba pól `PL:`
+bez zmian (68 220 + 29 546 = 97 766). Nagłówki `05`, `06` i README paczki
+(§1, zasada 8, tabela w §3) opisują nową regułę.
+
+Uwaga na przyszłość: komendy ducha, których **nie ma** w tym bloku
+(根性, 熱血, 魂, ひらめき, 鉄壁, 必中, 気合, 激励, 狙撃, 努力, 幸運, 応援,
+祝福, 再動, 補給, 信頼, 絆, 不屈) nie występują w paczce jako osobne
+elementy `06` — to luka w pokryciu, do zbadania przy następnym rebuildzie
+z plikami gry (dotąd tłumacz widzi tylko 10 z ~28 komend; hipoteza: ich
+nazwy leżą w tabeli rekordów 0x3FA290 — `[name, kanji, desc, ?]`, stride
+0x10 — której nasz loader nie czyta). Zapisane jako znane ograniczenie,
+nie jako zrobione.
+
+Weryfikacja: **57/57 testów OK** (1 pominięty — brak lokalnego
+`compdata.bn`); testy `tests/test_q15_q17.py` sprawdzają, że 7 dostają
+dokładnie komendy ducha, 10 — umiejętności, a w dostarczonej paczce jest
+ich 10 i 26. Testy narzędziowe, nie PCSX2.
+
+Dostawa v20 (Drive `SRWZ`): `plik_dla_tlumacza_v20.zip` — zastępuje v19;
+id `14W0OrtL_sT4r3ig6GAFq_xvOoODi2-zD`, 3 550 151 B, SHA-256
+`0f76d2f48353f29732eb19c5a0322101f858d27592f6385c9cc35caffaa54acb`,
+md5 `181298ecfbc78a3d95146e201a212c32` (zgodny z plikiem lokalnym).
+Link: https://drive.google.com/file/d/14W0OrtL_sT4r3ig6GAFq_xvOoODi2-zD/view?usp=drivesdk

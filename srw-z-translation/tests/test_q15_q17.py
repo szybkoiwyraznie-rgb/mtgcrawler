@@ -22,32 +22,38 @@ PACKAGE = PROJECT / 'build' / 'plik_dla_tlumacza.zip'
 
 
 class NameFieldTests(unittest.TestCase):
-    """Q15 — the limit is the field, clamped between 7 and 10 characters."""
+    """Q15 — one flat number per field, printed in `limit:`."""
 
-    def test_short_jp_name_gets_the_field_floor(self):
-        self.assertEqual(btp.name_limit_text('愛'),
-                         'do 7 znaków (pole nazwy na ekranie)')
-        self.assertEqual(btp.name_limit_text('集中'),
-                         'do 7 znaków (pole nazwy na ekranie)')
+    def test_spirit_command_gets_the_seven_character_column(self):
+        for name in ('愛', '集中', '熱血', 'ひらめき', '魂'):
+            self.assertEqual(btp.spirit_name_limit_text(name),
+                             'do 7 znaków (komenda ducha — kolumna z '
+                             'kosztem SP)')
 
-    def test_mid_length_name_keeps_its_own_width(self):
-        self.assertEqual(btp.name_limit_chars('援護攻撃'), 8)
-        self.assertEqual(btp.name_limit_chars('カウンター'), 10)
+    def test_pilot_ability_gets_the_ten_character_grid(self):
+        for name in ('底力', '援護攻撃', 'カウンター', 'サイズ差補正無視'):
+            self.assertEqual(btp.spirit_name_limit_text(name),
+                             'do 10 znaków (nazwa umiejętności — siatka '
+                             'wyszukiwania)')
 
-    def test_long_name_is_capped_by_the_grid(self):
-        self.assertEqual(btp.name_limit_chars('サイズ差補正無視'), 10)
-        self.assertTrue(btp.name_limit_text('サイズ差補正無視').startswith('do 10'))
+    def test_the_number_does_not_depend_on_the_jp_length(self):
+        # 2-byte and 16-byte commands both get 7; short and long abilities 10
+        self.assertTrue(btp.spirit_name_limit_text('愛').startswith('do 7'))
+        self.assertTrue(btp.spirit_name_limit_text('てかげん').startswith('do 7'))
+        self.assertTrue(btp.spirit_name_limit_text('極').startswith('do 10'))
+        self.assertFalse(hasattr(btp, 'name_limit_chars'),
+                         'the per-name ramp is gone (v20)')
 
-    def test_ten_to_fourteen_characters_would_overflow(self):
-        # Q15 asked for 10-14: the spirit column fits 7, the skill grid 10
-        for name in ('愛', '集中', '魂', '幸運'):
-            self.assertLessEqual(btp.name_limit_chars(name), 10)
-        self.assertEqual(btp.NAME_LIMIT_FLOOR, 7)
-        self.assertEqual(btp.NAME_LIMIT_CEIL, 10)
+    def test_ability_names_in_05_use_the_same_ten(self):
+        self.assertEqual(btp.ABILITY_NAME_LIMIT_TEXT,
+                         'do 10 znaków (nazwa umiejętności — siatka '
+                         'wyszukiwania)')
+        self.assertEqual(btp.SPIRIT_COMMAND_LIMIT, 7)
+        self.assertEqual(btp.ABILITY_NAME_LIMIT, 10)
 
-    def test_spirit_element_renders_the_measured_limit(self):
-        lines = btp._piece_lines(1, 'Spirit', '愛', btp.name_limit_text('愛'), {})
-        self.assertIn('   limit: do 7 znaków (pole nazwy na ekranie)', lines)
+    def test_ten_to_fourteen_does_not_fit_a_spirit_command(self):
+        self.assertLess(btp.SPIRIT_COMMAND_LIMIT, 10)
+        self.assertLessEqual(btp.ABILITY_NAME_LIMIT, 10)
 
     def test_effect_label_keeps_the_jp_byte_budget(self):
         # 「敵フェイズ回避率＋２０％」 is an effect label, not a name: the
@@ -208,9 +214,16 @@ class ShippedPackageTests(unittest.TestCase):
         text = self.files['widoki.zip/06_spirity.md']
         spirits = [b for b in self.elements(text) if b[0].endswith('[Spirit]')]
         self.assertEqual(len(spirits), 36)
+        commands = abilities = 0
         for block in spirits:
             jp = self.jp_of(block)
-            self.assertIn('   limit: ' + btp.name_limit_text(jp), block)
+            want = btp.spirit_name_limit_text(jp)
+            self.assertIn('   limit: ' + want, block, jp)
+            if jp in btp.SPIRIT_COMMAND_NAMES:
+                commands += 1
+            else:
+                abilities += 1
+        self.assertEqual((commands, abilities), (10, 26))
 
     def test_spirit_band_strings_say_leave_it_empty(self):
         text = self.files['widoki.zip/05_umiejetnosci.md']
