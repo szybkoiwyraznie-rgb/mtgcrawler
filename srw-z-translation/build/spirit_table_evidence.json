@@ -1,0 +1,116 @@
+{
+ "source": "widoki.zip",
+ "method": "help-screen name + verbatim JP description (no invention)",
+ "rows": [
+  {
+   "index": 0,
+   "name": "熱血",
+   "kanji": "",
+   "text": "一度だけ敵に与えるダメージが２倍になる。",
+   "kind": "spirit",
+   "name_source": "05_umiejetnosci.md#147 (help screen)",
+   "text_source": "05_umiejetnosci.md#374",
+   "elf_va": "0x337200"
+  },
+  {
+   "index": 1,
+   "name": "魂",
+   "kanji": "",
+   "text": "一度だけ敵に与えるダメージが２．５倍になる。",
+   "kind": "spirit",
+   "name_source": "05_umiejetnosci.md#147 (help screen)",
+   "text_source": "05_umiejetnosci.md#375",
+   "elf_va": "0x337240"
+  },
+  {
+   "index": 2,
+   "name": "ひらめき",
+   "kanji": "",
+   "text": "一戦闘だけ敵の攻撃を完全に回避する。",
+   "kind": "spirit",
+   "name_source": "05_umiejetnosci.md#147 (help screen)",
+   "text_source": "05_umiejetnosci.md#362",
+   "elf_va": "0x336EA0"
+  },
+  {
+   "index": 3,
+   "name": "不屈",
+   "kanji": "",
+   "text": "一戦闘だけ受けるダメージを１０にする。",
+   "kind": "spirit",
+   "name_source": "05_umiejetnosci.md#147 (help screen)",
+   "text_source": "05_umiejetnosci.md#363",
+   "elf_va": "0x336EE0"
+  },
+  {
+   "index": 4,
+   "name": "鉄壁",
+   "kanji": "",
+   "text": "１ターンの間、敵の攻撃によるダメージを１／４にする。",
+   "kind": "spirit",
+   "name_source": "05_umiejetnosci.md#147 (help screen)",
+   "text_source": "05_umiejetnosci.md#364",
+   "elf_va": "0x336F20"
+  },
+  {
+   "index": 5,
+   "name": "狙撃",
+   "kanji": "",
+   "text": "マップ兵器及び射程１以外の武器の射程が＋２。",
+   "kind": "spirit",
+   "name_source": "05_umiejetnosci.md#147 (help screen)",
+   "text_source": "05_umiejetnosci.md#369",
+   "elf_va": "0x3370A0"
+  },
+  {
+   "index": 6,
+   "name": "幸運",
+   "kanji": "",
+   "text": "次の戦闘で得られる資金が２倍になる。",
+   "kind": "spirit",
+   "name_source": "05_umiejetnosci.md#147 (help screen)",
+   "text_source": "05_umiejetnosci.md#366",
+   "elf_va": "0x336FC0"
+  },
+  {
+   "index": 7,
+   "name": "努力",
+   "kanji": "",
+   "text": "次の戦闘で得られる経験値が２倍になる。",
+   "kind": "spirit",
+   "name_source": "05_umiejetnosci.md#147 (help screen)",
+   "text_source": "05_umiejetnosci.md#367",
+   "elf_va": "0x337000"
+  },
+  {
+   "index": 8,
+   "name": "かく乱",
+   "kanji": "",
+   "text": "１ターンの間、全ての敵の命中率を半分にする。",
+   "kind": "spirit",
+   "name_source": "05_umiejetnosci.md#147 (help screen)",
+   "text_source": "05_umiejetnosci.md#381",
+   "elf_va": "0x3374B0"
+  }
+ ],
+ "counts": {
+  "rows": 9,
+  "spirit": 9,
+  "ability": 0
+ },
+ "unsourced": [
+  "必中",
+  "根性",
+  "気合",
+  "信頼",
+  "絆",
+  "祝福",
+  "応援",
+  "補給",
+  "希望",
+  "激励",
+  "再動",
+  "偵察",
+  "威圧"
+ ]
+}

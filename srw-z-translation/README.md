@@ -16,8 +16,15 @@ claim exists for this project.
 
 - **Game:** Super Robot Wars Z (Super Robot Taisen Z), PlayStation 2.
 - **Edition:** original Japanese release **`SLPS-25887`** (owner's copy,
-  identified by the `SLPS_258.87` executable, 3,471,624 B, in the extracted
-  disc tree the owner keeps on Drive in `SRW/SRWZ/rozpakowane ISO`).
+  identified by the `SLPS_258.87` executable, 3,471,624 B, md5
+  `6789e0507c6180c7253a7984b93885bc`).
+- **Where the files are:** the full unpacked ISO sits on Google Drive in
+  `SRW/SRWZ/rozpakowane ISO/` (folder id
+  `1ujHDKXOlj_OtgY-A9i53JhS7Fuw14D1g`, parent `SRWZ`). Pull what a step needs
+  with the `google_drive` connector (`list_files` + `download_file`); it lands
+  in the git-ignored `google_drive/`. Inventory and hashes:
+  `AGENTS.md` § "Game data handling". **Do not ask the owner for the game
+  files and do not report them as missing before checking that folder.**
 - **Goal:** a Polish fan translation — first a Polish font and re-injectable
   translator files, then the translation itself, written fresh from the
   Japanese original.

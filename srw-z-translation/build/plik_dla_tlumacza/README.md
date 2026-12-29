@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 17
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 24
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -11,8 +11,8 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
    legenda tras w `spis-scen.md`). Do wpisania: **68220 linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
-   Do wpisania: **29546 linii `PL:`** (razem w całym pakiecie
-   **97766**).
+   Do wpisania: **29565 linii `PL:`** (razem w całym pakiecie
+   **97785**).
 3. Każdy element ma tę samą budowę: krótkie linie kontekstu nad `limit:`
    (tylko do czytania), potem `JP:` (tekst do przetłumaczenia) i `PL:`
    (**polski wpisujesz po `PL:`**).
@@ -46,8 +46,17 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
   **Wyjątek: menu wyboru** — tam zachowujesz trzy pary `「」` (zasada 3
   w pkt 2).
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
-- `tokeny:` — kody gry, które zostają nietknięte.
-- `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
+- `tokeny:` — kody gry, które zostają nietknięte (m.in. znaczniki ikon
+  w postaci `<>` z liczbą, np. `<28>`).
+- `PL:` — tu wpisujesz polski, w tej samej linii co znacznik. **Puste `PL:`
+  znaczy „bez zmian”** — tekst japoński zostaje w grze i nic nie jest
+  zapisywane. Tak zostawiasz elementy, których nie tłumaczymy (np. ciągi
+  ikon, znaki testowe, układ kana).
+- Nawiasy pełnoszerokie `＜…＞` w `JP:` **są widocznym tekstem** — to nie ikona
+  ani znacznik gry. Tłumaczysz tekst w środku, a oba nawiasy `＜` `＞`
+  zostawiasz (narzędzie sprawdza, że jest ich tyle samo co w japońskim).
+  Przykład: `JP: ＜設定画面へ＞` → `PL: ＜Do ekranu ustawień＞`. Znacznikiem
+  ikony jest **wyłącznie** ASCII `<>` z liczbą (`<28>`, `<-5>`) — tego nie ruszasz.
 
 ## 2. Zasady
 
@@ -87,6 +96,26 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
    samym JP: np. `「ワン！」` może być szczekaniem psa u jednego mówcy
    i „One!” Kappeia u drugiego.
 
+8. **Nazwy mają jedną, zmierzoną liczbę znaków — przeczytaj ją z `limit:`.**
+   Liczba jest **taka sama dla całej grupy** i nie zależy od długości nazwy
+   japońskiej:
+   - **komendy ducha** (愛, 集中, 熱血, ひらめき…) — **7 znaków** (kolumna
+     z kosztem SP, 91 px),
+   - **umiejętności pilota** (底力, 援護攻撃, カウンター…) — **10 znaków**
+     (siatka wyszukiwania umiejętności),
+   - **nazwy robotów** — **23 znaki** (pełna nazwa; zapis przepakujemy po
+     naszej stronie, patrz `03_roboty.md`),
+   - **nazwy broni** — **20 znaków** (`04_bronie.md`; pełna nazwa, nie skrót),
+   - **nazwy części** — **12 znaków** (`07_przedmioty.md`; wąski wiersz listy),
+   - **nazwy map** — **24 znaki** (`11_nazwy_map.md`; własny rekord 256 B).
+
+   Gdy japońska nazwa jest **szersza** niż ta liczba, w `limit:` stoi jej
+   własna długość w bajtach (zawsze większa) — wtedy trzymaj się tej liczby.
+
+   W linii `limit:` podajemy też, o które pole chodzi, np.
+   `do 7 znaków (komenda ducha — kolumna z kosztem SP)`. **Nie licz nic
+   sam** — jeśli `limit:` mówi 7, wpisujesz najwyżej 7 znaków.
+
 ## 3. Limity
 
 `limit:` podaje **liczbę polskich znaków, jaka mieści się w grze w miejscu tego
@@ -112,11 +141,39 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
   to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
   (Cytaty tylko z puli COMPDATA mają limit długości oryginału JP.)
+  **Podział linii:** `\n` wpisujesz jak w japońskim — to wymuszony koniec
+  linii i **1 znak z limitu**. Łam na granicy słów tak, żeby linia nie
+  przekroczyła **42 znaków** (tyle ma najszersza linia rysowana przez samą
+  grę), a liczba linii była jak w oryginale: 1, 2 albo najwyżej 3. Polski
+  znak = 1 kolumna (czcionka 12 px), więc mieści się ich dokładnie tyle, ile
+  kolumn ma pole; cały budżet z `limit:` obejmuje wszystkie linie razem.
 - **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
-  długość oryginału japońskiego wyrażona w bajtach (polski znak = 1 bajt).
-  Trzymanie się tej liczby zawsze się mieści; dłuższe nazwy wymagają
-  przepakowania puli gry i będą obsługiwane osobno — nie przekraczaj limitu
+  albo **zmierzone pole na ekranie** (nazwy), albo długość oryginału
+  japońskiego w bajtach (polski znak = 1 bajt). Trzymanie się liczby zawsze
+  się mieści; gdy polski tekst jest dłuższy niż jego miejsce w pliku gry,
+  przepakowanie/relokację robimy po swojej stronie — nie przekraczaj limitu
   bez konsultacji.
+- **Zmienione pola na ekranie** (pomiary z tej samej wersji gry, opis
+  i źródła: `docs/LIMITY_Z.md` §23). Polski znak = 1 kolumna, bo czcionka
+  projektu jest w połowie szerokości (12 px):
+
+  | pole | pojemność | czego dotyczy |
+  |---|---|---|
+  | kolumna komend ducha (koszt SP rysowany przy 91 px) | **7 znaków** | komendy ducha w `06_spirity.md` |
+  | siatka wyszukiwania umiejętności (cztery kolumny) | **10 znaków** | umiejętności pilota w `06` i nazwy w `05` |
+  | kolumna umiejętności w okienku awansu (147 px) | 12 znaków | — |
+  | panel pomocy / opisy w `05`, `07`, `08`, `09` | **42 znaki w linii**, maks. 4 linie | opisy |
+  | komórka paska spiritów (jedna na spirita) | **2 znaki** | ciągi paska spiritów (zostaw puste) |
+  | nazwa robota (`03_roboty.md`) | **do 23 znaków** (pełna nazwa; slot JP już nie ogranicza — pulę COMPDATA przepakowujemy) |
+  | nazwa broni (`04_bronie.md`) | **do 20 znaków** (pełna nazwa; kolumna broni mieści 16 znaków JP pełnej szerokości, panel szczegółów 32) |
+  | nazwa części (`07_przedmioty.md`) | **do 12 znaków** (wąski wiersz listy części; dłuższy oryginał JP ma własny budżet) |
+  | nazwa mapy (`11_nazwy_map.md`) | **do 24 znaków** (rekord 256 B w `MAP/MAPNAME.BIN` — miejsca jest dużo) |
+
+  Wartości w tabeli to **maksimum, nie sugestia**: 10–14 znaków w komendzie
+  ducha się nie zmieści (kolumna ma 7), a w nazwie umiejętności zmieści się
+  najwyżej 10. Nazwy robotów, broni i części mają własne liczby, bo ich zapis przepakowujemy
+  (§24 w `LIMITY_Z.md`). Dłuższe opisy w `05`/`08` łamiesz na tyle samo
+  linii co japoński, pilnując 42 znaków w linii.
 - Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
   z liczbą znaków. Przy `$c` (nazwa drużyny gracza) zostaw dodatkowy zapas.
 - **Imiona postaci, aliasy i serie (`00_postacie.md`, góra
@@ -190,7 +247,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 17: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 24: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -233,4 +290,52 @@ i pełnym tekście JP, a nie po samym JP. Identyczny napis u innego mówcy
 ma własne pole PL — przybyło 2138 pól PL (sceny: 68220). Przykład:
 sc. 8 el. 257 (szczekanie psa) i sc. 12 el. 203 (Kappei „One!”) mają
 teraz niezależne tłumaczenia.
+W v18 (Q15–Q17): nawiasy pełnoszerokie `＜…＞` nie są już traktowane jak
+znacznik gry — są widocznym tekstem, więc tłumaczy się tekst w środku
+(oba nawiasy zostają; importer pilnuje ich liczby). Znacznikiem ikony jest
+tylko ASCII `<>` z liczbą (`<28>`, `<-5>`) i on jest w linii `tokeny:`.
+Krótkie nazwy (spirity, umiejętności) mają limit **pola na ekranie**:
+7 znaków w kolumnie spiritów (koszt SP przy 91 px), 10 w siatce
+wyszukiwania umiejętności — zamiast dotychczasowej długości oryginału JP.
+Puste `PL:` znaczy „bez zmian” (tekst japoński zostaje). Pomiar i źródła:
+`docs/LIMITY_Z.md` §23. Przy okazji uzupełniono linie `tokeny:`: 118
+elementów (głównie ％ w opisach umiejętności oraz ikony `<0>`, `<27>`,
+`<28>` w biosach, cytatach, przedmiotach i tekstach UI) dostało teraz
+wykaz znaczników, a 46 elementów straciło fałszywy wpis z `＜…＞`.
+Ciągi paska spiritów (16 komórek, `05_umiejetnosci.md` el. 681–688)
+mają w `limit:` wyraźną informację „zostaw puste” — dostaną osobny
+mechanizm, dwuliterowe kody na komórkę.
+W v19 (Q18): **pełne nazwy robotów.** Slot japoński w pliku gry nie jest
+już limitem — 336 nazw w `03_roboty.md` ma teraz budżet 23 znaków zamiast
+7–15 z pola JP. Pule nazw w COMPDATA przepakowuje nasze narzędzie
+(`tools/apply_pl_robots.py`), więc „Hyaku Shiki” jest w porządku, a skróty
+typu „H.Shiki” niepotrzebne. 23 znaki to granica **ekranu** (hipoteza:
+tyle miały najdłuższe nazwy w wydaniu EN upstreamu; do potwierdzenia
+w PCSX2). Bieg na prawdziwym `compdata.bn` i importer widoków opisuje
+`docs/LIMITY_Z.md` §24 — stan: narzędzie gotowe, plik gry nie jest
+jeszcze sprawdzony.
+W v20 (doprecyzowanie po uwadze właściciela „przeczytałem i nie wiem, ile
+mają mieć te pola”): **każda nazwa ma jedną, płaską liczbę znaków**, taką
+samą dla całej grupy — komendy ducha 7 (kolumna z kosztem SP), umiejętności
+pilota 10 (siatka wyszukiwania), nazwy robotów 23 (pełna nazwa). Koniec
+z regułą „tyle, ile ma japońska nazwa”: liczba stoi w `limit:` i mówi też,
+o które pole chodzi.
+W v23 (Q18–Q20): **nazwy broni, części i map też są pełne.** Slot japoński
+nie jest limitem: broń ma 20 znaków (kolumna broni mieści u samej gry
+16 znaków JP pełnej szerokości, panel szczegółów 32 — „Moonlight Butterfly
+i „Lód” się mieszczą), część 12 (wąski wiersz listy), mapa 24 (własny
+rekord 256 B). „剣” i „爪” miały limit 2 znaków, czyli w praktyce żaden —
+to był błąd i jest naprawiony. Nazwa japońska szersza niż ta liczba
+zachowuje własny budżet bajtowy. Wszystkie nazwy z tej samej puli COMPDATA
+mieszczą się w jej zapasie: 8 848 B, a najgorszy przypadek rośnie o 8 692 B
+(roboty 3 201 + bronie 2 635 + części 2 856) — pomiar w `LIMITY_Z.md` §28.
+W `05_umiejetnosci.md` wróciły budżety bajtowe 51 elementów, które były
+połówkami zdań opisu (m.in. 18 i 56 znaków) — nazwą jest tylko element,
+którego tekst jest prawdziwą nazwą umiejętności z tabeli gry; ten sam błąd
+dotyczył 5 elementów, których tłumacz nie wypisał (69, 237, 239, 241, 243).
+W v24 (Q21): w `02_cytaty_bitewne.md` jest opisana reguła podziału linii —
+`\n` łamie linię i liczy się jako 1 znak limitu, linia ma najwyżej **42
+znaki** (najszersza linia, jaką rysuje sama gra: 23 699 z 23 703 cytatów
+mieści się w 42 kolumnach; cztery japońskie oryginały mają 44–51), a linii
+jest tyle, ile w oryginale — najwyżej 3. Pomiar: `LIMITY_Z.md` §29.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

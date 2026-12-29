@@ -814,3 +814,671 @@ id `1wcn_1b5dMchOkXNyn4VLRGESBaVF78Ez`, 3 547 145 B, SHA-256
 `8c1f297b2d0c5d6072cee1850674368908d5430e80d0990c4d746a17a3004c67`.
 Link: https://drive.google.com/file/d/1wcn_1b5dMchOkXNyn4VLRGESBaVF78Ez/view?usp=drivesdk
 Tłumaczowi przekazać **v17 zamiast v16**.
+
+## 23. Q15–Q17 (2026-12-29) — pola nazw, `＜…＞` to tekst, puste `PL:`
+
+Trzy pytania tłumacza z 2026-12-29, wszystkie z tych samych plików:
+`06_spirity.md`, `05_umiejetnosci.md`, `08_interfejs.md`.
+
+> **Q15.** Nazwy spiritów i umiejętności mają w JP 2–8 bajtów (愛=2,
+> 集中=4, 援護攻撃=8), więc trzeba skracać („Mł”, „Skp.”, „Wsp.atk.”).
+> Czy importer widoków pozwoli na dłuższe nazwy i ile znaków mieści pole
+> na ekranie? 10–14 by wystarczyło („Miłość”, „Skupienie”, „Wsparcie
+> ataku”). To samo dla krótkich pól w `05_umiejetnosci.md` i nazw mechów
+> („H.Shiki” kontra „Hyaku Shiki”).
+>
+> **Q16.** `＜小改造ゲージ明＞`, `＜小武器改造ゲージ明＞` (05: 233–234;
+> 08: 136–139) — to ikona gry czy widoczny tekst?
+>
+> **Q17.** Puste elementy „ikonowe” (05: 305, 681–686, 688; 08: 347, 348,
+> 395) — czy puste `PL:` znaczy „bez zmian”?
+
+### 23.1. Q15 — limitem nazwy jest pole na ekranie, nie długość JP
+
+**Odpowiedź: tak, nazwy mogą być dłuższe niż japońskie, ale nie 10–14
+wszędzie. Kolumna nazw spiritów mieści 7 polskich znaków, siatka
+wyszukiwania umiejętności 10 — 10–14 znaków w nazwie spirita lub
+umiejętności się nie zmieści (wyjdzie na koszt SP / na sąsiednią
+kolumnę).**
+
+| pole, w którym gra rysuje nazwę | szerokość | polskie znaki | skąd liczba |
+|---|---|---|---|
+| kolumna komend ducha (nazwa + koszt SP) | koszt SP rysowany przy stałym x ≈ 91 px | **7** | `fix_skill_widths.py`, `CHANGELOG.md` 0.8.68: „Names must stay at 6 glyphs or fewer”, tablice przycięte do 126 px |
+| siatka wyszukiwania umiejętności (4 kolumny) | 10 glifów w komórce | **10** | `fix_ability_widths.py`: „ten characters is the limit”, `fix_skill_widths.py`: „'Assist Atk' (10) sits clear of the next column and 'Support Atk' (11) runs into 'Chain Atk'” |
+| kolumna umiejętności w okienku awansu | 147 px | 12 | `CHANGELOG.md` 0.8.68: „SKILL NAMES sit in a 147px column” |
+| panel pomocy (`05`, `07`, `08`, `09`) | 42 kolumny × 4 linie | 42/linia | `rewrap_help.py` (mierzy linijką; JP ≈ 8 px/kratkę) |
+| komórka paska spiritów | 1 komórka pełnej szerokości, skok 24 px | **2** | `patch_micro_glyphs.py`; nasz glif ma 12 px, więc 2 litery = 24 px |
+| nazwa robota | realny slot NUL w `compdata.bn` — **nieaktualne, patrz §24** | slot − 1 | `compdata_en.py`, `units_en.py` (np. 百式 = 8 B) |
+
+Liczby pochodzą z pomiarów upstreamu (`retro-trans/SRW-Z`, commit
+`fed4c8b`) na **tej samej wersji gry**; szerokość polskiego znaku (12 px,
+czyli pół szerokości JP 21 px) jest nasza, z `FONT_RESEARCH.md`. To nie
+jest test PCSX2 — runtime pozostaje niepotwierdzony.
+
+Dlaczego v17 podawał złe limity: brał **długość oryginału JP w bajtach**
+jako zastępnik. Dla krótkich nazw to zaniżało (愛 = 2 bajty → limit 2,
+choć pole ma 7), a dla długich zawyżało (援護攻撃 = 8 bajtów = 8 pełnych
+kratek = 16 kolumn, a pole mieści 7 liter). Jedno i drugie jest błędne,
+bo liczy się pole, nie napis.
+
+Nowa reguła (v18; **zastąpiona w v20 — patrz §25**, bo liczba zależała od
+długości nazwy JP i tłumacz nie wiedział, ile ma pisać):
+
+- `name_limit_chars(jp) = clamp(jp_bytes, 7, 10)` — dolna granica 7 to
+  pole spiritów, górna 10 to siatka umiejętności;
+- `name_limit_text(jp)` pisze `do N znaków (pole nazwy na ekranie)`;
+- dostają ją **nazwy**: elementy `[Spirit]` w `06_spirity.md` i nazwy
+  rozdzielonych par `[Umiejętność]` + `[Opis umiejętności]` w `05`;
+- **nie dostają jej etykiety efektów** (np. `敵フェイズ回避率＋２０％`),
+  które są opisami, a nie nazwami — te zostają przy budżecie bajtowym.
+
+Dla opisów budżet bajtowy jest zresztą równoważny polu: znak JP zajmuje
+2 bajty cp932 i 2 kolumny ekranu, polski znak 1 bajt i 1 kolumnę, więc
+`N bajtów JP` = `N polskich znaków` = ta sama szerokość na ekranie.
+
+**Nazwy mechów.** `百式` ma w `compdata.bn` slot 8-bajtowy (7 znaków +
+NUL), więc „H.Shiki” (7) się mieści, a „Hyaku Shiki” (11) wymaga
+przepakowania puli nazw — to robimy po swojej stronie, dlatego
+`03_roboty.md` nadal podaje realny slot w `limit:`.
+
+### 23.2. Q16 — `＜…＞` to widoczny tekst, ikoną jest ASCII `<NN>`
+
+**Odpowiedź: to nie ikona, to zwykłe znaki na ekranie.** Tłumaczysz tekst
+w środku i zostawiasz oba nawiasy. v17 błędnie wymieniał `＜…＞` w linii
+`tokeny:`, czyli kazał zostawiać japoński tekst — to był nasz błąd.
+
+Dowody (upstream, ten sam build):
+
+- `fix_bracket_pairs.py`: pełnoszeroki `＜` i ASCII `>` są **rysowane**,
+  ich szerokości widać na ekranie; ASCII `<` (0x3C) jest natomiast
+  kodem sterującym w zakresie 0x2E–0x3D i nigdy się nie pokazuje;
+- `patch_micro_glyphs.py`: `<-5>` to znacznik **renderera** (przesunięcie
+  w pionie), konsumowany przed ścieżką tekstu — czyli prawdziwy markup;
+- `help_shorten.py`: `<NN>` rozwija się w ikonę lub nazwę terminu, więc
+  te tokeny mają inną szerokość niż znaki i muszą zostać nietknięte.
+
+Dlatego w v18:
+
+- `TOKEN_RE` rozpoznaje wyłącznie ASCII `<-?\d+>` (np. `<28>`, `<-5>`);
+- `＜小改造ゲージ明＞` → `＜Mały wskaźnik ulepszeń＞` jest poprawnym
+  tłumaczeniem (przykład: `＜設定画面へ＞` → `＜Do ekranu ustawień＞`);
+- importer wymaga tej samej liczby `＜` i `＞` co w JP oraz tej samej
+  liczby każdego znacznika `<NN>`.
+
+Stan paczki po korekcie: **105** par `＜…＞` (**76** różnych napisów)
+przestało być tokenami, a **118** elementów dostało wykaz prawdziwych
+znaczników, którego wcześniej nie miało (głównie `％` w opisach
+umiejętności — 96 elementów — oraz ikony `<0>`, `<27>`, `<28>` w biosach,
+cytatach bitewnych, przedmiotach i tekstach UI). Razem **1 977** elementów
+nosi realny markup; audyt wszystkich **103 367** elementów pakietu nie
+znalazł ani jednej niezgodności między `tokeny:` a treścią `JP:`.
+
+### 23.3. Q17 — puste `PL:` = bez zmian
+
+**Odpowiedź: tak, puste `PL:` znaczy „nie zmieniaj”.** Importer zbiera
+wyłącznie wiersze z niepustym `pl` (`apply_pl_translation.py`, filtr
+`if e['pl']`; `PL:` z samą spacją też jest puste), więc tekst japoński
+zostaje w grze nietknięty.
+
+Co to za elementy (i co z nimi zrobić):
+
+| element | co to jest | decyzja |
+|---|---|---|
+| `05`: 305 | tabela kana dla ekranu wpisywania imienia (alfabet, nie proza) | zostaw puste — ekran i tak pokazuje kana |
+| `05`: 681–684 | pełne ciągi paska spiritów: 16 komórek, po jednym spiricie na komórkę | zostaw puste **na razie** — osobny mechanizm |
+| `05`: 685–688 | te same ciągi rozdzielone przez builder na „nazwę” i „opis” (dzielenie po nowej linii) | jak wyżej; w `limit:` jest teraz wyraźne „zostaw puste” |
+| `05`: 689 | separator `ーーーーーーーー` | zostaw puste |
+| `08`: 347, 348, 395 | teksty deweloperskie („戦闘準備にNULLロボット設定はやばいっしょ”, „ページ内のリスト数が設定されてませんYo.”) — hipoteza: komunikaty builda deweloperskiego, nie treść dla gracza | zostaw puste; tłumaczenie nic nie psuje, ale nic nie daje |
+
+Pasek spiritów dostanie osobny przebieg: jedna komórka = jeden spiryt
+przy skoku 24 px, więc kod musi mieć 2 znaki (2 × 12 px). Nasza czcionka
+ma zarezerwowane komórki `[24, 24]` na takie kody; skalowanie przy
+dłuższym napisie się zapali, ale nie jest to przetestowane w grze
+(hipoteza).
+
+### 23.4. Co zmieniło się w pakiecie (v18)
+
+Mechaniczna korekta gotowej paczki v17 narzędziem
+`tools/repack_translator_package.py` (pełny rebuild wymaga plików gry,
+których tu nie ma); reguły te same, co w builderze:
+
+- sceny: **bez zmian** — 204 sceny, 99 199 linii, **68 220** pól `PL:`,
+  2 415 pozostałych powtórzeń;
+- widoki: **29 546** pól `PL:` (bez zmian), 7 plików dotkniętych;
+- 118 elementów z nową linią `tokeny:`, 46 bez fałszywego wpisu `＜…＞`;
+- 95 linii `limit:` zmienionych: 36 nazw spiritów (`06`), 51 nazw
+  umiejętności (`05`), 8 ciągów paska spiritów;
+- nagłówki `05` i `06` tłumaczą nowe limity wprost;
+- razem **97 766** pól `PL:` — liczba elementów i numeracja bez zmian
+  (korekta nie dodaje ani nie usuwa elementów).
+
+Weryfikacja: `python3 -m unittest discover -s srw-z-translation/tests`
+— **38/38 OK** (22 nowe testy: `tests/test_q15_q17.py`), w tym audyt
+dostarczonej paczki (spójność `tokeny:` dla 103 367 elementów, limity
+36 nazw spiritów, idempotencja korekty, licznik pól `PL:`). Testy
+narzędziowe, nie PCSX2.
+
+Dostawa v18 (Drive `SRWZ`): `plik_dla_tlumacza_v18.zip`,
+id `1QFnZp5nuGV5HLg6wZm9ZRjrKPk-Tbcph`, 3 549 218 B, SHA-256
+`61eeb38589272a6a05a418caf889310dedc79dc77980118ce99e21733b92bdde`,
+md5 `70c1aa96802b2c047f9b45f2c8271f60` (zgodny z plikiem lokalnym).
+Link: https://drive.google.com/file/d/1QFnZp5nuGV5HLg6wZm9ZRjrKPk-Tbcph/view?usp=drivesdk
+Tłumaczowi przekazać **v18 zamiast v17**; wypełnione pola `PL:` z v17
+zostają ważne (format i numeracja elementów się nie zmieniły).
+
+## 24. Q18 (2026-12-29) — pełne nazwy mechów: przepakowanie puli COMPDATA
+
+Właściciel po v18: *„Ja na pewno chcę pełne nazwy mechów. Czy zmieniłeś
+limity i przygotowałeś importer na przepakowaniu puli?”*
+
+Uczciwie: **w v18 nie** — limity mechów nadal brały się ze slotu JP
+(`百式` = 8 B → 7 znaków), a importera widoków jeszcze nie było. Ten
+rozdział jest odpowiedzią: limit zmieniony (v19), przepakowanie puli
+i importer nazw są w `tools/`.
+
+### 24.1. Skąd się brał limit 7 znaków i dlaczego znika
+
+Nazwy mechów w `03_roboty.md` to napisy COMPDATA.BN czytane przez mech
+`w[0]` rekordu 68-bajtowego (§ pomiary `compdata_index.py`). Każdy napis
+leży w **jednej puli stringów** `0x61680..0x7FF00`, wyrównanej do 8 B, i jest
+osiągany przez **bezwzględny wskaźnik PS2** zapisany wcześniej w tym samym
+rekordzie (BASE = `0x006D6800`). Pula na płycie jest upakowana ciasno,
+więc nazwa mogła być tylko tak długa jak własny slot — stąd 7 znaków dla
+`百式`, „Mł”, „Skp.”, „Wsh.atk.”.
+
+Pulę można **ułożyć od nowa** na siatce 8 B i przepisać wszystkie
+wskaźniki. Pomiar upstreamu na czystej płycie JP: upakowanie na nowo
+odzyskuje **22 332 B** i tyle właśnie mają do dyspozycji dłuższe napisy
+(`vendor/retro-trans/tools/pool.py`). Upstream tym mechanizmem wydał
+angielskie nazwy do 23 znaków — ale wersja 0.8.81 zrobiła to bez
+przeniesienia **62 wskaźników, które celowo pokazują w NUL-padding
+(pusty napis) albo kilka bajtów W ŚRODEK napisu (napisy skrócone)**;
+0.8.90 je naprawiła, a `pool.repack()` od tej pory odmawia, gdy takie
+wskaźniki leżą na wspólnej osi tabeli.
+
+### 24.2. Nasze narzędzie: `tools/compdata_pool.py`
+
+Rozwiązuje dokładnie ten problem i nic poza nim:
+
+- układa pulę na nowo w tej samej kolejności, na siatce 8 B;
+- przepisuje wszystkie zwykłe wskaźniki;
+- **przenosi też te „prawdziwe” wyjątki**, jawnie, zamiast je zostawiać:
+  - wskaźnik w padding → terminator tego samego napisu po przepakowaniu
+    (nadal czyta się jako pusty napis);
+  - wskaźnik w środek napisu → nowy start + to samo przesunięcie, i tylko
+    dopóki to przesunięcie mieści się w nowym tekście (inaczej **odmowa**);
+- **weryfikuje przez odczyt**: każdy wskaźnik musi po przepakowaniu
+  trafić w początek napisu, każdy wyjątek musi przeczytać dokładnie ten
+  sam fragment, a żadne słowo poza wskaźnikami nie może się zmienić
+  (współrzędne „przypadkowych” słów, które po przepakowaniu *wyglądają*
+  jak wskaźniki, nie są liczone — to był błąd 0.8.81);
+- odmawia, gdy pula się nie mieści, gdy offset nie jest początkiem napisu
+  albo gdy podmiana zawiera NUL.
+
+Testy: `tests/test_q18_robots.py` — 12 testów na syntetycznym rekordzie
+o tej samej budowie (pula na końcu, wskaźniki po lewej, dwa prawdziwe
+wyjątki w tabeli, jedno „przypadkowe” słowo). **Nie uruchomiono tego
+jeszcze na prawdziwym `compdata.bn`** — plik gry nie leży w sandboksie,
+a 145 kB binarki nie wciągamy tu zgodnie z zasadami projektu. To krok dla
+sesji z wejściami albo dla właściciela: `python3 tools/apply_pl_robots.py
+--check` (bez `--write` nic nie zapisuje).
+
+### 24.3. Importer nazw: `tools/apply_pl_robots.py`
+
+Pierwszy importer widoków — na razie tylko `03_roboty.md`:
+
+1. czyta `compdata.bn` (banlz), mapuje **nazwę JP → offset w puli**
+   z rekordu mecha (`w[0]`), więc trafia dokładnie w napis, który gra
+   rysuje (ta sama nazwa u kilku mechów = jedna podmiana);
+2. bierze wypełnione `PL:` z `03_roboty.md`; puste = bez zmian (Q17);
+3. koduje tekst dla czytnika menu (`0x13A290`), gdzie bajty `0x2E–0x3D`
+   są **kodami sterującymi**:
+   - litery ASCII poza tym zakresem: 1 bajt,
+   - `.`, cyfry: prywatne kody atlasu `0x8540…` (jak `menuhw` upstreamu),
+   - **litery polskie: prywatne kody atlasu** (2 B) — nie bajty zarezerwowane
+     dla dialogów (`@`, `#`, `<`…), bo `<` i `=` są tu kodami sterującymi;
+   - `:` `;` `<` `=` bez glifu → formy pełnoszerokie,
+   - kana/kanji → **odmowa** (to ma być tłumaczenie, nie kopia JP);
+4. przepakowuje pulę, kompresuje banlz (najpierw szybki koder, potem
+   optymalny), sprawdza się w limicie **74 sektorów** extentu COMPDATA.BN,
+   **dekompresuje wynik ponownie** i porównuje rekord bajt w bajt;
+5. dopiero z `--write` zapisuje plik.
+
+Hipoteza do potwierdzenia w PCSX2: że poprawiona czcionka rysuje te
+prywatne kody także ścieżką czytnika menu (dotąd sprawdzana była tylko
+ścieżka dialogów). Dopóki tego nie potwierdzimy, wynik traktujemy jako
+mechanicznie zweryfikowany, nie „działa w grze”.
+
+### 24.4. Nowy limit nazwy mecha (v19)
+
+`03_roboty.md`: wszystkie **336** nazw robotów mają teraz
+`limit: do 23 znaków (pełna nazwa; zapis przepakujemy po naszej stronie)`.
+Skąd 23:
+
+- to **nie** jest już slot JP (ten mówił 7–15 znaków);
+- najszersza nazwa jednostki w tej grze to 15 znaków JP = 30 kolumn
+  półszerokich, a polski znak to 1 kolumna — więc 23 znaki polskie są
+  węższe niż najdłuższa japońska nazwa, którą gra rysuje;
+- wydanie EN upstreamu ma w tych samych polach nazwy do 23 znaków
+  (`Jenice Kai Ennil Custom`, `Infinite Justice Gundam`) i jest grane.
+
+Czyli: „Hyaku Shiki” (11), „Walker Galliar” (14), „Zambot 3” — wszystkie
+w porządku, skróty niepotrzebne. 23 znaki jako granica **ekranu** to
+nadal hipoteza; po teście w PCSX2 albo ją potwierdzimy, albo obniżymy.
+
+### 24.5. Co jeszcze zostaje
+
+- **Bieg na prawdziwym pliku**: `compdata.bn` (Drive `1KCLgJ_xQwG52sDtNowZyo-kCYlI16Qk8`,
+  144 990 B) → `--check`, potem `--write` i podmiana w obrazie po stronie
+  właściciela. Dopiero to powie, ile z 22 332 B zapasu realnie mamy.
+- **Wspólny budżet**: 22 332 B to zapas **całej** puli — nazwy mechów
+  zajmą z tego kilkaset bajtów, reszta jest na nazwy broni, umiejętności,
+  przedmiotów i teksty UI, gdy dojdą do importera.
+- **Pozostałe widoki**: importer czyta dziś tylko `03_roboty.md`
+  (nazwy mechów). Opisy, bronie, UI i encyklopedia to kolejne kroki.
+
+Stan paczki v19: 336 zmienionych linii `limit:` w `03_roboty.md` +
+nagłówek pliku; sceny i pozostałe widoki bez zmian (68 220 + 29 546 pól
+`PL:`, razem 97 766). Weryfikacja: **57/57 testów OK** (1 pominięty —
+brak lokalnego `compdata.bn`). Testy narzędziowe, nie PCSX2.
+
+Dostawa v19 (Drive `SRWZ`): `plik_dla_tlumacza_v19.zip` — **zastępuje
+v18**; id `1xZY1fHO-rrLHCr_wfFMrdfWq1qyB1KmW`, 3 549 497 B, SHA-256
+`71ba96950598ecf8f3f5867203f66198a0474ef451f194285c0fdb20f68801da`,
+md5 `84676b24505cd0c0def83cffe04e0f84` (zgodny z plikiem lokalnym).
+Link: https://drive.google.com/file/d/1xZY1fHO-rrLHCr_wfFMrdfWq1qyB1KmW/view?usp=drivesdk
+
+## 25. v20 (2026-12-29) — jedna płaska liczba znaków na pole
+
+Właściciel po odpowiedzi na Q15: *„ta odpowiedź jest niejednoznaczna —
+przeczytałem i nie wiem, ile mają mieć te pola”*. Miał rację: v18 podawał
+regułę „`clamp(jp_bytes, 7, 10)`”, czyli **liczbę zależną od długości nazwy
+japońskiej** (愛 → 7, 援護攻撃 → 8, カウンター → 10). Tłumacz musiałby dla
+każdego elementu liczyć bajty JP, żeby wiedzieć, ile ma pisać.
+
+**Reguła v20: jedna liczba dla całej grupy, zawsze taka sama.**
+
+| grupa | liczba | pole | gdzie |
+|---|---|---|---|
+| komendy ducha (愛, 集中, 熱血, ひらめき, 魂…) | **7** | kolumna z kosztem SP (91 px) | `06_spirity.md` |
+| umiejętności pilota (底力, 援護攻撃, カウンター…) | **10** | siatka wyszukiwania umiejętności | `06_spirity.md` |
+| nazwy umiejętności | **10** | siatka wyszukiwania umiejętności | `05_umiejetnosci.md` (pary nazwa+opis) |
+| nazwy robotów | **23** | pełna nazwa, zapis przepakowany (§24) | `03_roboty.md` |
+| etykiety efektów (`敵フェイズ回避率＋２０％`) | długość JP w bajtach | szerokość rysowanego oryginału | `05`, `07`, `08`, `09` |
+| opisy | długość JP w bajtach + 42 znaki w linii | panel pomocy | `05`, `07`, `08`, `09` |
+
+Podział „komenda ducha / umiejętność pilota” w `06` jest jednoznaczny:
+z bloku stringów w ELF (`0x335e80–0x337600`) w paczce jest **36 nazw** —
+**26 umiejętności pilota** i **10 komend ducha** (感応, 集中, てかげん, 直撃,
+加速, 迅速, 覚醒, 愛, 勇気, 分析). Lista komend jest w kodzie raz
+(`SPIRIT_COMMAND_NAMES` w `build_translator_package.py`), żeby 7 vs 10 nie
+było nigdy zgadywane.
+
+W paczce każda taka linia mówi też, **o które pole chodzi**:
+
+```
+limit: do 7 znaków (komenda ducha — kolumna z kosztem SP)
+limit: do 10 znaków (nazwa umiejętności — siatka wyszukiwania)
+limit: do 23 znaków (pełna nazwa; zapis przepakujemy po naszej stronie)
+```
+
+Tłumacz nie liczy niczego: bierze liczbę z `limit:`. Zmiana objęła 87 linii
+`limit:` (36 w `06`, 51 w `05`); numeracja elementów i liczba pól `PL:`
+bez zmian (68 220 + 29 546 = 97 766). Nagłówki `05`, `06` i README paczki
+(§1, zasada 8, tabela w §3) opisują nową regułę.
+
+Komendy ducha, których w v20 nie było — bo gubi je loader, nie dane —
+rozwiązuje §26 (v21).
+
+Weryfikacja v20: **57/57 testów OK** (1 pominięty — brak lokalnego
+`compdata.bn`); testy `tests/test_q15_q17.py` sprawdzają, że 7 dostają
+dokładnie komendy ducha, 10 — umiejętności. Testy narzędziowe, nie PCSX2.
+
+Dostawa v20 (Drive `SRWZ`): `plik_dla_tlumacza_v20.zip` — zastępuje v19;
+id `14W0OrtL_sT4r3ig6GAFq_xvOoODi2-zD`, 3 550 151 B, SHA-256
+`0f76d2f48353f29732eb19c5a0322101f858d27592f6385c9cc35caffaa54acb`,
+md5 `181298ecfbc78a3d95146e201a212c32` (zgodny z plikiem lokalnym).
+Link: https://drive.google.com/file/d/14W0OrtL_sT4r3ig6GAFq_xvOoODi2-zD/view?usp=drivesdk
+
+## 26. v21 (2026-12-29) — komendy ducha: przyczyna znaleziona, nie „luka”
+
+Właściciel odrzucił zapis z §25 („dotąd tłumacz widzi tylko 10 z ~28
+komend”): *„Nie zgadzam się na żadne limity. Masz to znaleźć TERAZ i
+poprawić.”* Zbadane — i okazało się, że **dane w grze są, a gubił je nasz
+loader**.
+
+### 26.1 Co było źle
+
+`load_spirits()` czytał blok stringów (`0x335e80–0x337600`) heurystyką:
+parę „nazwa + opis” przyjmował tylko wtedy, gdy **opis był wielolinijkowy**
+(`'\n' in desc`) i **nazwa dłuższa niż 1 znak**. Komenda ducha jest dokładnie
+odwrotnością tego wzorca: nazwa 1–4 znaki (魂, 必中, 熱血), opis jedno zdanie
+w jednej linii. Pary wypadały z paczki, a ich opisy — nie — trafiały do
+`05_umiejetnosci.md` jako osierocone wiersze `[Umiejętność]` (stąd w v20 ten
+sam tekst bywał w `05` i w `06`).
+
+Prawdziwym źródłem jest **tabela rekordów, którą czyta sama gra**:
+`0x3FA290`, stride `0x10`, słowa `[name_va, kanji_va, desc_va, ?]` (zmierzone
+wcześniej w `verify_spirits.py` / `patch_spirit_abbrev.py`). Pole `kanji` to
+jedna komórka paska spiritów — **to ona rozstrzyga, co jest komendą ducha,
+a co umiejętnością pilota**, więc nie trzeba już żadnej listy „na oko”.
+
+### 26.2 Co jest zrobione
+
+* `load_spirits()` czyta tabelę (`load_spirit_table()`); heurystyka została
+  tylko jako zapas i **nie powtarza starego błędu** (przyjmuje nazwy
+  jednoznakowe i opisy jednozdaniowe). Każdy wiersz ma `kind`
+  (`spirit` / `ability`), a limit bierze się z `kind` — nie z listy nazw.
+* `05_umiejetnosci.md` nie powtarza już stringów, które są w `06`: przy
+  przebudowie z plików gry wiersze-sieroty znikają (filtr w `build_view_files`).
+* Nowe narzędzia:
+  * `tools/extract_spirit_table.py` — czyta tabelę `0x3FA290` z `SLPS_258.87`
+    i zapisuje `build/spirit_table.json` (kilkanaście kB: same japońskie
+    napisy + adresy). `--self-test` działa bez pliku gry.
+  * `tools/add_spirits_to_package.py` — dokłada brakujące wiersze do
+    dostarczonej paczki (numeracja bez zmian, limity z buildera) i oznacza
+    w `05` te opisy, które są już w `06` („element zbędny … nie tłumacz”).
+  * `tools/build_spirit_evidence.py` — odtwarza to, co daje się odtworzyć
+    **z naszego własnego ekstraktu**, bez zgadywania.
+
+### 26.3 Skąd wzięło się 9 nowych komend (bez zgadywania)
+
+Nazwy: ekran pomocy w grze, `05_umiejetnosci.md` element 147:
+`熱：熱血[10] 不：不屈[10] 鉄：鉄壁[10] 集：集中[10] 必：必中[10] 加：加速
+迅：迅速[10] 覚：覚醒[10] 狙：狙撃[10] 直：直撃[10] 幸：幸運[10] 努：努力
+魂：魂[18] 閃：ひらめき[13] 手：てかげん[14] 乱：かく乱[14] 分：分析`
+— pisownia jest więc gry, nie nasza (`かく乱` hiraganą, `魂` = nazwa = komórka
+paska). Opisy: ten sam plik, wiersze w kolejności bloku ELF — efekt w opisie
+przypina go do komendy (podwojenie obrażeń → 熱血, ¼ obrażeń → 鉄壁,
+zasięg +2 → 狙撃, połowa trafień wroga → かく乱…).
+
+| dodane w v21 | opis (element `05` w v20) |
+|---|---|
+| 熱血 | `#374` „一度だけ敵に与えるダメージが２倍になる。” |
+| 魂 | `#375` „…２．５倍…” |
+| ひらめき | `#362` „一戦闘だけ敵の攻撃を完全に回避する。” |
+| 不屈 | `#363` „一戦闘だけ受けるダメージを１０にする。” |
+| 鉄壁 | `#364` „…ダメージを１／４にする。” |
+| 狙撃 | `#369` „マップ兵器及び射程１以外の武器の射程が＋２。” |
+| 幸運 | `#366` „次の戦闘で得られる資金が２倍になる。” |
+| 努力 | `#367` „次の戦闘で得られる経験値が２倍になる。” |
+| かく乱 | `#381` „全ての敵の命中率を半分にする。” |
+
+Efekt w paczce: `06_spirity.md` ma **45 nazw** — 26 umiejętności pilota
+i **19 komend ducha** (było 10); elementy `73–90` to nowe pary, `1–72`
+zostają nietknięte, więc nic, co tłumacz już zrobił, nie przepada.
+36 osieroconych wierszy w `05` dostało adnotację „element zbędny …” (numer
+i kolejność bez zmian, `PL:` nie ma, bo tekst liczy się raz — w `06`).
+
+### 26.4 Czego jeszcze nie ma i co to odblokowuje
+
+Komendy, których **opisu nie ma w naszym ekstrakcie** (spalił je stary
+loader: para została przyjęta, a potem odrzucona, więc ani paczka, ani
+`05` ich nie mają): 必中, 根性, 気合, 信頼, 絆, 祝福, 応援, 補給, 希望,
+激励, 再動, 偵察, 威圧 (13). Ich teksty są w grze pod adresami, które zna
+upstream (`ui_batch2.py`), ale **napisów nie wolno odtwarzać z tłumaczenia
+angielskiego** — trzeba je przeczytać z pliku gry.
+
+Odblokowanie to jedno polecenie na pliku gry (3,4 MB, nie wchodzi do repo):
+
+```
+python3 tools/extract_spirit_table.py SLPS_258.87      # -> build/spirit_table.json
+python3 tools/add_spirits_to_package.py --json build/spirit_table.json --write
+python3 tools/repack_translator_package.py --write     # README, limity, tokeny
+```
+
+albo pełna przebudowa (`build_translator_package.py`) — po poprawce loadera
+sama bierze z tabeli wszystkie wiersze, także te 13.
+
+### 26.5 Weryfikacja i dostawa
+
+* testy: **72/72 OK** (1 pominięty — brak lokalnego `compdata.bn`);
+  nowe `tests/test_q19_spirits.py` (15 testów): syntetyczny ELF z tabelą
+  `0x3FA290` (wszystkie wiersze, `kanji` → `kind`, nazwy jednoznakowe,
+  zapasowy skan bez starego błędu), ekstraktor (`--self-test` + JSON),
+  dopisywanie do paczki (numeracja, limity 7/10, idempotencja),
+  oznaczanie osieroconych wierszy `05`.
+* paczka: **3 550 758 B**, SHA-256 `166891c907f704620a25e36330a6cee1bee3e8e9a3bcbfc3835d8ef5dd2c1eb1`,
+  pola `PL:` **68 220 + 29 528 = 97 748** (mniej o 18, bo 36 opisów
+  przestało być liczone dwa razy, a 18 nowych doszło w `06`).
+* Drive `SRWZ`: `plik_dla_tlumacza_v21.zip` — id
+  `1Q7wOcJW1bBVwLDKcPuugQiGkdNr7hym5`, 3 550 758 B,
+  md5 `579089d945870f89909b311364a6125a` (zgodny z plikiem lokalnym),
+  https://drive.google.com/file/d/1Q7wOcJW1bBVwLDKcPuugQiGkdNr7hym5/view?usp=drivesdk
+* To testy narzędziowe, nie PCSX2 — zachowania w emulatorze nie
+  potwierdzamy bez dowodu od właściciela.
+
+## 27. v22 (2026-12-29) — cała tabela duchów z prawdziwego ELF (35 komend)
+
+Właściciel: *„PEŁNE ROZPAKOWANE ISO JEST NA DRIVE!!!! w katalogu
+SRW/SRWZ/rozpakowane ISO/”* — i miał rację, że nie trzeba o to pytać:
+`SLPS_258.87` leży tam od początku, a lokalizacja była zapisana w
+`srw-z-translation/AGENTS.md`. Teraz jest też w **root `AGENTS.md`**
+(sekcja „Game files: never ask the owner again”), w `README.md` projektu i
+w inwentarzu z sumami w `AGENTS.md` projektu — z folder ID i przepisem na
+pobranie connectorem.
+
+### 27.1 Co pokazał prawdziwy plik
+
+`SLPS_258.87` (3 471 624 B, md5 `6789e0507c6180c7253a7984b93885bc`)
+pobrany connectorem do ignorowanego `google_drive/`. Tabela `0x3FA290`
+(strides `0x10`) ma **35 komend ducha** i placeholder `？？？？`:
+
+感応, 集中, 必中, 直感, ひらめき, 不屈, 鉄壁, 根性, ド根性, 幸運, 努力,
+てかげん, 狙撃, 直撃, 加速, 迅速, 熱血, 魂, 覚醒, 愛, 勇気, 気合, 気迫,
+激励, 偵察, 分析, 脱力, かく乱, 信頼, 友情, 絆, 祝福, 応援, 補給, 希望
+
+Dwie rzeczy, których nie dało się odgadnąć i dlatego ich nie zgadywaliśmy:
+komenda obniżająca morale wroga to **`脱力`**, nie „威圧” (takiej komendy w
+grze nie ma), a `根性` ma opis „自機のＨＰが最大ＨＰの３０％回復する。”, nie
+„自分のＨＰを…”. Kolumna `kanji` w tabeli to komórka paska i **nie jest
+testem typu pola** (np. 感応 → `必`, 祝福 → `幸`; kilka komend dzieli jedną
+komórkę) — typ bierzemy ze źródła: tabela = komenda ducha, blok umiejętności
+= umiejętność pilota.
+
+### 27.2 Pułapka adresowa (dlaczego wcześniej „nie było” stringów)
+
+Adresy z upstreamu `0x335E50–0x337740` to **offsety w pliku, nie VA**
+(`底力` ma VA `0x434470`, offset `0x335EF0`). Loader czytający ten zakres
+przez mapowanie VA→offset dostawał kod MIPS i mojibake. Poprawione:
+`_scan_spirit_block()` czyta offsety, tabela dalej VA (`0x3FA290`).
+
+### 27.3 Co jest w paczce v22
+
+* `06_spirity.md`: **71 nazw = 35 komend ducha (limit 7) + 36 umiejętności
+  pilota (limit 10)**, 142 elementy; elementy `91–142` to nowe pary,
+  `1–90` nietknięte.
+* Doszło 26 wierszy: 16 komend (必中, 直感, 根性, ド根性, 気合, 気迫, 激励,
+  偵察, 脱力, 信頼, 友情, 絆, 祝福, 応援, 補給, 希望) i 10 umiejętności
+  (ブロッキング, ＳＰ回復, 闘争心, 戦意高揚, 気力限界突破, Ｅセーブ,
+  精神耐性, ゲーマー, ゲームチャンプ, ２回行動).
+* Filtr umiejętności: para liczy się tylko wtedy, gdy opis **kończy się
+  `。`** — bez tego wpisy-aliasy (`強化人間` → „ニュータイプ（Ｘ）”) wiozłyby
+  nazwę w miejscu opisu. Placeholdery `－－`/`？？？？` odrzucone.
+* `05_umiejetnosci.md`: **52** wiersze z adnotacją „element zbędny …” (te
+  same opisy są teraz w `06`); numeracja i 884 elementy bez zmian.
+* Pola `PL:`: **68 220 + 29 565 = 97 785**.
+* `SPIRIT_COMMAND_NAMES` = dokładnie te 35 nazw (test pilnuje zgodności z
+  `build/spirit_table.json`); `build/spirit_table.json` (71 wierszy, japońskie
+  napisy + adresy, 0 kodu gry) jest w repo, żeby kolejna sesja nie musiała
+  pobierać ELF-a, by odtworzyć tabelę.
+
+### 27.4 Weryfikacja i dostawa
+
+* testy: **77/77 OK** (1 pominięty — brak lokalnego `compdata.bn`);
+  `tests/test_q19_spirits.py` ma 20 testów, w tym 5 na **prawdziwym ELF-ie**
+  (35 komend, zgodność z listą nazw, odrzucone placeholdery, aliasy nie
+  stają się umiejętnościami) — pomijane, gdy `google_drive/SLPS_258.87`
+  nie jest pobrany.
+* `tools/extract_spirit_table.py` liczy oba źródła (tabela + blok),
+  ma `--self-test` bez pliku gry; `tools/add_spirits_to_package.py` dokłada
+  wiersze do dostarczonej paczki i oznacza duplikaty w `05`.
+* paczka: **3 551 815 B**, SHA-256
+  `fe45c2de7482a697fa7f6b8e5474d7c1cab1cd5e8a9e35c0559c356b83ecd44c`,
+  md5 `fe8936329221bf70dd6e0e1edf576990`.
+* Drive `SRWZ`: `plik_dla_tlumacza_v22.zip` — id
+  `1kXio1yoR1mGc-POZnw392aA0EFRUaCcA`, 3 551 815 B, md5 zgodny z lokalnym:
+  https://drive.google.com/file/d/1kXio1yoR1mGc-POZnw392aA0EFRUaCcA/view?usp=drivesdk
+* To testy narzędziowe, nie PCSX2.
+
+## 28. Q18–Q20 (2026-12-29): nazwy broni, części i map oraz połówki zdań w `05`
+
+Trzy pytania tłumacza, wszystkie sprawdzone na plikach gry
+(`compdata.bn` 144 990 B md5 `a91d94383ecbfed1e5ea8b5214c84474`, rekord
+524 032 B; `SLPS_258.87`).
+
+### 28.1 Q18 — nazwy broni i map: przepakowanie i realna szerokość
+
+**Zapis.** Nazwy broni nie są osobną tabelą: siedzą w **tej samej puli
+napisu COMPDATA**, co nazwy mechów (3 435 wpisów, 9 483 wskaźniki, 60
+wskaźników-gierek na kroku tablicy) — czyli da się je przepakować dokładnie
+tym samym narzędziem, co nazwy robotów w v19 (`tools/compdata_pool.py`,
+ścieżka `apply_pl_robots.py`). Nazwy map mają **własny plik**
+`MAP/MAPNAME.BIN`: 195 wpisów × 256 B, nazwa na początku rekordu — miejsca
+jest tyle, że przepakowanie nie jest w ogóle potrzebne.
+
+**Szerokość ekranu (pomiar na danych gry, nie z PCSX2).** Sama gra
+wyświetla w kolumnie broni japońskie nazwy **krótkie do 16 znaków pełnej
+szerokości** (`フル・ウェポン・コンビネーション`,
+`シザーズ・ビームキャノン（連射）`, `インサニティ・インヴィテイション`),
+czyli kolumna ma co najmniej 16 komórek pełnej szerokości = **32 kolumny
+połówkowe**; panel szczegółów broni pokazuje nazwy **długie do 32 znaków JP**
+(`２２５センチ２連装高エネルギー収束火線砲　ゴットフリートＭｋ７１`).
+Mapy: najdłuższa nazwa JP w grze to 13 znaków (`レクイエム中継ステーション`).
+
+**Liczby w pakiecie v23** (jedna na pole, identyczna w grupie):
+
+| pole | limit | uzasadnienie |
+|---|---|---|
+| nazwa broni (`04_bronie.md`) | **20 znaków** | kolumna broni 16 znaków JP pełnej szerokości = 32 kolumny połówkowe; 20 mieści „Moonlight Butterfly” (18) i „Lód” (3) |
+| nazwa części (`07_przedmioty.md`) | **12 znaków** | wąski wiersz listy części; nazwa JP tego pola sięga 20 znaków, więc dłuższe oryginały zachowują własny budżet bajtowy |
+| nazwa mapy (`11_nazwy_map.md`) | **24 znaki** | rekord 256 B; pole nazwy jest szerokie |
+| nazwa robota (`03_roboty.md`) | 23 znaki | bez zmian (v19) |
+
+Nazwa japońska **szersza** niż limit pola zachowuje swój budżet bajtowy
+(zawsze większy) — nic nie traci miejsca, które miało.
+
+**Błąd, który to naprawia.** Nazwy broni 2849 `剣` i 3033 `爪` miały limit
+**2 znaków**, bo limitem była długość japońskiego napisu w bajtach (2 B).
+W praktyce zakazywało to jakiejkolwiek polskiej nazwy. Teraz oba mają 20.
+
+**Czy zapas puli wystarczy.** Ciasne przepakowanie czystej puli JP daje
+**8 848 B** wolnego (`pool.room()` na rekordzie 524 032 B). Najgorszy
+przypadek przyrostu (unikalne nazwy, każda do swojego limitu):
+
+| grupa | przyrost |
+|---|---|
+| roboty @23 | 3 201 B |
+| bronie @20 | 2 635 B |
+| części @12 | 2 856 B |
+| **razem** | **8 692 B ≤ 8 848 B** |
+| mapy @24 | 0 B (własny plik) |
+
+Zapas to 156 B; każda dalsza zmiana limitu nazw musi się w nim zmieścić
+(test `test_worst_case_growth_fits_the_pool_headroom` pilnuje sumy).
+
+### 28.2 Q19 — części i „etykiety pilotów 195–844”
+
+Grupa `[Przedmiot]` w `07_przedmioty.md` to **nie tylko części**: 1 189
+elementów = **847 prawdziwych części**, **318 nazw pilotów** (dokładnie te
+same napisy, co w `00_postacie.md`; numery 203–882) i **24 warianty
+z końcówką `Ｓテキ`** (`コウジＳテキ`, `サヤカ`-sąsiedztwo, numery 199–632).
+Wszystkie trzy rodzaje to nazwy **widoczne w grze** (lista części, listy
+pilotów, ekran statusu), więc wszystkie dostają ten sam limit nazwy (12).
+Nagłówek pliku mówi to wprost, żeby tłumacz nie zgadywał, czy `サヤカ` to
+część.
+
+### 28.3 Q20 — połówki zdań w `05_umiejetnosci.md` dostały z powrotem budżet bajtowy
+
+Stary test kształtu (element `[Umiejętność]`, następny `[Opis umiejętności]`
+i zgodna linia `umiejętność:`) uznawał za nazwę **51** elementów; żaden z
+nich nie jest nazwą umiejętności z tabeli gry — to pierwsze połówki zdań
+opisu (`自機のＥＮを全回復`, `パイロットの精神状態を数値化したもので、`).
+Tłumacz wypisał 46; błąd dotyczył też **69, 237, 239, 241, 243** (nic
+z listy tłumacza nie brakowało).
+
+Nowa reguła: element jest nazwą tylko wtedy, gdy jego tekst **jest
+prawdziwą nazwą umiejętności** z `build/spirit_table.json` (36 nazw) —
+`is_split_name()` czyta ten plik, a nie kształt. Wszystkie 51 elementów ma
+z powrotem budżet bajtowy: od **16 do 56 znaków** (np. `05#5` = 18,
+`05#121` = 56 — dokładnie liczby z v17, o które prosił tłumacz).
+
+### 28.4 Weryfikacja i dostawa v23
+
+* testy: **87/87 OK** (1 pominięty: brak lokalnego `compdata.bn` w tym
+  przebiegu — plik pobrany, test realnego ELF-a chodzi); nowy
+  `tests/test_q20_limits.py` (10 testów: brak płaskiego limitu w `05`,
+  liczby 18/56, reguła nazw z tabeli, limity 20/12/24, `剣`/`爪`, mieszana
+  grupa części, suma przyrostu puli).
+* paczka: **3 552 456 B**, SHA-256
+  `bf201890fff2c61a6ac32477665c90d5b10a838edb54a9a34f2a1fb3d3dce098`,
+  md5 `31d137890f875f11ada6899a34fc3517`; `widoki.zip` 981 752 B SHA-256
+  `98e158e42b6fd2e099d82b44515368b9b3f178551072b5a17fdb40b2f437c7a7`;
+  `sceny.zip` bez zmian (2 562 823 B, `03625e7a…`); pola `PL:`
+  **68 220 + 29 565 = 97 785** (bez zmian — poprawka dotyczy limitów).
+* Drive `SRWZ`: `plik_dla_tlumacza_v23.zip` — id
+  `16lHSXtBx7Mgu4IPMY4g0UMm3Z7Uab9iE`, 3 552 456 B, md5
+  `31d137890f875f11ada6899a34fc3517` (zgodny z lokalnym):
+  https://drive.google.com/file/d/16lHSXtBx7Mgu4IPMY4g0UMm3Z7Uab9iE/view?usp=drivesdk
+* To testy narzędziowe, nie PCSX2: szerokości pól broni/części/map są
+  odczytane z najdłuższych napisów, które gra sama rysuje w tych polach,
+  a nie z zrzutu ekranu.
+
+## 29. Q21 (2026-12-29): podział cytatów bitewnych na linie — 42 kolumny
+
+Pytanie tłumacza: czy wstawiać `\n` między słowami, gdy linia przekracza
+42 kolumny, i czy 42 to właściwa granica dla polskiej czcionki. Sprawdzone
+na paczce v24 (`02_cytaty_bitewne.md`, 24 035 unikalnych cytatów, z tego
+**23 703** z `srvc.bin` z limitem dokładnym co do bajta).
+
+### 29.1 Ile kolumn ma linia w grze
+
+- **42 kolumny to liczba z danych gry, nie z sufitu.** Sama gra łamie linie
+  tak, że mieszczą się w 42 kolumnach: z 23 703 cytatów `srvc.bin`
+  **23 699** ma wszystkie linie ≤ 42 kolumny. Cztery japońskie oryginały
+  przekraczają — i wszystkie cztery to cytaty **jednolinijkowe**
+  (44, 44, 48, 51 kolumn; m.in. `「ガイゾック…！ その存在を許すわけには
+  いかない！」`) — czyli przeoczenia autorów JP, a nie szersze pole.
+  Distribucja: mediana 28 kolumn, p95 40, max 51.
+- Liczba 42 zgadza się z notatką renderera upstreamu
+  (`vendor/retro-trans/docs/CUSTOM_FONT.md`: `+0xc=+0xe=12` (COLS=42),
+  12 px na kolumnę) — 42 kolumny × 12 px = 504 px szerokości pola.
+- **Polski znak = 1 kolumna** (czcionka projektu 12 px, w połowie
+  szerokości), więc limit 42 znaki na linię to dokładnie szerokość pola.
+
+### 29.2 Ile linii mieści się na ekranie
+
+Japońskie cytaty `srvc.bin` mają: **1 linię** (16 219), **2 linie** (7 481)
+albo **3 linie** (3). Trzy linie są więc udowodnione przez samą grę;
+czterech linii w danych nie ma i nie każemy ich robić.
+
+### 29.3 Budżet bajtowy a szerokość — dlaczego się nie kłócą
+
+Znak japoński to 2 B = 24 px, polski 1 B = 12 px, więc **budżet bajtowy
+jest jednocześnie budżetem szerokości**: tekst polski mieszczący się w
+`limit:` nigdy nie jest szerszy niż oryginał JP. Sprawdzone na wszystkich
+23 703 cytatach: **23 682** ma `limit × 12 px ≤ szerokość JP`; 21 różni
+się o dokładnie 12 px (jedna kolumna — zaokrąglenie przy odejmowaniu
+4 bajtów na nawiasy). `\n` liczy się jako **1 znak** z limitu.
+
+### 29.4 Co jest w paczce
+
+- Nagłówek `02_cytaty_bitewne.md` ma akapit „Podział linii:” z regułą:
+  `\n` = wymuszony koniec linii (1 znak limitu), łamanie tylko na granicy
+  słów, linia ≤ **42 znaki**, **maksymalnie 3 linie**, budżet z `limit:`
+  obejmuje cały cytat, nawiasy `「」` dokłada narzędzie.
+- Ten sam akapit jest w `README.md` paczki (pkt 3, cytaty bitewne).
+- Testy: `tests/test_q21_quotes.py` (4 testy: akapit w nagłówku, pomiar
+  42 kolumn — 4 wyjątki 44/44/48/51, liczby linii 16 219/7 481/3, budżet
+  ≤ szerokość JP z 21 wyjątkami). Razem **91/91 OK** (1 pominięty).
+- Paczka v24: **3 553 253 B**, SHA-256
+  `47718b6af8864c1cd1feb0b21cf78c133fb15b322d0cffb2cf1dc75e8d501eb0`,
+  md5 `83dc6617fb25fde489f8ceb15d0f3ffc`; `widoki.zip` 982 236 B
+  `955ddff9ef74dd0a60d1241bfa76c8a3fb3697b7dd45aafec04f6d49a07c1a4e`;
+  `sceny.zip` bez zmian; pola `PL:` **97 785** bez zmian (poprawka jest
+  wyłącznie opisowa: nagłówek + README).
+- Drive `SRWZ`: `plik_dla_tlumacza_v24.zip` — id
+  `1B_JW5F8F8_MuuUW9JwecMGTQcimGPCCh`, 3 553 253 B, md5
+  `83dc6617fb25fde489f8ceb15d0f3ffc` (zgodny z lokalnym):
+  https://drive.google.com/file/d/1B_JW5F8F8_MuuUW9JwecMGTQcimGPCCh/view?usp=drivesdk
+- To pomiar na danych gry i testy narzędziowe, nie PCSX2.
