@@ -87,6 +87,8 @@ class BatchTests(unittest.TestCase):
         self.assertTrue(report["summary"]["dry_run"])
         self.assertEqual(report["summary"]["pictures_discovered"], 1)
         self.assertEqual(report["summary"]["pictures_processed"], 0)
+        self.assertEqual(report["summary"]["coverage"]["not_processed_pictures"], 1)
+        self.assertFalse(report["summary"]["coverage"]["processing_complete"])
         self.assertFalse((output / "originals").exists())
         self.assertFalse((output / "hd").exists())
 

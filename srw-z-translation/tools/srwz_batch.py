@@ -31,11 +31,13 @@ import numpy as np
 try:  # Direct execution from a kit and package-style imports in tests.
     from . import iso9660
     from . import srwz_color as color
+    from . import srwz_extras as extras
     from . import srwz_texture as texture
     from . import xbrz
 except ImportError:  # pragma: no cover - used by the Windows BAT
     import iso9660
     import srwz_color as color
+    import srwz_extras as extras
     import srwz_texture as texture
     import xbrz
 
@@ -287,23 +289,27 @@ def _is_direct(picture: dict) -> bool:
     return picture["psm"] in (texture.PSMCT16, texture.PSMCT24, texture.PSMCT32)
 
 
-def _palette_specs(picture: dict, max_units: int = 64) -> tuple[list[PaletteSpec], list[str]]:
-    """Enumerate only structurally present CLUT units, never pixel matches."""
+def _palette_specs_for(image_picture: dict, palette_picture: dict,
+                       max_units: int = 64) -> tuple[list[PaletteSpec], list[str]]:
+    """Enumerate CLUT units for an explicit image/palette pair.
 
-    if _is_direct(picture):
+    The image determines the index width; the palette picture determines the
+    CLUT storage type and available units.  This distinction matters for
+    multi-picture TIM2 records and for an explicitly supplied external CLUT.
+    """
+
+    if _is_direct(image_picture):
         return [], []
-    entries = 16 if picture["psm"] in (texture.PSMT4, texture.PSMT4HL, texture.PSMT4HH) else 256
-    clut_type = picture.get("clut_type")
-    if clut_type not in (1, 3) or picture.get("clut_sz", 0) <= 0:
+    entries = 16 if image_picture["psm"] in (texture.PSMT4, texture.PSMT4HL, texture.PSMT4HH) else 256
+    clut_type = palette_picture.get("clut_type")
+    if clut_type not in (1, 3) or palette_picture.get("clut_sz", 0) <= 0:
         return [], ["TIM2 record has no structurally usable CLUT for this indexed picture"]
     entry_size = 2 if clut_type == 1 else 4
     unit_bytes = entries * entry_size
-    available = picture["clut_sz"] // unit_bytes
+    available = palette_picture["clut_sz"] // unit_bytes
     if available <= 0:
         return [], ["CLUT is shorter than one complete palette unit"]
     if available > max_units:
-        # Do not silently drop units.  The caller receives a warning and can
-        # raise the limit; the default still covers ordinary TIM2 records.
         warnings = [f"CLUT has {available} units; only first {max_units} were enumerated"]
     else:
         warnings = []
@@ -328,11 +334,22 @@ def _palette_specs(picture: dict, max_units: int = 64) -> tuple[list[PaletteSpec
     return specs, warnings
 
 
+def _palette_specs(picture: dict, max_units: int = 64) -> tuple[list[PaletteSpec], list[str]]:
+    """Enumerate only structurally present CLUT units, never pixel matches."""
+
+    return _palette_specs_for(picture, picture, max_units)
+
+
 def _decode_indexed(picture: dict, data: bytes, spec: PaletteSpec,
-                    alpha: texture.AlphaMode) -> np.ndarray:
+                    alpha: texture.AlphaMode, palette_picture: dict | None = None,
+                    palette_data: bytes | None = None) -> np.ndarray:
+    if palette_picture is None:
+        palette_picture = picture
+    if palette_data is None:
+        palette_data = data
     indices = texture.indexed_indices(picture, data)
     palette = texture.palette_rgba(
-        picture, data, unit=spec.unit, alpha=alpha, entries=spec.entries,
+        palette_picture, palette_data, unit=spec.unit, alpha=alpha, entries=spec.entries,
         permutation=spec.permutation,
     )
     if int(indices.max(initial=0)) >= len(palette):
@@ -381,6 +398,214 @@ class BatchRunner:
         # through xBRZ and into replacements, because PCSX2 applies Shade Boost
         # after scene composition rather than while loading a replacement PNG.
         self.color_preview = color.preview_from_args(args)
+        self.category_map = extras.load_category_map(getattr(args, "category_map", None))
+        self.palette_associations = extras.load_palette_associations(
+            getattr(args, "palette_associations", None)
+        )
+        self._palette_view_cache: dict[tuple[str, str], View] = {}
+        self._palette_iso = None
+        # One ledger row per structural picture; candidate records remain in
+        # ``records`` because several palette variants can belong to one row.
+        self.picture_ledger: list[dict] = []
+        self._picture_index: dict[tuple, dict] = {}
+        self.rejections: list[dict] = []
+        self.scale_failures = 0
+        target_4k = bool(getattr(args, "target_4k", False))
+        target_width = getattr(args, "target_width", None)
+        target_height = getattr(args, "target_height", None)
+        if target_4k and (target_width is not None or target_height is not None):
+            raise ValueError("--target-4k cannot be combined with custom canvas dimensions")
+        if not target_4k and (target_width is None) != (target_height is None):
+            raise ValueError("--target-width and --target-height must be supplied together")
+        if target_4k or target_width is not None:
+            if args.factor < 2:
+                raise ValueError("an exact target canvas requires --factor 2 or greater")
+            self.target_dimensions = (
+                int(target_width if target_width is not None else 3840),
+                int(target_height if target_height is not None else 2160),
+            )
+            if min(self.target_dimensions) <= 0:
+                raise ValueError("4K/target canvas dimensions must be positive")
+        else:
+            self.target_dimensions = None
+
+    @staticmethod
+    def _key(source: str, view: str, offset: int, picture: int) -> tuple[str, str, int, int]:
+        return source, view, offset, picture
+
+    def _category(self, source: str, view: View, picture: dict) -> str:
+        return extras.category_for(
+            self.category_map, source, view.label, picture["tim2_off"], picture["pic_index"]
+        )
+
+    def _load_palette_view(self, source: str, label: str, current_source: str,
+                           current_view: View) -> View:
+        """Load only an explicitly referenced palette view, on demand."""
+
+        if source == current_source and label == current_view.label:
+            return current_view
+        key = (source, label)
+        if key in self._palette_view_cache:
+            return self._palette_view_cache[key]
+        if self.args.iso is not None:
+            if self._palette_iso is None:
+                self._palette_iso = iso9660.Iso9660Image(self.args.iso)
+            members = self._palette_iso.members()
+            member = next((m for m in members if m.path == source), None)
+            if member is None:
+                folded = source.casefold()
+                matches = [m for m in members if m.path.casefold() == folded]
+                if len(matches) == 1:
+                    member = matches[0]
+            if member is None:
+                raise texture.DecodeError(f"palette source {source!r} is not in the ISO")
+            data = self._palette_iso.read_member(member, max_bytes=self.args.max_file_bytes)
+        else:
+            assert self.args.input_dir is not None
+            root = Path(self.args.input_dir).expanduser().resolve()
+            path = (root / source).resolve()
+            if not _inside(path, root) or not path.is_file():
+                raise texture.DecodeError(f"palette source {source!r} is outside the input directory")
+            if path.stat().st_size > self.args.max_file_bytes:
+                raise texture.DecodeError(f"palette source {source!r} exceeds the file-size limit")
+            data = path.read_bytes()
+        views, errors = discover_views(
+            data, source, try_banlz=not self.args.no_banlz,
+            max_banlz_output=self.args.max_banlz_output,
+        )
+        view = next((item for item in views if item.label == label), None)
+        if view is None:
+            raise texture.DecodeError(
+                f"palette view {label!r} was not discovered in {source!r}; errors={errors}"
+            )
+        # Keep the on-demand cache bounded; a full ISO can contain many large
+        # BanLZ views and must not be retained just because it was a palette.
+        if len(self._palette_view_cache) >= 4:
+            self._palette_view_cache.clear()
+        self._palette_view_cache[key] = view
+        return view
+
+    @staticmethod
+    def _palette_picture(view: View, reference: dict) -> dict:
+        matches = [
+            picture for picture in view.pictures
+            if picture["tim2_off"] == reference["tim2_offset"]
+            and picture["pic_index"] == reference["picture"]
+        ]
+        if len(matches) != 1:
+            raise texture.DecodeError(
+                f"palette picture {reference} was not found uniquely in {view.source}/{view.label}"
+            )
+        return matches[0]
+
+    def _explicit_variants(self, source: str, view: View, picture: dict) -> list[dict] | None:
+        associations = extras.associations_for(
+            self.palette_associations, source, view.label,
+            picture["tim2_off"], picture["pic_index"],
+        )
+        if associations is None:
+            return None
+        variants: list[dict] = []
+        errors: list[str] = []
+        for index, association in enumerate(associations):
+            reference = association["palette"]
+            try:
+                palette_view = self._load_palette_view(
+                    reference["source"], reference["view"], source, view
+                )
+                palette_picture = self._palette_picture(palette_view, reference)
+                entries = association["entries"]
+                if entries is None:
+                    entries = 16 if picture["psm"] in (
+                        texture.PSMT4, texture.PSMT4HL, texture.PSMT4HH
+                    ) else 256
+                spec = PaletteSpec(association["unit"], entries, association["permutation"])
+                variants.append({
+                    "spec": spec, "palette_picture": palette_picture,
+                    "palette_data": palette_view.data, "palette_reference": reference,
+                    "suffix": f"explicit{index}_{spec.label}",
+                })
+            except Exception as exc:
+                reason = f"association {index}: {exc}"
+                errors.append(reason)
+                self._record_rejection(
+                    source, view, picture,
+                    candidate_id(source, view, picture, f"explicit{index}_invalid"),
+                    reason, kind="palette_association",
+                )
+        if errors:
+            message = "; ".join(errors)
+            self.warnings.append(f"{source} @{picture['tim2_off']:x}: {message}")
+            if not variants:
+                raise texture.DecodeError(message)
+        return variants
+
+    def close(self) -> None:
+        if self._palette_iso is not None:
+            self._palette_iso.close()
+            self._palette_iso = None
+        self._palette_view_cache.clear()
+        self._picture_index.clear()
+
+    @staticmethod
+    def _picture_identity(source: str, view: View, picture: dict) -> tuple:
+        return (source, view.label, picture["tim2_off"], picture["pic_index"])
+
+    def _ensure_picture(self, source: str, view: View, picture: dict) -> dict:
+        """Return the single coverage row for a structural picture."""
+
+        identity = self._picture_identity(source, view, picture)
+        existing = self._picture_index.get(identity)
+        if existing is not None:
+            return existing
+        entry = {
+            "source": source, "view": view.label,
+            "container_offset": view.container_offset,
+            "tim2_offset": picture["tim2_off"], "picture": picture["pic_index"],
+            "psm": picture["psm"], "dimensions": [picture["w"], picture["h"]],
+            "mip": picture.get("mip"), "category": self._category(source, view, picture),
+            "status": "not_processed", "reason": None,
+            "candidates": [], "rejections": [],
+        }
+        self.picture_ledger.append(entry)
+        self._picture_index[identity] = entry
+        return entry
+
+    def _record_rejection(self, source: str, view: View, picture: dict,
+                          candidate: str, reason: str, *, kind: str = "decode") -> None:
+        self.rejections.append({
+            "source": source, "view": view.label,
+            "tim2_offset": picture["tim2_off"], "picture": picture["pic_index"],
+            "candidate_id": candidate, "kind": kind, "reason": reason,
+        })
+
+    def process_picture(self, source: str, view: View, picture: dict) -> None:
+        """Process one picture and finalize its picture-level coverage row."""
+
+        ledger = self._ensure_picture(source, view, picture)
+        record_start = len(self.records)
+        rejection_start = len(self.rejections)
+        try:
+            self._process_picture(source, view, picture)
+        finally:
+            new_records = self.records[record_start:]
+            ledger["candidates"] = [
+                {"candidate_id": record.get("candidate_id"), "status": record.get("status"),
+                 "original": record.get("original")}
+                for record in new_records
+            ]
+            ledger["rejections"] = self.rejections[rejection_start:]
+            decoded = [record for record in new_records if record.get("status") == "decoded"]
+            unresolved = [record for record in new_records if record.get("status") == "unresolved"]
+            if decoded:
+                ledger["status"] = "decoded"
+                ledger["reason"] = None
+            elif unresolved:
+                ledger["status"] = "unresolved"
+                ledger["reason"] = unresolved[0].get("reason")
+            else:
+                ledger["status"] = "unresolved"
+                ledger["reason"] = "picture processing produced no candidate record"
 
     def _texture_hash(self, picture: dict, data: bytes) -> tuple[str | None, str | None]:
         direct_alpha = picture["psm"] in (texture.PSMCT16, texture.PSMCT24)
@@ -399,14 +624,20 @@ class BatchRunner:
                     self._texture_hash_cache[key] = (None, str(exc))
         return self._texture_hash_cache[key]
 
-    def _palette_hash(self, picture: dict, data: bytes, spec: PaletteSpec) -> tuple[str | None, str | None]:
-        key = (id(picture), spec.unit, spec.entries, spec.permutation,
+    def _palette_hash(self, picture: dict, data: bytes, spec: PaletteSpec,
+                      palette_picture: dict | None = None,
+                      palette_data: bytes | None = None) -> tuple[str | None, str | None]:
+        if palette_picture is None:
+            palette_picture = picture
+        if palette_data is None:
+            palette_data = data
+        key = (id(palette_picture), spec.unit, spec.entries, spec.permutation,
                self.preview_alpha.ta0, self.preview_alpha.ta1, self.preview_alpha.aem)
         if key not in self._palette_hash_cache:
             try:
                 self._palette_hash_cache[key] = (
                     texture.palette_hash(
-                        picture, data, unit=spec.unit, alpha=self.preview_alpha,
+                        palette_picture, palette_data, unit=spec.unit, alpha=self.preview_alpha,
                         entries=spec.entries, permutation=spec.permutation,
                     ), None,
                 )
@@ -414,17 +645,47 @@ class BatchRunner:
                 self._palette_hash_cache[key] = (None, str(exc))
         return self._palette_hash_cache[key]
 
-    def _scale(self, rgba: np.ndarray) -> tuple[np.ndarray | None, str | None]:
-        if self.args.factor == 1:
-            return rgba, None
+    def _scale(self, rgba: np.ndarray) -> tuple[np.ndarray | None, str | None, dict]:
+        """Scale with xBRZ, optionally placing the result on an exact 4K canvas.
+
+        Target dimensions never cause a non-integer resize.  If xBRZ output is
+        smaller than the requested canvas, transparent right/bottom padding is
+        added and recorded; if it is larger, the operation is rejected.
+        """
+
+        target = self.target_dimensions
+        if target is not None and self.args.factor == 1:
+            return None, "an exact target canvas requires xBRZ factor 2 or greater", {}
+        if self.args.factor == 1 and target is None:
+            return rgba, None, {"algorithm": "none", "factor": 1,
+                                "dimensions": [rgba.shape[1], rgba.shape[0]],
+                                "canvas": "none"}
         try:
             if not self._scaler_ready:
-                # xbrz.py selects a bundled native library first and builds a
-                # local one only when no bundled binary is available.
                 self._scaler_ready = True
-            return xbrz.scale_rgba(rgba, self.args.factor, self.args.library), None
+            scaled = xbrz.scale_rgba(rgba, self.args.factor, self.args.library)
+            metadata = {
+                "algorithm": "xBRZ", "factor": self.args.factor,
+                "source_dimensions": [rgba.shape[1], rgba.shape[0]],
+                "scaled_dimensions": [scaled.shape[1], scaled.shape[0]],
+            }
+            if target is None:
+                return scaled, None, {**metadata, "canvas": "none"}
+            target_w, target_h = target
+            if scaled.shape[1] > target_w or scaled.shape[0] > target_h:
+                raise ValueError(
+                    f"xBRZ output {scaled.shape[1]}x{scaled.shape[0]} exceeds target "
+                    f"{target_w}x{target_h}; choose a smaller factor or a larger canvas"
+                )
+            canvas = np.zeros((target_h, target_w, 4), dtype=np.uint8)
+            canvas[:scaled.shape[0], :scaled.shape[1]] = scaled
+            return canvas, None, {
+                **metadata, "dimensions": [target_w, target_h],
+                "canvas": "transparent right/bottom padding; no additional resampling",
+                "target_dimensions": [target_w, target_h],
+            }
         except Exception as exc:
-            return None, f"xBRZ scaling failed: {exc}"
+            return None, f"xBRZ scaling failed: {exc}", {}
 
     def _register_replacement(self, name: str, path: Path, candidate: str) -> tuple[bool, str | None]:
         digest = _file_sha256(path)
@@ -517,6 +778,7 @@ class BatchRunner:
             "tim2_offset": picture["tim2_off"], "picture": picture["pic_index"],
             "psm": picture["psm"], "dimensions": [picture["w"], picture["h"]],
             "mip": picture.get("mip"), "status": "unresolved", "reason": reason,
+            "category": self._category(source, view, picture),
             "candidate_id": candidate_id(source, view, picture, suffix),
             "replacement_name": None, "replacement_file": None,
             "replacement_pending": True, "replacement_collision": False,
@@ -525,24 +787,57 @@ class BatchRunner:
         self.records.append(record)
         return record
 
-    def process_picture(self, source: str, view: View, picture: dict) -> None:
-        """Decode one structural picture and all explicitly present palettes."""
+    def _process_picture(self, source: str, view: View, picture: dict) -> None:
+        """Decode one picture using only explicit or structurally present CLUTs.
+
+        An association manifest, when present for this picture, takes precedence
+        over automatic same-record candidates.  This prevents a missing external
+        CLUT from being silently replaced by a plausible but unverified palette.
+        """
 
         direct = _is_direct(picture)
-        specs, palette_warnings = ([], []) if direct else _palette_specs(picture)
-        if palette_warnings:
-            self.warnings.extend(f"{source}: {warning}" for warning in palette_warnings)
-        if not direct and not specs:
-            self._unresolved(source, view, picture, palette_warnings[0] if palette_warnings else "palette required")
+        variants: list[dict] = []
+        if not direct:
+            try:
+                explicit = self._explicit_variants(source, view, picture)
+            except Exception as exc:
+                self._unresolved(source, view, picture, f"explicit palette association failed: {exc}")
+                return
+            if explicit is not None:
+                variants = explicit
+            else:
+                specs, palette_warnings = _palette_specs(picture)
+                if palette_warnings:
+                    self.warnings.extend(f"{source}: {warning}" for warning in palette_warnings)
+                variants = [
+                    {"spec": spec, "palette_picture": picture, "palette_data": view.data,
+                     "palette_reference": None, "suffix": spec.label}
+                    for spec in specs
+                ]
+                if not variants:
+                    self._unresolved(
+                        source, view, picture,
+                        palette_warnings[0] if palette_warnings else "palette required",
+                    )
+                    return
+        else:
+            variants = [{"spec": None, "palette_picture": None, "palette_data": None,
+                         "palette_reference": None, "suffix": ""}]
+        if not variants:
+            self._unresolved(source, view, picture, "no explicit palette associations supplied")
             return
+
         tex0_hash, tex0_error = self._texture_hash(picture, view.data)
         if tex0_error:
             self.warnings.append(f"{source} @{picture['tim2_off']:x}: TEX0 hash: {tex0_error}")
         decoded_any = False
         variant_errors: list[str] = []
-        for spec in ([None] if direct else specs):
-            suffix = "" if spec is None else spec.label
+        for variant in variants:
+            spec = variant["spec"]
+            suffix = variant["suffix"]
             cid = candidate_id(source, view, picture, suffix)
+            palette_picture = variant["palette_picture"]
+            palette_data = variant["palette_data"]
             try:
                 if direct:
                     rgba = texture.decode_direct(picture, view.data, self.preview_alpha)
@@ -550,36 +845,48 @@ class BatchRunner:
                     clut_error = None
                 else:
                     assert spec is not None
-                    rgba = _decode_indexed(picture, view.data, spec, self.preview_alpha)
-                    clut_hash, clut_error = self._palette_hash(picture, view.data, spec)
+                    rgba = _decode_indexed(
+                        picture, view.data, spec, self.preview_alpha,
+                        palette_picture, palette_data,
+                    )
+                    clut_hash, clut_error = self._palette_hash(
+                        palette_picture, palette_data, spec, palette_picture, palette_data
+                    )
                 decoded_any = True
             except Exception as exc:
-                variant_errors.append(f"{suffix or 'direct'}: {exc}")
+                reason = f"{suffix or 'direct'}: {exc}"
+                variant_errors.append(reason)
+                self._record_rejection(source, view, picture, cid, reason)
                 continue
 
             original = self.output / "originals" / f"{cid}.png"
             _write_png(original, rgba)
-            scaled, scale_error = self._scale(rgba)
+            scaled, scale_error, scale_metadata = self._scale(rgba)
             hd_path: Path | None = None
             preview_path: Path | None = None
             if scale_error:
+                self.scale_failures += 1
                 self.warnings.append(f"{source} @{picture['tim2_off']:x} {suffix}: {scale_error}")
+                self._record_rejection(source, view, picture, cid, scale_error, kind="scale")
             else:
-                if self.args.factor == 1:
+                if self.args.factor == 1 and self.target_dimensions is None:
                     hd_path = original
                 else:
                     hd_path = self.output / "hd" / f"{cid}.png"
                     _write_png(hd_path, scaled)  # type: ignore[arg-type]
                 if self.color_preview is not None:
-                    # Do not feed the display-stage effect back into hd/ or
-                    # replacements/.  The preview is for visual comparison only.
+                    # Display-stage previews never alter raw originals or xBRZ output.
                     preview = self.color_preview.apply(scaled)  # type: ignore[arg-type]
                     preview_path = self.output / "previews" / f"{cid}.png"
                     _write_png(preview_path, preview)
 
             name: str | None = None
             replacement_error: str | None = scale_error
-            if tex0_hash is not None and (direct or clut_hash is not None):
+            if self.target_dimensions is not None:
+                replacement_error = (
+                    "exact target canvas is an extraction/review output, not a runtime-validated replacement"
+                )
+            elif tex0_hash is not None and (direct or clut_hash is not None):
                 try:
                     name = texture.replacement_name(
                         tex0_hash, clut_hash, picture,
@@ -596,22 +903,31 @@ class BatchRunner:
 
             replacement_written = False
             collision_error = None
-            if name and hd_path is not None:
+            if name and hd_path is not None and self.target_dimensions is None:
                 replacement_written, collision_error = self._register_replacement(name, hd_path, cid)
                 if collision_error:
                     replacement_error = collision_error
             replacement_file = f"replacements/{name}" if replacement_written else None
+            palette_metadata = None
+            if not direct:
+                assert spec is not None
+                palette_metadata = {
+                    "unit": spec.unit, "entries": spec.entries,
+                    "permutation": spec.permutation,
+                    "structural_candidate": variant["palette_reference"] is None,
+                    "explicit_association": variant["palette_reference"] is not None,
+                }
+                if variant["palette_reference"] is not None:
+                    palette_metadata["reference"] = variant["palette_reference"]
             record = {
                 "source": source, "view": view.label,
                 "container_offset": view.container_offset,
                 "tim2_offset": picture["tim2_off"], "picture": picture["pic_index"],
                 "psm": picture["psm"], "dimensions": [picture["w"], picture["h"]],
                 "mip": picture.get("mip"), "candidate_id": cid,
+                "category": self._category(source, view, picture),
                 "status": "decoded", "runtime_validated": False,
-                "palette": None if direct else {
-                    "unit": spec.unit, "entries": spec.entries,
-                    "permutation": spec.permutation, "structural_candidate": True,
-                },
+                "palette": palette_metadata,
                 "alpha_assumption": [self.preview_alpha.ta0, self.preview_alpha.ta1, self.preview_alpha.aem],
                 "alpha_explicit": self.alpha_explicit,
                 "original": str(original.relative_to(self.output)),
@@ -621,15 +937,16 @@ class BatchRunner:
                     **self.color_preview.as_dict(),  # type: ignore[union-attr]
                 },
                 "tex0_hash": tex0_hash, "clut_hash": clut_hash,
-                # Keep the candidate name visible even when a collision or a
-                # missing TEXA/region prevents a safe output file.
                 "replacement_name": name,
                 "replacement_file": replacement_file,
                 "replacement_pending": not replacement_written,
                 "replacement_collision": False,
                 "replacement_conflict": bool(collision_error),
                 "replacement_error": replacement_error,
-                "scale": {"algorithm": "none" if self.args.factor == 1 else "xBRZ", "factor": self.args.factor},
+                "scale": scale_metadata or {
+                    "algorithm": "none" if self.args.factor == 1 else "xBRZ",
+                    "factor": self.args.factor, "error": scale_error,
+                },
             }
             self.records.append(record)
         if not decoded_any:
@@ -640,6 +957,15 @@ def _run(args: argparse.Namespace) -> dict:
     """Execute the batch with a generator that also returns source metadata."""
 
     runner = BatchRunner(args)
+    try:
+        return _run_with_runner(args, runner)
+    finally:
+        runner.close()
+
+
+def _run_with_runner(args: argparse.Namespace, runner: BatchRunner) -> dict:
+    """Execute a batch with an already initialized runner (for tests/callers)."""
+
     input_iterator, source_errors, source_metadata = iter_input_files(
         iso=args.iso, input_dir=args.input_dir, output_dir=runner.output,
         max_file_bytes=args.max_file_bytes,
@@ -664,9 +990,13 @@ def _run(args: argparse.Namespace) -> dict:
         for view in views:
             for picture in view.pictures:
                 discovered += 1
+                ledger = runner._ensure_picture(input_file.path, view, picture)
                 if args.dry_run:
+                    ledger["status"] = "not_processed"
                     continue
                 if args.limit and processed >= args.limit:
+                    ledger["status"] = "skipped_limit"
+                    ledger["reason"] = "picture limit reached; not decoded"
                     truncated = True
                     break
                 runner.process_picture(input_file.path, view, picture)
@@ -682,6 +1012,12 @@ def _run(args: argparse.Namespace) -> dict:
         )
     runner.errors.extend(source_errors)
     runner._finalize_replacements()
+    categories: dict[str, dict[str, int]] = {}
+    for entry in runner.picture_ledger:
+        category = entry.get("category", "unclassified")
+        status = entry.get("status", "not_processed")
+        counts = categories.setdefault(category, {})
+        counts[status] = counts.get(status, 0) + 1
     replacement_pending = sum(
         r["status"] == "decoded" and bool(r.get("replacement_pending"))
         for r in runner.records
@@ -700,6 +1036,11 @@ def _run(args: argparse.Namespace) -> dict:
         "pictures_processed": processed,
         "dry_run": bool(args.dry_run),
         "decoded_candidates": sum(r["status"] == "decoded" for r in runner.records),
+        "decoded_pictures": sum(entry["status"] == "decoded" for entry in runner.picture_ledger),
+        "unresolved_pictures": sum(entry["status"] == "unresolved" for entry in runner.picture_ledger),
+        "not_processed_pictures": sum(entry["status"] == "not_processed" for entry in runner.picture_ledger),
+        "rejected_variants": len(runner.rejections),
+        "scale_failures": runner.scale_failures,
         "color_previews": sum(r.get("color_preview") is not None for r in runner.records),
         "unresolved_records": sum(r["status"] == "unresolved" for r in runner.records),
         # A decoded preview can still lack a safe PCSX2 output file (TEXA,
@@ -713,9 +1054,33 @@ def _run(args: argparse.Namespace) -> dict:
         "replacement_conflict_names": len(conflict_names),
         "replacement_files": len(list((runner.output / "replacements").glob("*.png"))) if (runner.output / "replacements").exists() else 0,
         "truncated": truncated,
+        "categories": categories,
         "runtime_validated": False,
         "all_bitmaps_verified": False,
+        "coverage_complete": False,
+        "coverage": extras.coverage_report(
+            runner.file_reports, runner.picture_ledger, runner.errors,
+            discovered=discovered, processed=processed, truncated=truncated,
+            scale_failures=runner.scale_failures, dry_run=bool(args.dry_run),
+        ),
     }
+    # Generate the optional review sheet before serializing the report so the
+    # summary, manifest and contact_sheet.json describe the same artifact.
+    if not args.dry_run:
+        try:
+            sheet = extras.make_contact_sheet(
+                runner.records, runner.output, runner.output / "contact_sheet.png",
+                limit=args.contact_sheet_limit, category=args.contact_sheet_category,
+            )
+            (runner.output / "contact_sheet.json").write_text(
+                json.dumps(sheet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
+            summary["contact_sheet"] = sheet["file"]
+        except ValueError as exc:
+            summary["contact_sheet"] = None
+            summary["contact_sheet_note"] = str(exc)
+            if runner.records:
+                runner.warnings.append(f"contact sheet: {exc}")
     report = {
         "schema": 1,
         "status": "local_candidate_package; runtime validation required",
@@ -743,6 +1108,9 @@ def _run(args: argparse.Namespace) -> dict:
         json.dumps({"summary": summary, "records": runner.records}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+    (runner.output / "coverage.json").write_text(
+        json.dumps(summary["coverage"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     readme = (
         "SRW Z local HD texture output\n"
         "=============================\n\n"
@@ -760,6 +1128,40 @@ def _run(args: argparse.Namespace) -> dict:
     )
     (runner.output / "README.txt").write_text(readme, encoding="utf-8")
     return report
+
+
+def _apply_environment(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """Apply the Windows kit's optional environment settings after CLI parsing.
+
+    Environment values are fallbacks only; explicit command-line options win.
+    Keeping paths out of nested BAT quote expansion also preserves spaces in
+    owner-selected directories.
+    """
+
+    for variable, attribute in (
+        ("SRWZ_HD_CATEGORY_MAP", "category_map"),
+        ("SRWZ_HD_PALETTE_ASSOCIATIONS", "palette_associations"),
+    ):
+        value = os.environ.get(variable)
+        if getattr(args, attribute) is None and value:
+            setattr(args, attribute, Path(value))
+    if args.contact_sheet_category is None and os.environ.get("SRWZ_HD_CONTACT_SHEET_CATEGORY"):
+        args.contact_sheet_category = os.environ["SRWZ_HD_CONTACT_SHEET_CATEGORY"]
+    target_4k = os.environ.get("SRWZ_HD_TARGET_4K", "").strip().lower()
+    if target_4k in ("1", "true", "yes"):
+        args.target_4k = True
+    elif target_4k not in ("", "0", "false", "no"):
+        parser.error("SRWZ_HD_TARGET_4K must be 0/1, false/true or no/yes")
+    for variable, attribute in (
+        ("SRWZ_HD_TARGET_WIDTH", "target_width"),
+        ("SRWZ_HD_TARGET_HEIGHT", "target_height"),
+    ):
+        value = os.environ.get(variable)
+        if value and getattr(args, attribute) is None:
+            try:
+                setattr(args, attribute, int(value))
+            except ValueError:
+                parser.error(f"{variable} must be an integer")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -788,14 +1190,31 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="inventory only; write no images")
     parser.add_argument("--no-hash", action="store_true", help="do not calculate PCSX2 hashes")
     parser.add_argument("--limit", type=int, default=0, help="stop after N pictures (testing only)")
+    parser.add_argument("--category-map", type=Path,
+                        help="owner-curated JSON mapping offsets to mech/portrait/etc.")
+    parser.add_argument("--palette-associations", type=Path,
+                        help="explicit JSON image→CLUT references; required for external/missing CLUTs")
+    parser.add_argument("--target-4k", action="store_true",
+                        help="xBRZ then exact 3840x2160 transparent canvas; never a runtime replacement")
+    parser.add_argument("--target-width", type=int,
+                        help="custom exact canvas width (requires --target-height)")
+    parser.add_argument("--target-height", type=int,
+                        help="custom exact canvas height (requires --target-width)")
+    parser.add_argument("--contact-sheet-limit", type=int, default=24)
+    parser.add_argument("--contact-sheet-category", help="only this owner-curated category")
     parser.add_argument("--strict", action="store_true", help="return nonzero if records remain unresolved")
     args = parser.parse_args(argv)
+    _apply_environment(args, parser)
+    if args.contact_sheet_limit < 1:
+        parser.error("--contact-sheet-limit must be positive")
     try:
         report = _run(args)
         print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
         if args.strict and (
             report["summary"]["unresolved_records"]
             or report["summary"]["replacement_pending"]
+            or report["summary"]["rejected_variants"]
+            or report["summary"]["scale_failures"]
             or report["errors"]
         ):
             return 3

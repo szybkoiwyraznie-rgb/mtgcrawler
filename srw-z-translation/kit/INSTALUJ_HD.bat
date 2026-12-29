@@ -108,6 +108,9 @@ set "ALPHA="
 if defined SRWZ_HD_TA0 set "ALPHA=%ALPHA% --alpha-ta0 %SRWZ_HD_TA0%"
 if defined SRWZ_HD_TA1 set "ALPHA=%ALPHA% --alpha-ta1 %SRWZ_HD_TA1%"
 if defined SRWZ_HD_AEM set "ALPHA=%ALPHA% --alpha-aem %SRWZ_HD_AEM%"
+rem Optional category/palette/canvas settings are read from the environment by srwz_batch.py.
+rem SRWZ_HD_CATEGORY_MAP, SRWZ_HD_PALETTE_ASSOCIATIONS, SRWZ_HD_CONTACT_SHEET_CATEGORY,
+rem SRWZ_HD_TARGET_4K, SRWZ_HD_TARGET_WIDTH and SRWZ_HD_TARGET_HEIGHT are fallbacks.
 >>"%LOG%" echo Pipeline: %PYHD% tools\srwz_batch.py --iso "%ISO%" --output-dir "%OUT%" --factor %FACTOR% %ALPHA%
 if "%DRY%"=="1" goto dry_pipeline
 "%PYHD%" "%~dp0tools\srwz_batch.py" --iso "%ISO%" --output-dir "%OUT%" --factor %FACTOR% %ALPHA% >>"%LOG%" 2>&1

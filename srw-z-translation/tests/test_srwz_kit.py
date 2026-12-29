@@ -52,6 +52,18 @@ class KitTests(unittest.TestCase):
         self.assertIn("srwz_color.py", kit.TOOL_FILES)
         self.assertTrue((PROJECT / "tools" / "srwz_color.py").is_file())
 
+    def test_builder_and_bat_include_explicit_metadata_support(self):
+        self.assertIn("srwz_extras.py", kit.TOOL_FILES)
+        self.assertTrue((PROJECT / "tools" / "srwz_extras.py").is_file())
+        bat = (PROJECT / "kit" / "INSTALUJ_HD.bat").read_bytes()
+        self.assertIn(b"SRWZ_HD_CATEGORY_MAP", bat)
+        self.assertIn(b"SRWZ_HD_PALETTE_ASSOCIATIONS", bat)
+        batch_source = (PROJECT / "tools" / "srwz_batch.py").read_bytes()
+        self.assertIn(b"--category-map", batch_source)
+        self.assertIn(b"--palette-associations", batch_source)
+        self.assertIn(b"_apply_environment", batch_source)
+        self.assertIn(b"tools/srwz_extras.py", (PROJECT / "tools" / "build_hd_kit.py").read_bytes())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,6 +6,21 @@ komputerze właściciela: **ISO → pliki/bitmapy → oryginalne PNG → prawdzi
 xBRZ → lokalny pakiet dla PCSX2**. ISO nie jest modyfikowane, przesyłane ani
 zawarte w repozytorium.
 
+## Stan checkpointu (2026-12-28)
+
+- Jawne mapy kategorii i powiązania obraz→CLUT są zaimplementowane w batchu;
+  wildcardy, wielopictry, brak CLUT, odrzucenia wariantów i canvas są objęte
+  syntetycznymi testami. Nie jest to walidacja rzeczywistych skojarzeń runtime.
+- `srwz_extras.py` jest dołączany do samodzielnego offline'owego kitu Windows;
+  BAT przekazuje opcjonalne manifesty i ustawienia canvasu. Offline wheels i
+  dołączona DLL xBRZ pozostają bez zmian.
+- `coverage.json` rozdziela picture od wariantów kandydatów i zachowuje
+  `complete=false` oraz `runtime_validated=false`. Ograniczony inwentarz 27
+  plików i jego sześć błędów: [`TEXTURE_COVERAGE_2026-12-28.md`](TEXTURE_COVERAGE_2026-12-28.md).
+- Siedem kandydatów `KvMData.bin` ma osobny pakiet przeglądu; **właściciel nadal
+  musi go ocenić**: [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
+  Nie ma werdyktu dla tego zestawu ani dowodu PCSX2.
+
 ## Etapy i kryteria zamknięcia
 
 1. **Wejście i katalog** — czytelny ISO9660 (PVD, katalogi, wieloczęściowe

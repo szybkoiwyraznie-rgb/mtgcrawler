@@ -713,3 +713,32 @@ runtime TEXA/GS i nie podstawa do zmiany globalnego `AEM` ani upscalingu.
 Szczegóły: [`KOREAN_ALPHA_REFERENCE_AUDIT_2026-12-28.md`](KOREAN_ALPHA_REFERENCE_AUDIT_2026-12-28.md).
 Ponowny test syntetyczny `python -m unittest discover -s
 srw-z-translation/tests -v`: **47/47 OK** (6,270 s).
+
+## 2026-12-28 — jawne kategorie/CLUT, pokrycie i siedem kandydatów do przeglądu
+
+Dodano `tools/srwz_extras.py` oraz rozszerzono `srwz_batch.py`: operator może
+wskazać kategorię i jawne powiązanie obraz→CLUT (w tym wildcardy i picture w
+rekordzie wielopictry). Brak wskazanego CLUT pozostaje `unresolved`; nie ma
+fallbacku zgadywanego z pikseli lub nazw. `coverage.json` liczy picture osobno
+od wariantów palet i zachowuje odrzucenia wariantów oraz `complete=false` /
+`runtime_validated=false`. Samodzielny kit zawiera nowy moduł, a BAT dziedziczy
+opcjonalne manifesty i ustawienia canvasu jako fallbacki środowiskowe.
+
+Syntetyczny suite: **56/56 OK w 6,512 s** (`PYTHONPATH=srw-z-translation/tools /tmp/srwz-visual-venv/bin/python -m unittest discover -s srw-z-translation/tests -v`). Testy obejmują zewnętrzną paletę, picture 1 jako
+CLUT dla picture 0, wildcardy, brak palety, arkusz kontaktowy, canvas i kit.
+Nie wykonano Windows BAT ani testu PCSX2.
+
+Ponowny skan strukturalny finalnego `discover_views` objął 27 wcześniej
+pobranych plików: **60 raw picture, 1 085 BanLZ picture i 6 błędów BanLZ**;
+ie jest to pełny ISO ani unikalny katalog runtime. Szczegóły:
+[`TEXTURE_COVERAGE_2026-12-28.md`](TEXTURE_COVERAGE_2026-12-28.md).
+
+Osobny pakiet siedmiu kandydatów `KvMData.bin` (dwa mech, pięć portrait jako
+etykiety wizualne) znajduje się w ignorowanym
+`local/texture-review-mechs-portraits-2026-12-28/` i folderze Drive
+`1yW95qgqROFWB2egr42KigAy2MQ_WYRUr`. **Właściciel nadal musi ocenić ten zestaw**;
+nie przenosimy werdyktów z V02–V07. Lokalny ZIP ma 6 047 583 B, SHA-256
+`1be9f1662b00e0febaf75f7b2cfd9bcaae8d803fcfbe21925072d1473f3dcf73`, 17 członków
+i `testzip()=None`; upload nie został zweryfikowany download-back. Szczegóły:
+[`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
+ISO nie było używane ani modyfikowane.

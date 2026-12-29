@@ -1,5 +1,10 @@
 # SRW Z — wizualna weryfikacja V02–V07 (2026-12-28)
 
+> Niniejszy dokument dotyczy wyłącznie wcześniejszego zestawu V02–V07. Nowy,
+> osobny zestaw siedmiu kandydatów `KvMData.bin` jest opisany w
+> [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md)
+> i **nadal oczekuje na werdykt właściciela**.
+
 ## Status i zakres
 
 - Wygenerowano **11 kandydackich PNG-ów** z **sześciu różnych binarnych plików gry**: PSMT8/PSMT4, T32/T16, widoki raw/BanLZ oraz wymiary 256×256, 320×320, 512×256, 512×512 i 640×352.

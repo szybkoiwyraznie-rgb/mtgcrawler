@@ -25,6 +25,11 @@ zatwierdzonego pipeline'u ani zastępować prawdziwego xBRZ przez NEAREST.
   jawnie wybrana paleta, hashe XXH3 i nazwy podmian.
 - `tools/srwz_pipeline.py` — lokalne ekstrakcja jednego kandydata, manifest,
   opcjonalne xBRZ i opcjonalne przezroczyste dopełnienie canvasu.
+- `tools/srwz_batch.py` — batch ISO/katalogu, strukturalne widoki raw/BanLZ,
+  kandydackie replacements, `report.json` i `coverage.json`.
+- `tools/srwz_extras.py` — jawne mapy kategorii, jawne powiązania obraz→CLUT,
+  arkusze kontaktowe i dziennik pokrycia/odrzuceń. Nie wnioskuje etykiet ani
+  runtime CLUT z pikseli, nazw plików czy duplikatów.
 - `tools/srwz_color.py` — opcjonalny, osobny podgląd PCSX2 Shade Boost
   (jasność, kontrast, nasycenie i gamma); nie zmienia surowych RGBA ani alpha.
 - `tools/xbrz.py` + `tools/xbrz_wrapper.cpp` — budowa i wywołanie xBRZ przez C ABI,
@@ -96,6 +101,64 @@ przeskalowania; nie udają niecałkowitego skalowania xBRZ. Na przykład
 `--factor 4 --canvas-width 3840 --canvas-height 2160` tworzy canvas 4K z
 przezroczystym dopełnieniem, a nie wypełniony obraz 4K. Decyzje o prawdziwym
 pakiecie 4K pozostają otwarte.
+
+### Batch: jawne kategorie, CLUT i pokrycie
+
+Batch akceptuje dwa niezależne, opcjonalne manifesty JSON. Kategoria jest
+metadataną operatora, a nie automatyczną klasyfikacją obrazu:
+
+```bash
+python3 srw-z-translation/tools/srwz_batch.py \
+  --input-dir srw-z-translation/local/inputs/data \
+  --output-dir srw-z-translation/local/out/batch \
+  --factor 4 --category-map category-map.json \
+  --palette-associations palette-associations.json
+```
+
+Przykładowy `category-map.json`:
+
+```json
+{"categories": [{"source": "KvMData.bin", "view": "raw",
+  "tim2_offset": "0x1dbc30", "picture": 0, "category": "mech"}]}
+```
+
+`view` dla BanLZ ma postać `banlz[N]`. `view="*"` i `picture=-1` są jawne
+wildcardami; pominięcie `picture` w kategorii również oznacza wildcard. Najpierw
+wygrywa dokładny wpis, potem wildcard widoku/picture. Nieznane obrazy dostają
+`category="unclassified"`.
+
+Przykładowy `palette-associations.json` wskazuje oba końce jawnie:
+
+```json
+{"associations": [{"image": {"source": "a.bin", "view": "raw",
+  "tim2_offset": "0x20", "picture": 1},
+  "palette": {"source": "b.bin", "view": "raw",
+  "tim2_offset": "0x40", "picture": 0},
+  "unit": 0, "entries": 16, "permutation": "none"}]}
+```
+
+Dla `image` pominięcie `view`/`picture` oznacza wildcard rekordu TIM2; dla
+`palette` trzeba wskazać jeden widok i jeden picture. `entries` jest opcjonalne
+i jest wtedy wyprowadzane z PSM obrazu jako kandydacki wybór, nie jako dowód
+runtime. Jeśli jawne powiązanie nie istnieje albo wskazany CLUT jest niedostępny,
+obraz pozostaje `unresolved`; nie jest zastępowany automatyczną paletą z tego
+samego rekordu. Warianty, które nie udało się zdekodować, są zapisane w
+`reject_reasons`, nawet gdy inny wariant tego samego picture'a się powiódł.
+
+`coverage.json` rozdziela **picture** od **kandydata/wariantu**: kilka palet dla
+jednego TIM2 nie zwiększa `decoded_pictures`. `processing_complete=true` oznacza
+tylko, że wszystkie odkryte picture były próbowane; `complete=false` i
+`runtime_validated=false` pozostają przez cały strukturalny skan. `scan_complete`
+nie jest dowodem kompletności gry, a zero w jednym widoku nie wyklucza tekstur w
+innym kontenerze. `contact_sheet.png` i `contact_sheet.json` są opcjonalnym
+arkuszem do przeglądu, nie pakietem replacementów.
+
+W samodzielnym kitcie Windows te same opcje są dostępne przez zmienne
+`SRWZ_HD_CATEGORY_MAP`, `SRWZ_HD_PALETTE_ASSOCIATIONS`,
+`SRWZ_HD_CONTACT_SHEET_CATEGORY`, `SRWZ_HD_TARGET_4K`,
+`SRWZ_HD_TARGET_WIDTH` i `SRWZ_HD_TARGET_HEIGHT`. Zmienne są fallbackami
+po jawnych argumentach CLI (nie nadpisują ich) i są dziedziczone przez BAT;
+szczegóły w `kit/README_HD.txt`.
 
 ### Kolor i PCSX2 Shade Boost
 
@@ -225,7 +288,7 @@ srw-z-translation/local/.venv/bin/python -m unittest discover -s srw-z-translati
 srw-z-translation/local/.venv/bin/python srw-z-translation/local/probes/validate_standalone.py
 ```
 
-Testy syntetyczne: **18/18 OK**. Golden test xBRZ porównuje wynik z bezpośrednim
+Testy syntetyczne w tym checkpointcie: **56/56 OK w 6,512 s**. Golden test xBRZ porównuje wynik z bezpośrednim
 wywołaniem `xbrz::scale` w C++; SHA-256 surowych RGBA wynosi
 `18eee77e4859351efb13a55165fb8b68f39f0786ab2223c93d466539dd648b56`.
 Dodatkowy efemeryczny harness niezależnej skalarnej rekonstrukcji GS przeszedł

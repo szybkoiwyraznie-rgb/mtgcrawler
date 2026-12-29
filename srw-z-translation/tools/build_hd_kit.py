@@ -24,7 +24,7 @@ ROOT_FOLDER = "SRW_Z_HD_INSTALLER"
 
 TOOL_FILES = [
     "hash_file.py", "iso9660.py", "srwz_batch.py", "srwz_pipeline.py",
-    "srwz_color.py", "srwz_texture.py", "gs_tables.py", "xbrz.py", "xbrz_wrapper.cpp",
+    "srwz_color.py", "srwz_extras.py", "srwz_texture.py", "gs_tables.py", "xbrz.py", "xbrz_wrapper.cpp",
     "THIRD_PARTY_NOTICES.md",
 ]
 KIT_FILES = [
@@ -94,7 +94,8 @@ def build(stage: Path = DEFAULT_STAGE, zip_path: Path = DEFAULT_ZIP) -> dict:
 
     # The BAT and Python entry points must be present in the actual archive,
     # not merely in the repository's kit directory.
-    for relative in ("INSTALUJ_HD.bat", "choose_iso.ps1", "tools/srwz_batch.py", "bin/libsrwz_xbrz.dll"):
+    for relative in ("INSTALUJ_HD.bat", "choose_iso.ps1", "tools/srwz_batch.py",
+                     "tools/srwz_extras.py", "bin/libsrwz_xbrz.dll"):
         if not (stage / relative).is_file():
             raise RuntimeError(f"kit assembly omitted {relative}")
     dll = stage / "bin" / "libsrwz_xbrz.dll"

@@ -52,6 +52,10 @@ report.json      źródła, hashe, błędy, kolizje i nierozstrzygnięte przypad
                  faktycznym bezpiecznym plikiem; replacement_pending oznacza
                  podgląd bez takiego pliku
 manifest.json    skrót wyników
+coverage.json    pokrycie strukturalne obrazów, kategorie i odrzucenia wariantów;
+                 complete=false oznacza brak kompletności semantycznej/runtime
+contact_sheet.png / contact_sheet.json
+                 opcjonalny arkusz zdekodowanych kandydatów do przeglądu
 iso-sha256.txt   suma kontrolna wejściowego ISO
 installer.log    log uruchomienia
 
@@ -61,6 +65,43 @@ Aby spróbować podmian, skopiuj zawartość replacements/ do katalogu PCSX2:
 
 i włącz podmianę tekstur w ustawieniach graficznych PCSX2 2.9.144. Nie kopiuje
 się całego ISO ani surowych plików gry do tego katalogu.
+
+JAWNE KATEGORIE I POWIĄZANIA OBRAZ→CLUT
+---------------------------------------
+BAT dziedziczy do pipeline'u opcjonalne manifesty JSON przez zmienne
+środowiskowe; `srwz_batch.py` stosuje je jako fallback po jawnych argumentach
+CLI. Ustaw je przed uruchomieniem, np. (ścieżki są przykładowe, nie zawierają
+danych gry):
+
+   set SRWZ_HD_CATEGORY_MAP=D:\SRWZ\category-map.json
+   set SRWZ_HD_PALETTE_ASSOCIATIONS=D:\SRWZ\palette-associations.json
+   INSTALUJ_HD.bat "D:\Gry\SRWZ\SLPS-25887.iso" "D:\SRWZ-HD"
+
+Kategorię można też ograniczyć arkusza kontaktowego przez
+SRWZ_HD_CONTACT_SHEET_CATEGORY. Canvas 4K włącza się przez SRWZ_HD_TARGET_4K=1;
+customowe wymiary przez SRWZ_HD_TARGET_WIDTH i SRWZ_HD_TARGET_HEIGHT. Canvas
+jest tylko przezroczystym dopełnieniem po całkowitym xBRZ i nie tworzy
+replacementu runtime.
+
+Przykładowy kategori map:
+
+   {"categories": [{"source": "a.bin", "view": "raw",
+     "tim2_offset": "0x20", "picture": 1, "category": "mech"}]}
+
+Przykładowy manifest powiązań:
+
+   {"associations": [{"image": {"source": "a.bin", "view": "raw",
+     "tim2_offset": "0x20", "picture": 1},
+     "palette": {"source": "b.bin", "view": "raw",
+     "tim2_offset": "0x40", "picture": 0},
+     "unit": 0, "entries": 16, "permutation": "none"}]}
+
+`view="*"` i `picture=-1` są jawne wildcardami dla kategori i strony image;
+pominięcie picture w image oznacza cały rekord TIM2. Strona palette musi
+wskazywać jeden widok i jeden picture. Bez takiego wpisu brak CLUT pozostaje
+nierozstrzygnięty; narzędzie nie dobiera palety z pikseli, duplikatów ani nazw.
+Wszystkie kandydaty i odrzucenia są opisane w coverage.json. Nie jest to
+dowód runtime ani potwierdzenie skojarzenia przez PCSX2.
 
 WAŻNE OGRANICZENIA I KONTROLA
 -----------------------------
