@@ -1,5 +1,10 @@
 # SRW Z — audyt joinów koreańskich i referencji PCSX2 (2026-12-28)
 
+> **Uzupełnienie:** ten raport opisuje pierwszy pass. Osiem asocjacji
+> oznaczonych poniżej jako nierozstrzygnięte zostało później rozstrzygniętych
+> przy jawnym `AEM=1`; pełny wynik i nowe joiny są w
+> [`KOREAN_ALPHA_REFERENCE_AUDIT_2026-12-28.md`](KOREAN_ALPHA_REFERENCE_AUDIT_2026-12-28.md).
+
 ## Status i granice
 
 To jest kontrolowany audyt diagnostyczny, nie nowy pakiet replacements i nie

@@ -189,6 +189,18 @@ w tym zakresie. Pełne offsety, palety, proweniencja i ograniczenia są w
 [`KOREAN_REFERENCE_AUDIT_2026-12-28.md`](KOREAN_REFERENCE_AUDIT_2026-12-28.md).
 To nadal nie jest walidacja runtime ani zgoda na upscaling/podmianę.
 
+## Uzupełnienie audytu TEXA `AEM=1` (2026-12-28)
+
+Drugi, ukierunkowany pass dla tych samych obrazów `KvMData/raw` wykazał, że
+jawne `AlphaMode(TA0=128, TA1=128, AEM=1)` odtwarza CLUT hash i piksele
+osiem kolejnych referencyjnych PNG-ów. Dwa warianty `88313c…` wymagały
+jawnej palety z innego picture’a. Łącznie z pierwszym passem jest **17
+wybranych joinów picture-level dla 16 unikatowych referencji**; wszystkie 16
+nazw z pierwotnego zakresu ma teraz pixel-exact join. To reprodukcja przy
+założonym TEXA, nie
+dowód runtime i nie podstawa do zmiany globalnego `AEM` ani upscalingu.
+Szczegóły: [`KOREAN_ALPHA_REFERENCE_AUDIT_2026-12-28.md`](KOREAN_ALPHA_REFERENCE_AUDIT_2026-12-28.md).
+
 ## Następny krok
 
 Właściciel ocenił **V02/V03/V05** jako tekstury, **V06** jako wyraźne elementy

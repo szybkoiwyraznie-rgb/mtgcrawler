@@ -696,3 +696,20 @@ Przerwany szeroki skan CLUT nie jest wynikiem; jego częściowych liczb nie
 użyto. Nie wykonano nowego upscalingu ani podmiany i nie uzyskano dowodu
 runtime GS/PCSX2. Test syntetyczny `python -m unittest discover -s
 srw-z-translation/tests -v`: **47/47 OK** (17,912 s).
+
+## 2026-12-28 — uzupełnienie audytu TEXA `AEM=1`
+
+Dla dwóch obrazów `KvMData/raw`, których osiem referencji pozostało
+nierozstrzygniętych w pierwszym passie, sprawdzono jawny wariant
+`AlphaMode(TA0=128, TA1=128, AEM=1)`. Osiem kolejnych unikalnych referencyjnych
+PNG-ów ma zgodny CLUT hash i dokładne RGBA; dwa warianty `88313c…` wymagały
+jawnej palety z innego picture’a. Niezależny dekoder nibble/CLUT potwierdził
+wszystkie osiem nowych joinów. Łącznie z poprzednim passem: **17 wybranych
+joinów picture-level dla 16 unikatowych referencji**, wszystkie 16 nazw
+z pierwotnego zakresu ma pixel-exact join.
+
+To jest reprodukcja referencyjnych plików przy założonym TEXA, nie dowód
+runtime TEXA/GS i nie podstawa do zmiany globalnego `AEM` ani upscalingu.
+Szczegóły: [`KOREAN_ALPHA_REFERENCE_AUDIT_2026-12-28.md`](KOREAN_ALPHA_REFERENCE_AUDIT_2026-12-28.md).
+Ponowny test syntetyczny `python -m unittest discover -s
+srw-z-translation/tests -v`: **47/47 OK** (6,270 s).
