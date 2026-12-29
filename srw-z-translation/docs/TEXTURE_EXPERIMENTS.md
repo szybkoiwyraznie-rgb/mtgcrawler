@@ -234,6 +234,20 @@ AI może dopowiedzieć szczegóły; nie jest to pixel-exact, literalna 4K ani
 walidacja runtime. Lokalny ZIP review ma 2 131 090 B i hash
 `7f638b90366ae1f40aaff2d16c9b2563ddd5cbba05309023bd0fd9ac09fefb56`.
 Instrukcja i arkusz zostały wgrane na Drive; upload samego ZIP-a został
-zablokowany limitem transferu i nie wysłał pliku. Werdykt właściciela jest
-oczekiwany. Szczegóły i hasze modeli:
-[`RAND_AI_UPSCALING_REVIEW_2026-12-28.md`](RAND_AI_UPSCALING_REVIEW_2026-12-28.md).
+zablokowany limitem transferu i nie wysłał pliku. Późniejszy werdykt właściciela
+wybrał wariant D jako kierunek wizualny dla portretów i mechów; nie jest to
+zatwierdzenie replacements ani runtime. Szczegóły i hasze modeli:
+[`RAND_AI_UPSCALING_REVIEW_2026-12-28.md`](RAND_AI_UPSCALING_REVIEW_2026-12-28.md),
+a decyzja projektowa:
+[`D_VISUAL_SELECTION_2026-12-28.md`](D_VISUAL_SELECTION_2026-12-28.md).
+
+## Mech B vs D i decyzja właściciela (2026-12-28)
+
+Dla wskazanego pliku `f4c08d23bdcce611-76fc5aa1c634492c-00006653.png`
+przygotowano porównanie wyłącznie B (CUGAN conservative + alfa xBRZ) i D
+(Real-ESRGAN 6B + alfa Lanczos). Właściciel uznał D za zdecydowanie lepszy
+wariant i polecił kontynuować projekt w D dla portretów oraz mechów. Pełne
+obrazy mają 2048×2048; D ma SHA-256
+`764ef54929400120a5ee0b371baaae972d3deea10feb9c484da5650e9d54eb9c`.
+To nadal wybór wizualny, nie walidacja PCSX2 ani zatwierdzenie replacements.
+Szczegóły: [`D_VISUAL_SELECTION_2026-12-28.md`](D_VISUAL_SELECTION_2026-12-28.md).

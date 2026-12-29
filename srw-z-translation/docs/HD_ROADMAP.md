@@ -27,10 +27,13 @@ zawarte w repozytorium.
   pięć kandydatów ma pixel-exact referencyjny PNG, dwa pozostałe tylko nazwy/listy.
   To nie są zatwierdzone replacements. Dla pierwotnego zestawu osobny test jednego
   pliku w PCSX2 i zrzut wyniku pozostają osobnym krokiem. Po zgłoszeniu pikselacji
-  Rand przygotowano dodatkowy, wyłącznie wizualny kandydat AI x4; jego werdykt
-  właściciela jest nadal oczekiwany. Szczegóły pierwotnego pakietu:
+  Rand przygotowano dodatkowy, wyłącznie wizualny kandydat AI x4; następnie
+  właściciel wybrał wariant D (Real-ESRGAN 6B x4) jako kierunek wizualny dla
+  portretów i mechów. To decyzja projektowa, nie zatwierdzenie replacements ani
+  runtime. Szczegóły pierwotnego pakietu:
   [`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md),
-  a osobnego review AI:
+  decyzji D: [`D_VISUAL_SELECTION_2026-12-28.md`](D_VISUAL_SELECTION_2026-12-28.md),
+  a wcześniejszego review AI:
   [`RAND_AI_UPSCALING_REVIEW_2026-12-28.md`](RAND_AI_UPSCALING_REVIEW_2026-12-28.md).
 
 ## Etapy i kryteria zamknięcia
