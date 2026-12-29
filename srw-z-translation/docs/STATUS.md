@@ -2,9 +2,9 @@
 
 > **The section below is history (2026-10-24).** The project was resumed; the
 > current state lives in `README.md`, `../build/plik_dla_tlumacza/README.md`
-> and the measured limits in `LIMITY_Z.md` (last: §23, package v18,
-> 2026-12-29). Game files are still absent from the sandbox — package and
-> tool work only, runtime never tested in PCSX2.
+> and the measured limits in `LIMITY_Z.md` (last: §28, package v23,
+> 2026-12-29). Game files are read from Drive on demand (root `AGENTS.md`);
+> package and tool work only, runtime never tested in PCSX2.
 
 *2026-10-24 — **SUSPENDED by owner decision.** The project is parked in a
 clean, fully committed state and may be resumed later. Work stopped at:

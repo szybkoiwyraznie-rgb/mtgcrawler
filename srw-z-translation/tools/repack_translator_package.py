@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import json
 import sys
 import zipfile
 from pathlib import Path
@@ -48,8 +49,11 @@ STAMP = (2026, 12, 29, 0, 0, 0)
 
 HEADER_NOTES = {
     '03_roboty.md': btp.ROBOTS_HEADER_NOTE,
+    '04_bronie.md': btp.WEAPONS_HEADER_NOTE,
     '05_umiejetnosci.md': btp.SKILLS_HEADER_NOTE,
     '06_spirity.md': btp.SPIRITS_HEADER_NOTE,
+    '07_przedmioty.md': btp.ITEMS_HEADER_NOTE,
+    '11_nazwy_map.md': btp.MAPS_HEADER_NOTE,
 }
 
 # Header paragraphs an older version wrote; the canonical note replaces them
@@ -61,8 +65,11 @@ STALE_NOTES = {
 
 _HEADER_COUNT = {
     '03_roboty.md': 'robotów',
+    '04_bronie.md': 'broni',
     '05_umiejetnosci.md': 'wpisów',
     '06_spirity.md': 'spiritów',
+    '07_przedmioty.md': 'wpisów',
+    '11_nazwy_map.md': 'map',
 }
 
 _CONT = '   '
@@ -133,13 +140,40 @@ def _context_value(block: list[str], key: str) -> str:
     return ''
 
 
+_ABILITY_NAMES: set[str] | None = None
+
+
+def ability_names() -> set[str]:
+    """The pilot-ability names the game really has (Q19/Q20, v23).
+
+    Read from the committed `build/spirit_table.json` (produced from the ELF
+    record table + skills block).  Without it a split element can only be
+    judged by its shape, and shape is exactly what lied before: 51 wrapped
+    sentence halves such as 自機のＥＮを全回復 were labelled names and got the
+    flat 10-char budget instead of their JP byte budget.
+    """
+    global _ABILITY_NAMES
+    if _ABILITY_NAMES is None:
+        path = PROJECT / 'build' / 'spirit_table.json'
+        names = set()
+        if path.is_file():
+            try:
+                data = json.loads(path.read_text(encoding='utf-8'))
+                names = {r['name'] for r in data.get('rows', [])
+                         if r.get('kind') == 'ability'}
+            except (ValueError, KeyError):
+                names = set()
+        _ABILITY_NAMES = names
+    return _ABILITY_NAMES
+
+
 def is_split_name(block: list[str], next_block: list[str] | None) -> bool:
     """True for the name half of a split name+description pair.
 
-    Only these are names: the builder splits an ability entry when its
-    first line looks like a name, and the description half carries
-    `umiejętność: <name>` as context.  Unsplit entries are effect labels
-    or wrapped sentences and keep their JP byte budget.
+    A split element is a name only when its JP text IS a name the game has
+    (`ability_names()`); the description half carries `umiejętność: <name>`
+    as context.  Everything else - effect labels, wrapped sentence halves -
+    keeps its JP byte budget (Q20: 51 elements in 05 had been given 10).
     """
     if not block or not next_block:
         return False
@@ -148,7 +182,14 @@ def is_split_name(block: list[str], next_block: list[str] | None) -> bool:
     if not next_block[0].endswith('[Opis umiejętności]'):
         return False
     jp, _, _ = jp_text_of(block)
-    return jp and _context_value(next_block, 'umiejętność') == jp
+    if not jp or _context_value(next_block, 'umiejętność') != jp:
+        return False
+    names = ability_names()
+    if names:
+        return jp in names
+    # no table on disk: fall back to the field width (a name cannot exceed the
+    # 10-char grid) and to the punctuation a sentence fragment ends with
+    return len(jp) <= 10 and jp[-1] not in '、，,。…' 
 
 
 def fix_element(name: str, block: list[str],
@@ -181,8 +222,21 @@ def fix_element(name: str, block: list[str],
         new_limit = btp.SPIRIT_STRIP_LIMIT
     elif label == 'Spirit':
         new_limit = btp.spirit_name_limit_text(jp)
-    elif is_split_name(block, next_block):
+    elif label == 'Broń':
+        # weapon names: the JP slot is not the budget (Q18)
+        new_limit = btp.weapon_name_limit_text(jp)
+    elif label == 'Przedmiot':
+        # part/item names: same reason, narrow list row (Q19)
+        new_limit = btp.item_name_limit_text(jp)
+    elif label == 'Nazwa mapy':
+        # own 256-byte record in MAPNAME.BIN (Q19)
+        new_limit = btp.map_name_limit_text(jp)
+    elif label == 'Umiejętność' and is_split_name(block, next_block):
         new_limit = btp.ABILITY_NAME_LIMIT_TEXT
+    elif (label == 'Umiejętność' and 'nazwa umiejętności' in
+          ' '.join(head) and not is_split_name(block, next_block)):
+        # was labelled a name by the old shape test only -> back to bytes
+        new_limit = btp.view_limit('skills', jp)
     if new_limit:
         head = [('   limit: ' + new_limit
                  if ln.startswith('   limit: ') else ln) for ln in head]

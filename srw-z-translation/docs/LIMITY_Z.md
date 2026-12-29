@@ -1320,3 +1320,102 @@ przez mapowanie VA→offset dostawał kod MIPS i mojibake. Poprawione:
   `1kXio1yoR1mGc-POZnw392aA0EFRUaCcA`, 3 551 815 B, md5 zgodny z lokalnym:
   https://drive.google.com/file/d/1kXio1yoR1mGc-POZnw392aA0EFRUaCcA/view?usp=drivesdk
 * To testy narzędziowe, nie PCSX2.
+
+## 28. Q18–Q20 (2026-12-29): nazwy broni, części i map oraz połówki zdań w `05`
+
+Trzy pytania tłumacza, wszystkie sprawdzone na plikach gry
+(`compdata.bn` 144 990 B md5 `a91d94383ecbfed1e5ea8b5214c84474`, rekord
+524 032 B; `SLPS_258.87`).
+
+### 28.1 Q18 — nazwy broni i map: przepakowanie i realna szerokość
+
+**Zapis.** Nazwy broni nie są osobną tabelą: siedzą w **tej samej puli
+napisu COMPDATA**, co nazwy mechów (3 435 wpisów, 9 483 wskaźniki, 60
+wskaźników-gierek na kroku tablicy) — czyli da się je przepakować dokładnie
+tym samym narzędziem, co nazwy robotów w v19 (`tools/compdata_pool.py`,
+ścieżka `apply_pl_robots.py`). Nazwy map mają **własny plik**
+`MAP/MAPNAME.BIN`: 195 wpisów × 256 B, nazwa na początku rekordu — miejsca
+jest tyle, że przepakowanie nie jest w ogóle potrzebne.
+
+**Szerokość ekranu (pomiar na danych gry, nie z PCSX2).** Sama gra
+wyświetla w kolumnie broni japońskie nazwy **krótkie do 16 znaków pełnej
+szerokości** (`フル・ウェポン・コンビネーション`,
+`シザーズ・ビームキャノン（連射）`, `インサニティ・インヴィテイション`),
+czyli kolumna ma co najmniej 16 komórek pełnej szerokości = **32 kolumny
+połówkowe**; panel szczegółów broni pokazuje nazwy **długie do 32 znaków JP**
+(`２２５センチ２連装高エネルギー収束火線砲　ゴットフリートＭｋ７１`).
+Mapy: najdłuższa nazwa JP w grze to 13 znaków (`レクイエム中継ステーション`).
+
+**Liczby w pakiecie v23** (jedna na pole, identyczna w grupie):
+
+| pole | limit | uzasadnienie |
+|---|---|---|
+| nazwa broni (`04_bronie.md`) | **20 znaków** | kolumna broni 16 znaków JP pełnej szerokości = 32 kolumny połówkowe; 20 mieści „Moonlight Butterfly” (18) i „Lód” (3) |
+| nazwa części (`07_przedmioty.md`) | **12 znaków** | wąski wiersz listy części; nazwa JP tego pola sięga 20 znaków, więc dłuższe oryginały zachowują własny budżet bajtowy |
+| nazwa mapy (`11_nazwy_map.md`) | **24 znaki** | rekord 256 B; pole nazwy jest szerokie |
+| nazwa robota (`03_roboty.md`) | 23 znaki | bez zmian (v19) |
+
+Nazwa japońska **szersza** niż limit pola zachowuje swój budżet bajtowy
+(zawsze większy) — nic nie traci miejsca, które miało.
+
+**Błąd, który to naprawia.** Nazwy broni 2849 `剣` i 3033 `爪` miały limit
+**2 znaków**, bo limitem była długość japońskiego napisu w bajtach (2 B).
+W praktyce zakazywało to jakiejkolwiek polskiej nazwy. Teraz oba mają 20.
+
+**Czy zapas puli wystarczy.** Ciasne przepakowanie czystej puli JP daje
+**8 848 B** wolnego (`pool.room()` na rekordzie 524 032 B). Najgorszy
+przypadek przyrostu (unikalne nazwy, każda do swojego limitu):
+
+| grupa | przyrost |
+|---|---|
+| roboty @23 | 3 201 B |
+| bronie @20 | 2 635 B |
+| części @12 | 2 856 B |
+| **razem** | **8 692 B ≤ 8 848 B** |
+| mapy @24 | 0 B (własny plik) |
+
+Zapas to 156 B; każda dalsza zmiana limitu nazw musi się w nim zmieścić
+(test `test_worst_case_growth_fits_the_pool_headroom` pilnuje sumy).
+
+### 28.2 Q19 — części i „etykiety pilotów 195–844”
+
+Grupa `[Przedmiot]` w `07_przedmioty.md` to **nie tylko części**: 1 189
+elementów = **847 prawdziwych części**, **318 nazw pilotów** (dokładnie te
+same napisy, co w `00_postacie.md`; numery 203–882) i **24 warianty
+z końcówką `Ｓテキ`** (`コウジＳテキ`, `サヤカ`-sąsiedztwo, numery 199–632).
+Wszystkie trzy rodzaje to nazwy **widoczne w grze** (lista części, listy
+pilotów, ekran statusu), więc wszystkie dostają ten sam limit nazwy (12).
+Nagłówek pliku mówi to wprost, żeby tłumacz nie zgadywał, czy `サヤカ` to
+część.
+
+### 28.3 Q20 — połówki zdań w `05_umiejetnosci.md` dostały z powrotem budżet bajtowy
+
+Stary test kształtu (element `[Umiejętność]`, następny `[Opis umiejętności]`
+i zgodna linia `umiejętność:`) uznawał za nazwę **51** elementów; żaden z
+nich nie jest nazwą umiejętności z tabeli gry — to pierwsze połówki zdań
+opisu (`自機のＥＮを全回復`, `パイロットの精神状態を数値化したもので、`).
+Tłumacz wypisał 46; błąd dotyczył też **69, 237, 239, 241, 243** (nic
+z listy tłumacza nie brakowało).
+
+Nowa reguła: element jest nazwą tylko wtedy, gdy jego tekst **jest
+prawdziwą nazwą umiejętności** z `build/spirit_table.json` (36 nazw) —
+`is_split_name()` czyta ten plik, a nie kształt. Wszystkie 51 elementów ma
+z powrotem budżet bajtowy: od **16 do 56 znaków** (np. `05#5` = 18,
+`05#121` = 56 — dokładnie liczby z v17, o które prosił tłumacz).
+
+### 28.4 Weryfikacja i dostawa v23
+
+* testy: **87/87 OK** (1 pominięty: brak lokalnego `compdata.bn` w tym
+  przebiegu — plik pobrany, test realnego ELF-a chodzi); nowy
+  `tests/test_q20_limits.py` (10 testów: brak płaskiego limitu w `05`,
+  liczby 18/56, reguła nazw z tabeli, limity 20/12/24, `剣`/`爪`, mieszana
+  grupa części, suma przyrostu puli).
+* paczka: **3 552 456 B**, SHA-256
+  `bf201890fff2c61a6ac32477665c90d5b10a838edb54a9a34f2a1fb3d3dce098`,
+  md5 `31d137890f875f11ada6899a34fc3517`; `widoki.zip` 981 752 B SHA-256
+  `98e158e42b6fd2e099d82b44515368b9b3f178551072b5a17fdb40b2f437c7a7`;
+  `sceny.zip` bez zmian (2 562 823 B, `03625e7a…`); pola `PL:`
+  **68 220 + 29 565 = 97 785** (bez zmian — poprawka dotyczy limitów).
+* To testy narzędziowe, nie PCSX2: szerokości pól broni/części/map są
+  odczytane z najdłuższych napisów, które gra sama rysuje w tych polach,
+  a nie z zrzutu ekranu.

@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 22
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 23
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -104,7 +104,13 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
    - **umiejętności pilota** (底力, 援護攻撃, カウンター…) — **10 znaków**
      (siatka wyszukiwania umiejętności),
    - **nazwy robotów** — **23 znaki** (pełna nazwa; zapis przepakujemy po
-     naszej stronie, patrz `03_roboty.md`).
+     naszej stronie, patrz `03_roboty.md`),
+   - **nazwy broni** — **20 znaków** (`04_bronie.md`; pełna nazwa, nie skrót),
+   - **nazwy części** — **12 znaków** (`07_przedmioty.md`; wąski wiersz listy),
+   - **nazwy map** — **24 znaki** (`11_nazwy_map.md`; własny rekord 256 B).
+
+   Gdy japońska nazwa jest **szersza** niż ta liczba, w `limit:` stoi jej
+   własna długość w bajtach (zawsze większa) — wtedy trzymaj się tej liczby.
 
    W linii `limit:` podajemy też, o które pole chodzi, np.
    `do 7 znaków (komenda ducha — kolumna z kosztem SP)`. **Nie licz nic
@@ -153,10 +159,13 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   | panel pomocy / opisy w `05`, `07`, `08`, `09` | **42 znaki w linii**, maks. 4 linie | opisy |
   | komórka paska spiritów (jedna na spirita) | **2 znaki** | ciągi paska spiritów (zostaw puste) |
   | nazwa robota (`03_roboty.md`) | **do 23 znaków** (pełna nazwa; slot JP już nie ogranicza — pulę COMPDATA przepakowujemy) |
+  | nazwa broni (`04_bronie.md`) | **do 20 znaków** (pełna nazwa; kolumna broni mieści 16 znaków JP pełnej szerokości, panel szczegółów 32) |
+  | nazwa części (`07_przedmioty.md`) | **do 12 znaków** (wąski wiersz listy części; dłuższy oryginał JP ma własny budżet) |
+  | nazwa mapy (`11_nazwy_map.md`) | **do 24 znaków** (rekord 256 B w `MAP/MAPNAME.BIN` — miejsca jest dużo) |
 
   Wartości w tabeli to **maksimum, nie sugestia**: 10–14 znaków w komendzie
   ducha się nie zmieści (kolumna ma 7), a w nazwie umiejętności zmieści się
-  najwyżej 10. Nazwy robotów mają 23 znaki, bo ich zapis przepakowujemy
+  najwyżej 10. Nazwy robotów, broni i części mają własne liczby, bo ich zapis przepakowujemy
   (§24 w `LIMITY_Z.md`). Dłuższe opisy w `05`/`08` łamiesz na tyle samo
   linii co japoński, pilnując 42 znaków w linii.
 - Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
@@ -232,7 +241,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 22: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 23: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -305,4 +314,17 @@ samą dla całej grupy — komendy ducha 7 (kolumna z kosztem SP), umiejętnośc
 pilota 10 (siatka wyszukiwania), nazwy robotów 23 (pełna nazwa). Koniec
 z regułą „tyle, ile ma japońska nazwa”: liczba stoi w `limit:` i mówi też,
 o które pole chodzi.
+W v23 (Q18–Q20): **nazwy broni, części i map też są pełne.** Slot japoński
+nie jest limitem: broń ma 20 znaków (kolumna broni mieści u samej gry
+16 znaków JP pełnej szerokości, panel szczegółów 32 — „Moonlight Butterfly
+i „Lód” się mieszczą), część 12 (wąski wiersz listy), mapa 24 (własny
+rekord 256 B). „剣” i „爪” miały limit 2 znaków, czyli w praktyce żaden —
+to był błąd i jest naprawiony. Nazwa japońska szersza niż ta liczba
+zachowuje własny budżet bajtowy. Wszystkie nazwy z tej samej puli COMPDATA
+mieszczą się w jej zapasie: 8 848 B, a najgorszy przypadek rośnie o 8 692 B
+(roboty 3 201 + bronie 2 635 + części 2 856) — pomiar w `LIMITY_Z.md` §28.
+W `05_umiejetnosci.md` wróciły budżety bajtowe 51 elementów, które były
+połówkami zdań opisu (m.in. 18 i 56 znaków) — nazwą jest tylko element,
+którego tekst jest prawdziwą nazwą umiejętności z tabeli gry; ten sam błąd
+dotyczył 5 elementów, których tłumacz nie wypisał (69, 237, 239, 241, 243).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

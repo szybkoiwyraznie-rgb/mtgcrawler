@@ -39,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 22
+VERSION = 23
 
 KAGI = u'「'
 PAREN = u'（'
@@ -1165,6 +1165,91 @@ def mech_name_limit_text() -> str:
             f'przepakujemy po naszej stronie)')
 
 
+# ─── Weapon / item / map names: measured floors, not the JP slot (Q18/Q19) ───
+#
+# The JP-byte rule below was never a screen measurement: it was the size of the
+# JP NUL slot, which is why 剣 (2 bytes) and 爪 (2 bytes) got a 2-character
+# budget - less than any Polish word - and why a 3-character 月光蝶 could not
+# become "Moonlight Butterfly".
+#
+# What the screens hold, measured on the game's own data (2026-12-29):
+#   * weapon list column: the game itself ships 16-character JP short names
+#     (フル・ウェポン・コンビネーション, シザーズ・ビームキャノン（連射）),
+#     so the column is at least 16 full-width cells = 32 half-width columns;
+#     the detail panel ships names up to 32 JP characters.
+#   * part/item list: the game ships part names up to 20 JP characters, but the
+#     list row is the narrow one; 12 half-width columns is what the shared pool
+#     pays for (see the capacity note below).
+#   * map names (MAPNAME.BIN): 256-byte records, longest JP name 13 characters,
+#     so storage is not a constraint at all - 24 columns is the budget.
+#
+# Capacity: names live in the ONE COMPDATA string pool.  A tight repack of the
+# pristine JP pool leaves 8 848 B free (tools/compdata_pool.py, measured on
+# compdata.bn 144 990 B / record 524 032 B / 3 435 entries / 9 483 pointers).
+# Worst-case growth for the chosen numbers, over unique names:
+#   mech names @23   3 201 B
+#   weapon names @20 2 635 B
+#   item names @12   2 856 B
+#   ---------------------------------
+#   total            8 692 B  <= 8 848 B free
+# Map names cost nothing (their own file).  Every field gets ONE number; a
+# longer JP name keeps its own (always larger) byte budget.
+WEAPON_NAME_LIMIT = 20
+ITEM_NAME_LIMIT = 12
+MAP_NAME_LIMIT = 24
+
+
+def _name_floor_text(limit: int, jp: str, what: str) -> str:
+    """One number per name element: the field floor, or a longer JP original.
+
+    A floor, not a cap: a JP name that is already wider than the floor keeps
+    its own byte budget (always larger), so no name loses room it had before.
+    """
+    n = jp_bytes(jp or '')
+    if n > limit:
+        # unchanged: this name already had more room than the field floor
+        return f'do {n} znaków (długość oryginału JP w bajtach)'
+    return f'do {limit} znaków ({what}; zapis przepakujemy po naszej stronie)'
+
+
+def weapon_name_limit_text(jp: str = '') -> str:
+    """`limit:` line for a weapon name element (list column + detail panel)."""
+    return _name_floor_text(WEAPON_NAME_LIMIT, jp, 'pełna nazwa broni')
+
+
+def item_name_limit_text(jp: str = '') -> str:
+    """`limit:` line for a part/item name element (list row)."""
+    return _name_floor_text(ITEM_NAME_LIMIT, jp, 'nazwa części')
+
+
+def map_name_limit_text(jp: str = '') -> str:
+    """`limit:` line for a map name element (own 256-byte record)."""
+    n = jp_bytes(jp or '')
+    if n > MAP_NAME_LIMIT:
+        return f'do {n} znaków (długość oryginału JP w bajtach)'
+    return (f'do {MAP_NAME_LIMIT} znaków (nazwa mapy; rekord 256 B — '
+            f'miejsca jest dużo)')
+
+
+WEAPONS_HEADER_NOTE = (
+    'Nazwy broni: pełna nazwa, nie skrót. Slot japoński nie jest już limitem '
+    f'— zapis przepakowuje nasze narzędzie. Granica {WEAPON_NAME_LIMIT} znaków '
+    'bierze się z danych gry: sama gra wyświetla w kolumnie broni japońskie '
+    'nazwy do 16 znaków pełnej szerokości (＝32 kolumny połówkowe), a panel '
+    'szczegółów do 32 znaków JP. „Moonlight Butterfly” i „Lód” się mieszczą.')
+
+ITEMS_HEADER_NOTE = (
+    'Nazwy części: pełna nazwa zamiast skrótu wymuszonego slotem japońskim. '
+    f'Granica {ITEM_NAME_LIMIT} znaków to wąski wiersz listy części; dłuższa '
+    'nazwa japońska zachowuje własny budżet bajtowy (zawsze większy). Uwaga: '
+    'ta grupa to nie tylko części — siedzą w niej też nazwy pilotów (318) '
+    'i warianty z końcówką Ｓテキ (24), bo pochodzą z tej samej puli.')
+
+MAPS_HEADER_NOTE = (
+    'Nazwy map: własny plik MAP/MAPNAME.BIN, rekord 256 B na mapę. Limit '
+    f'{MAP_NAME_LIMIT} znaków to szerokość pola nazwy; zapis mieści się '
+    'w rekordzie bez przepakowywania.')
+
 ROBOTS_HEADER_NOTE = (
     'Nazwy robotów: pełna polska nazwa, nie skrót. Slot japoński w pliku gry '
     f'nie jest już limitem — zapis przepakowuje nasze narzędzie. Granica '
@@ -1378,6 +1463,10 @@ def view_limit(cats: str, text: str, pool: bool = False) -> str:
     which always fits in place; pool repacking adds shared headroom.
     """
     n = jp_bytes(text or "")
+    if cats == 'weapons':
+        return weapon_name_limit_text(text)
+    if cats == 'map_names':
+        return map_name_limit_text(text)
     if cats == 'battle_quotes' and not pool:
         return (f'do {max(0, n - 4)} znaków (mniej wolno, więcej nie — '
                 f'ten sam rozmiar bajtowy co oryginał JP)')
@@ -2077,7 +2166,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                 if rest and len(first) <= 24 and not _desc_like(first):
                     index += 1
                     lines += _piece_lines(index, 'Przedmiot', first,
-                                          view_limit(cat, first), seen)
+                                          item_name_limit_text(first), seen)
                     lines.append('')
                     last_name = first
                     index += 1
@@ -2095,7 +2184,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                 else:
                     index += 1
                     lines += _piece_lines(index, 'Przedmiot', text,
-                                          view_limit(cat, text), seen)
+                                          item_name_limit_text(text), seen)
                     lines.append('')
                     last_name = text
             files[filename] = '\n'.join(lines).rstrip() + '\n'
@@ -2276,7 +2365,13 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
    - **umiejętności pilota** (底力, 援護攻撃, カウンター…) — **10 znaków**
      (siatka wyszukiwania umiejętności),
    - **nazwy robotów** — **23 znaki** (pełna nazwa; zapis przepakujemy po
-     naszej stronie, patrz `03_roboty.md`).
+     naszej stronie, patrz `03_roboty.md`),
+   - **nazwy broni** — **20 znaków** (`04_bronie.md`; pełna nazwa, nie skrót),
+   - **nazwy części** — **12 znaków** (`07_przedmioty.md`; wąski wiersz listy),
+   - **nazwy map** — **24 znaki** (`11_nazwy_map.md`; własny rekord 256 B).
+
+   Gdy japońska nazwa jest **szersza** niż ta liczba, w `limit:` stoi jej
+   własna długość w bajtach (zawsze większa) — wtedy trzymaj się tej liczby.
 
    W linii `limit:` podajemy też, o które pole chodzi, np.
    `do 7 znaków (komenda ducha — kolumna z kosztem SP)`. **Nie licz nic
@@ -2325,10 +2420,13 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   | panel pomocy / opisy w `05`, `07`, `08`, `09` | **42 znaki w linii**, maks. 4 linie | opisy |
   | komórka paska spiritów (jedna na spirita) | **2 znaki** | ciągi paska spiritów (zostaw puste) |
   | nazwa robota (`03_roboty.md`) | **do 23 znaków** (pełna nazwa; slot JP już nie ogranicza — pulę COMPDATA przepakowujemy) |
+  | nazwa broni (`04_bronie.md`) | **do 20 znaków** (pełna nazwa; kolumna broni mieści 16 znaków JP pełnej szerokości, panel szczegółów 32) |
+  | nazwa części (`07_przedmioty.md`) | **do 12 znaków** (wąski wiersz listy części; dłuższy oryginał JP ma własny budżet) |
+  | nazwa mapy (`11_nazwy_map.md`) | **do 24 znaków** (rekord 256 B w `MAP/MAPNAME.BIN` — miejsca jest dużo) |
 
   Wartości w tabeli to **maksimum, nie sugestia**: 10–14 znaków w komendzie
   ducha się nie zmieści (kolumna ma 7), a w nazwie umiejętności zmieści się
-  najwyżej 10. Nazwy robotów mają 23 znaki, bo ich zapis przepakowujemy
+  najwyżej 10. Nazwy robotów, broni i części mają własne liczby, bo ich zapis przepakowujemy
   (§24 w `LIMITY_Z.md`). Dłuższe opisy w `05`/`08` łamiesz na tyle samo
   linii co japoński, pilnując 42 znaków w linii.
 - Tokeny `$n`, `$F`, `$c` itd. liczą się z **rozwiniętą** szerokością, nie
@@ -2477,6 +2575,19 @@ samą dla całej grupy — komendy ducha 7 (kolumna z kosztem SP), umiejętnośc
 pilota 10 (siatka wyszukiwania), nazwy robotów 23 (pełna nazwa). Koniec
 z regułą „tyle, ile ma japońska nazwa”: liczba stoi w `limit:` i mówi też,
 o które pole chodzi.
+W v23 (Q18–Q20): **nazwy broni, części i map też są pełne.** Slot japoński
+nie jest limitem: broń ma 20 znaków (kolumna broni mieści u samej gry
+16 znaków JP pełnej szerokości, panel szczegółów 32 — „Moonlight Butterfly
+i „Lód” się mieszczą), część 12 (wąski wiersz listy), mapa 24 (własny
+rekord 256 B). „剣” i „爪” miały limit 2 znaków, czyli w praktyce żaden —
+to był błąd i jest naprawiony. Nazwa japońska szersza niż ta liczba
+zachowuje własny budżet bajtowy. Wszystkie nazwy z tej samej puli COMPDATA
+mieszczą się w jej zapasie: 8 848 B, a najgorszy przypadek rośnie o 8 692 B
+(roboty 3 201 + bronie 2 635 + części 2 856) — pomiar w `LIMITY_Z.md` §28.
+W `05_umiejetnosci.md` wróciły budżety bajtowe 51 elementów, które były
+połówkami zdań opisu (m.in. 18 i 56 znaków) — nazwą jest tylko element,
+którego tekst jest prawdziwą nazwą umiejętności z tabeli gry; ten sam błąd
+dotyczył 5 elementów, których tłumacz nie wypisał (69, 237, 239, 241, 243).
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 
