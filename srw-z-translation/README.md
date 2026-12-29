@@ -1,89 +1,108 @@
-# SRW Z — Polish fan translation (research workspace)
+# SRW Z — Polish fan translation (active project)
 
-> Project directory of the SRW Z translation — one of the per-title projects
-> in this repository; see [`../PROJECTS.md`](../PROJECTS.md) for the
-> workspace layout.
+> **Active project as of 2026-12-29.** The owner's suspension note from
+> 2026-10-24 is historical and has been superseded. SRW Z is not SRW Y; SRW Y
+> is a separate, already completed translation project and is not the target
+> of routine SRW Z updates.
 
-**Status (2026-10-24): SUSPENDED by owner decision** (may resume later).
-Reached state: scaffold + decisions, pinned audited retro-trans toolchain,
-sandbox-proven STAGE round-trip, Polish half-width font prototype P1–P3
-built and an owner test kit delivered to Drive (owner PCSX2 test not run).
-Resume point and details: [`docs/STATUS.md`](docs/STATUS.md) and
-[`docs/FONT_RESEARCH.md`](docs/FONT_RESEARCH.md). No emulator runtime
-claim exists for this project.
+## Current state (2026-12-29)
+
+There are two active work tracks in this directory:
+
+1. **Japanese → Polish translator package, v24.** The current package contains
+   **204 scenes / 99,199 dialogue and narration lines** and
+   **97,785 `PL:` slots** (68,220 in scenes + 29,565 in views). It contains the
+   Japanese source text and space for Polish; the English retro-trans column
+   was removed by the owner's later decision. The package instructions are in
+   [`build/plik_dla_tlumacza/README.md`](build/plik_dla_tlumacza/README.md).
+   The current limits and delivery receipt are in
+   [`docs/LIMITY_Z.md`](docs/LIMITY_Z.md), especially **§29 (v24)** and the
+   documentation synchronisation in **§30**; the original Drive delivery is
+   `SRWZ/plik_dla_tlumacza_v24.zip`.
+2. **HD textures for mechs and portraits.** The selected visual pipeline is
+   **D = Real-ESRGAN Anime 6B ONNX x4**, with RGB from the model and alpha
+   scaled independently with Lanczos. The owner selected D for both mechs and
+   portraits and reported a game test. That is owner-reported evidence, not an
+   independent PCSX2 test in this sandbox. Do not generate more candidate
+   packages. The target is approximately **4–5 thousand bitmaps** from the
+   Korean mech list plus separately verified portraits, not all 10,112 detected
+   `picture` records. See [`docs/HD_ROADMAP.md`](docs/HD_ROADMAP.md) and
+   [`docs/D_VISUAL_SELECTION_2026-12-28.md`](docs/D_VISUAL_SELECTION_2026-12-28.md).
+
+### Validation boundaries
+
+- The Polish font was **confirmed by the owner in PCSX2 on 2026-12-28** after
+  font kit v5: the pangram rendered on the Rand route, all 18 Polish letters
+  worked, and the Ó/Ą clipping was fixed. This confirms the **dialogue path**;
+  the menu/bold path was not separately screenshotted. It does not confirm a
+  complete translated ISO or every text surface. Details:
+  [`docs/FONT_RESEARCH.md`](docs/FONT_RESEARCH.md).
+- The scene importer and relocation were tested in the sandbox, but a full
+  translated patch has not been runtime-validated. View importers are partial:
+  mech names have a `compdata.bn` importer; the other view surfaces still need
+  their own apply path. Do not turn a sandbox test into a runtime claim.
+- For the HD kit, preserve `complete=false` and
+  `runtime_validated=false`. Windows BAT execution, a real owner ISO and a full
+  texture catalogue were not independently validated here. The owner's reported
+  game test is recorded separately from sandbox validation.
 
 ## Game and edition
 
 - **Game:** Super Robot Wars Z (Super Robot Taisen Z), PlayStation 2.
-- **Edition:** original Japanese release **`SLPS-25887`** (owner's copy,
-  identified by the `SLPS_258.87` executable, 3,471,624 B, md5
+- **Edition:** original Japanese release **`SLPS-25887`** (owner's copy),
+  identified by `SLPS_258.87` (3,471,624 B, md5
   `6789e0507c6180c7253a7984b93885bc`).
-- **Where the files are:** the full unpacked ISO sits on Google Drive in
+- **Game files are already on Drive:** the full unpacked ISO is in
   `SRW/SRWZ/rozpakowane ISO/` (folder id
-  `1ujHDKXOlj_OtgY-A9i53JhS7Fuw14D1g`, parent `SRWZ`). Pull what a step needs
-  with the `google_drive` connector (`list_files` + `download_file`); it lands
-  in the git-ignored `google_drive/`. Inventory and hashes:
-  `AGENTS.md` § "Game data handling". **Do not ask the owner for the game
-  files and do not report them as missing before checking that folder.**
-- **Goal:** a Polish fan translation — first a Polish font and re-injectable
-  translator files, then the translation itself, written fresh from the
-  Japanese original.
+  `1ujHDKXOlj_OtgY-A9i53JhS7Fuw14D1g`, parent `SRWZ`). Fetch only the files a
+  step needs with the `google_drive` connector (`list_files` + `download_file`);
+  downloads go to git-ignored `google_drive/` or `local/`. Inventory and hashes
+  are in [`AGENTS.md`](AGENTS.md) § “Game data handling”. **Do not ask the owner
+  for the game files and do not report them as missing before checking that
+  folder.**
+- **Goal:** a Polish fan translation written fresh from the Japanese original,
+  plus the separately scoped HD texture pack for PCSX2.
 
-## How we work (same model as SRW OE)
+## How we work
 
 The disc image (~3.7 GB) **never enters the sandbox or this repository**. It
-stays with the owner, exactly like the SRW OE ISO:
+stays with the owner. Analysis and tool development use individual extracted
+files, with Drive IDs, sizes and SHA-256/MD5 receipts recorded before use.
+Owner-side kits write a **new** image and never modify the original in place.
+Runtime evidence (PCSX2 screenshots, logs and hashes) comes from the owner and
+is labelled as owner-reported evidence.
 
-- **Sandbox:** analysis and tool development on individual extracted files
-  from the owner's Drive tree (downloaded one by one into the ignored
-  `local/` directory as needed, with Drive IDs/sizes/SHA-256 recorded).
-- **Owner's PC:** the deliverable is a patch kit (`PATCH.bat` + tools +
-  translation package) that patches the owner's own ISO and writes a new
-  image; the original is never modified. Runtime evidence (PCSX2
-  screenshots, logs, hashes) comes back from the owner.
+The upstream tools address the main script as a contiguous extent —
+`DATA/STAGE.BIN` at LBA 1651029, 3,910,128 bytes. The extracted owner file has
+that size, which made the sandbox extract → edit → apply → verify round-trip
+possible on a sparse virtual image. Later work added display-limit relocation
+for longer Polish scene lines; see `docs/LIMITY_Z.md` §§12 and 29.
 
-Why this works here: the upstream tools address the main script as one
-contiguous file extent — `DATA/STAGE.BIN` at LBA 1651029, 3,910,128 bytes —
-and rewrite it **in place at the same size**. The owner's extracted
-`DATA/stage.bin` has exactly that size, so the whole extract → edit → apply
-→ verify round-trip for the main script can be developed and proven in the
-sandbox on that single ~3.9 MB file (mounted into a sparse virtual image at
-the same offset — phase-1 plan, see `docs/STATUS.md`). The owner-side bat
-then runs the same apply step against the real ISO.
+## Documentation map
 
-## Owner decisions (2026-10-24)
-
-- **Workflow:** OE model above — extracted files in Drive/sandbox, ISO local
-  with the owner, bat patches the ISO. (Supersedes an earlier same-day idea
-  of uploading the ISO to Drive.)
-- **Translator files:** Japanese original + the retro-trans English text as
-  a *reference column only* + our SRW OE terminology glossary for shared
-  series terms. Polish text is written fresh from Japanese.
-- **First phase:** technical proof first — extraction round-trip and a
-  Polish font prototype — translator files after that.
-- **Font ambition:** decided after the prototype (fullwidth remap, like the
-  shipped English build, vs. half-width/VWF GS injection).
-
-## Prior art
-
-We build on the MIT-licensed [retro-trans/SRW-Z](https://github.com/retro-trans/SRW-Z)
-project (English fan translation, v0.9.88). An audited core of its toolchain
-and docs is vendored, pinned at commit `fed4c8b…`, under
-[`vendor/retro-trans/`](vendor/retro-trans/) with `LICENSE` and
-`PROVENANCE.md`. Summary and reuse policy: [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md).
-
-## Layout
-
-| Path | Contents |
+| Path | What it is for |
 |---|---|
-| `docs/STATUS.md` | current state, phases, blockers, unknowns |
-| `docs/PRIOR_ART.md` | retro-trans survey: pipeline, font state, what we reuse |
-| `docs/TEXT_SURFACES.md` | where all the game's text lives (not just `stage.bin`): files, formats, constraints |
-| `docs/FONT_RESEARCH.md` | Polish half-width font: verified renderer landmarks, master-font stamping design, prototype plan |
-| `docs/EXPERIMENT_LOG.md` | every test, with exact counts/hashes |
-| `vendor/retro-trans/` | pinned upstream core tools + docs (do not edit in place) |
-| `tools/` | our own wrappers/adapters and the owner kit builder (as they arrive) |
-| `local/` (ignored) | extracted game files, virtual images, build outputs — never committed |
+| `AGENTS.md` | project-specific working rules and current gates |
+| `docs/STATUS.md` | concise current status; the old suspension note is history |
+| `docs/LIMITY_Z.md` | measured text limits and package delivery receipts; latest section is **§30** (package v24 is measured in §29) |
+| `build/plik_dla_tlumacza/README.md` | instructions for the current translator package |
+| `docs/FONT_RESEARCH.md` | font design, kits and owner-confirmed PCSX2 results |
+| `docs/HD_ROADMAP.md` | selected D pipeline, target scope and closure criteria |
+| `docs/TEXTURE_PIPELINE.md` | decoding, naming and validation boundaries for textures |
+| `docs/EXPERIMENT_LOG.md` | dated tests, hashes, negative results and receipts |
+| `docs/PRIOR_ART.md` | retro-trans survey and reuse policy |
 
-No game data is distributed: every deliverable is a patch applied to the
-user's own legally obtained copy. Not affiliated with Bandai Namco.
+## Prior art and layout
+
+We build on the MIT-licensed
+[retro-trans/SRW-Z](https://github.com/retro-trans/SRW-Z) project. An audited
+core of its toolchain and docs is vendored, pinned at commit `fed4c8b…`, under
+[`vendor/retro-trans/`](vendor/retro-trans/) with `LICENSE` and
+`PROVENANCE.md`; do not edit vendored files in place.
+
+The project owns `tools/`, `kit/`, `tests/`, the translator package in
+`build/` and documentation in `docs/`. `local/`, `google_drive/` and generated
+HD deliverables are ignored and must not be committed. No proprietary game
+binaries, screenshots or derived game builds are distributed; every patch is
+applied to the owner's own legally obtained copy. Not affiliated with Bandai
+Namco.

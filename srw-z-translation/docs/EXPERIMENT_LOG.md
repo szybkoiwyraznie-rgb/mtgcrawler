@@ -900,3 +900,41 @@ Rozpoczęty diagnostyczny skan wszystkich plików został zatrzymany po tej
 korekcie; nie uznano go za wynik pełnego dekodowania ani upscalingu. Wcześniejszy
 raport `inventory-d` pozostaje `--dry-run` z 10 112 picture i 0 przetworzonych.
 Szczegóły zakresu zapisano w [`HD_ROADMAP.md`](HD_ROADMAP.md).
+
+## 2026-12-29 — pakiet v24, potwierdzenie czcionki i synchronizacja dokumentacji
+
+**Potwierdzone (dowód właściciela):** kit polskiej czcionki v5 został
+przetestowany przez właściciela w PCSX2 28.12.2026. Pangram na trasie Rand
+wyświetlił wszystkie 18 polskich liter, a przycinanie Ó/Ą zostało naprawione.
+Potwierdzona jest ścieżka dialogowa; ścieżka menu/bold nie ma osobnego zrzutu.
+Szczegóły i hashe: [`FONT_RESEARCH.md`](FONT_RESEARCH.md).
+
+**Potwierdzone (dane gry i testy narzędziowe):** aktualny pakiet tłumacza to
+**v24**, JP→PL, 204 sceny / 99 199 linii i **97 785 pól `PL:`**
+(68 220 + 29 565). Pomiar cytatów i dostawa v24: `LIMITY_Z.md` §29; testy
+narzędziowe z tego raportu: 91/91 OK, 1 pominięty. Oryginalne wgranie na Drive
+to `plik_dla_tlumacza_v24.zip`, id `1B_JW5F8F8_MuuUW9JwecMGTQcimGPCCh`.
+
+**Potwierdzone (dokumentacja):** zsynchronizowano `README.md` i `AGENTS.md`
+projektu oraz instrukcję pakietu z aktualnym stanem. Builder paczki został
+zaktualizowany, więc kolejna kompilacja nie przywróci starych zdań o oczekiwaniu
+na test czcionki ani o całkowitym braku importerów widoków. Po synchronizacji
+README lokalna paczka v24 ma 3 553 549 B, SHA-256
+`0f7177c1fb59090174935eb484d567fc44e212eacc77c4eabfa49b33d076dd0b`,
+md5 `6bf09f2ffac900971faae08de1505bdc`; `sceny.zip` i `widoki.zip` są bez zmian.
+Nie wykonano ponownego wgrania na Drive. Szczegóły: `LIMITY_Z.md` §30.
+
+**Granice walidacji:** nie jest to test pełnego przetłumaczonego ISO ani
+niezależny test PCSX2 w sandboxie. Dla pipeline’u HD nadal obowiązuje wybrany
+wariant D, brak nowych kandydatów oraz `complete=false` i
+`runtime_validated=false`; raport właściciela o teście gry pozostaje osobnym
+dowodem. Aktualny stan: [`STATUS.md`](STATUS.md) i
+[`HD_ROADMAP.md`](HD_ROADMAP.md).
+
+**Kontrola po synchronizacji (2026-12-29):** `py_compile` buildera i narzędzia
+przepakowującego przeszedł; CRC wszystkich trzech archiwów ZIP przeszły, a
+README w `plik_dla_tlumacza.zip` jest identyczny z plikiem w `build/`.
+Zestaw bez modułów graficznych: **103 testy OK, 6 pominiętych**. Pełny
+`unittest discover` wykonał 108 testów, ale 5 modułów tekstur nie zaimportowało
+się z powodu braku `numpy` w środowisku; nie jest to wynik testu PCSX2 ani
+walidacja pipeline’u HD.

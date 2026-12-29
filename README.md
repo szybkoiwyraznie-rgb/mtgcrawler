@@ -5,15 +5,39 @@ Fan-made, non-commercial translation projects for **Super Robot Wars**
 project directory** with its own toolchain, translation package, documentation
 and tests.
 
-> **No game data here.** This repository contains and distributes **no game
-> files** (no ISOs, no DLC, no extracted assets, no bundles) — every patch kit
-> works on your own legally obtained copy of the game. Not affiliated with
-> Bandai Namco.
+> **No proprietary game binaries here.** This repository does not distribute
+> ISOs, DLC, game containers, saves, screenshots or derived game builds. Every
+> patch kit works on your own legally obtained copy of the game. Extracted game
+> text and non-binary indices may be committed under the owner's policy; game
+> files themselves stay on Drive or in ignored local storage. Not affiliated
+> with Bandai Namco.
 
-## Where the work stands (2026-12-27)
+## Current project status (2026-12-29)
 
-**SRW Y (PC, 2025) is the active project, and the translation is arriving in
-batches.** Four returns have been bound, validated and packaged: **PL1**
+**SRW Z is the active project.** Its Japanese → Polish translator package is
+**v24** (204 scenes / 99,199 lines; 97,785 `PL:` slots), and its HD texture
+track uses the owner-selected **D = Real-ESRGAN Anime 6B ONNX x4** pipeline for
+mechs and portraits. The Polish font was confirmed by the owner in PCSX2 for
+the dialogue path on 2026-12-28; the menu/bold path and a complete translated
+ISO are not thereby validated. The HD target is approximately 4–5 thousand
+mech/portrait bitmaps, not all 10,112 detected pictures, and no more candidate
+packages should be generated. Current details and validation boundaries:
+[`srw-z-translation/README.md`](srw-z-translation/README.md),
+[`srw-z-translation/docs/STATUS.md`](srw-z-translation/docs/STATUS.md),
+[`srw-z-translation/docs/HD_ROADMAP.md`](srw-z-translation/docs/HD_ROADMAP.md).
+
+**SRW Y is separate and its translation is closed at 100 %.** PL14 (674 bundles,
+116,359/116,359 scene lines and 44,184/44,184 table elements) and its reading
+edition were delivered; the remaining item is the owner's in-game check of
+PL14. It is not the current SRW Z work target. **SRW OE remains complete**
+(2026-10-26), with changes only for owner bug reports. See
+[`PROJECTS.md`](PROJECTS.md) for the registry.
+
+## Historical SRW Y delivery snapshot (2026-12-27)
+
+At this historical snapshot, **SRW Y (PC, 2025) was the active project and its
+translation was arriving in batches.** Four returns have been bound, validated
+and packaged: **PL1**
 (26,279 filled slots, 2026-10-28), **PL2** (64,833 filled slots, 2026-11-04),
 **PL13** (częściowa zwrotka Y_PL5, 2026-12-27) and **PL14** (pełna zwrotka
 Y_PL6, 2026-12-27). The current kit is **PL14**: scenes **116,359 / 116,359
@@ -109,11 +133,15 @@ the full delivery record is
 
 | Directory | Game | Platform | Languages | Status |
 |---|---|---|---|---|
-| [`srw-y-translation/`](srw-y-translation/) | SUPER ROBOT WARS Y (Steam `1909950`, PC build v1.4.0 + all DLC) | PC (Unity/IL2CPP) | Polish | **main project** — two translator returns in (PL1, PL2): 64,833 of 138,736 `PL:` slots filled; PL2 patch and PL2 reading editions delivered; awaiting the rest of the translation and the in-game check |
+| [`srw-y-translation/`](srw-y-translation/) | SUPER ROBOT WARS Y (Steam `1909950`, PC build v1.4.0 + all DLC) | PC (Unity/IL2CPP) | Polish | **translation complete at 100 % (PL14)** — patch and reading edition delivered; only the owner's in-game check of PL14 remains; not the active SRW Z work target |
 | [`srw-oe-translation/`](srw-oe-translation/) | Super Robot Taisen: Operation Extend (`NPJH50521`, Japanese 1.08) | PSP | English, Polish | **complete (2026-10-26)** — EN kit v17; full Polish translation **v4.6**; further work only on owner bug reports from the game |
-| [`srw-z-translation/`](srw-z-translation/) | Super Robot Wars Z (`SLPS-25887`, original Japanese release) | PS2 | Polish | suspended by the owner (2026-10-24) — half-width Polish font prototype built, PCSX2 test not run; resume point in its `docs/STATUS.md` |
+| [`srw-z-translation/`](srw-z-translation/) | Super Robot Wars Z (`SLPS-25887`, original Japanese release) | PS2 | Polish | **active project (2026-12-29)** — translator package v24 plus selected D HD texture pipeline; font dialogue path owner-confirmed in PCSX2; full runtime and complete texture coverage remain unvalidated |
 
-## SRW Y — the active project
+## SRW Y — historical delivery notes (translation complete at 100 %)
+
+The detailed notes below are a dated delivery/history snapshot, not the current
+project priority. The current workspace status is at the top of this README and
+in [`PROJECTS.md`](PROJECTS.md).
 
 Polish translation of **SUPER ROBOT WARS Y** (Bandai Namco Forge Digitals, 2025)
 running on the owner's final PC build v1.4.0 + all DLC. Translated **fresh from
@@ -227,6 +255,7 @@ The repository started as `mtgcrawler`, a research workspace; the SRW OE
 translation grew inside the self-contained `srw-oe-translation/` folder, and
 since 2026-10-24 the repository is organised as a multi-title workspace. SRW OE
 was the main project until 2026-10-26, when it was declared complete and SRW Y
-(registered on 2026-10-25) took over. The full work history — hundreds of
-experiments with hashes and conclusions — lives in each project's
-`docs/EXPERIMENT_LOG.md`.
+(registered on 2026-10-25) took over. SRW Y's translation later reached 100 %;
+SRW Z was resumed and is the active project as of 2026-12-29. The full work
+history — hundreds of experiments with hashes and conclusions — lives in each
+project's `docs/EXPERIMENT_LOG.md`.

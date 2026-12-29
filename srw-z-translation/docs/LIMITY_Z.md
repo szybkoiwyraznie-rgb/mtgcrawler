@@ -1,5 +1,14 @@
 # Limity tekstu w SRW Z — co zmierzono, a czego nie
 
+> **Aktualny odczyt (2026-12-29):** sekcje 1–8 opisują stan pakietu v4 i są
+> historią pomiarów. Aktualny pakiet to **v24 (§29)**, a §30 zapisuje
+> synchronizację README; późniejsze sekcje §12 i §23–§29 zastępują
+> wcześniejsze otwarte punkty dotyczące relokacji, pól nazw, tokenów i cytatów. Czcionka: właściciel potwierdził ścieżkę dialogową
+> w PCSX2 28.12.2026 (§5 jest historyczne — patrz `FONT_RESEARCH.md`, kit v5).
+> Kolumna EN została usunięta od v7; importer widoków jest częściowy, a nie
+> brakujący dla wszystkich powierzchni. Nie czytaj wcześniejszych „otwartych”
+> list jako aktualnego stanu bez tego odczytu.
+
 Odpowiedź na pytanie „ile można napisać w każdym elemencie” dla SRW Z.
 Dokument zastępuje liczby, które pakiet dla tłumacza (v3) podawał bez
 podstaw: `do 270 znaków` dla scen i cytatów bitewnych (stałe przepisane
@@ -1482,3 +1491,28 @@ się o dokładnie 12 px (jedna kolumna — zaokrąglenie przy odejmowaniu
   `83dc6617fb25fde489f8ceb15d0f3ffc` (zgodny z lokalnym):
   https://drive.google.com/file/d/1B_JW5F8F8_MuuUW9JwecMGTQcimGPCCh/view?usp=drivesdk
 - To pomiar na danych gry i testy narzędziowe, nie PCSX2.
+
+## 30. Synchronizacja dokumentacji README (2026-12-29)
+
+Po scaleniu raportów o czcionce i pipeline’u HD zsynchronizowano instrukcję
+`build/plik_dla_tlumacza/README.md` z aktualnym stanem: potwierdzenie czcionki
+dotyczy ścieżki dialogowej, a widoki mają częściowy importer, nie całkowity
+brak narzędzia. `tools/build_translator_package.py` został zaktualizowany, więc
+kolejny build nie przywróci dawnych zdań. Przepakowano wyłącznie README w
+istniejącej paczce; `sceny.zip` i `widoki.zip` pozostały bajtowo identyczne, a
+liczba pól `PL:` nadal wynosi **97 785**.
+
+- Lokalna paczka dokumentacyjna v24: **3 553 549 B**, SHA-256
+  `0f7177c1fb59090174935eb484d567fc44e212eacc77c4eabfa49b33d076dd0b`,
+  md5 `6bf09f2ffac900971faae08de1505bdc`.
+- `sceny.zip`: 2 562 823 B, SHA-256
+  `03625e7aaf021ff03db56dc5cbc3e2f3ff06bbdced61723884456267d3361359`;
+  `widoki.zip`: 982 236 B, SHA-256
+  `955ddff9ef74dd0a60d1241bfa76c8a3fb3697b7dd45aafec04f6d49a07c1a4e`.
+- Oryginalne wgranie v24 na Drive (`1B_JW5F8F8_MuuUW9JwecMGTQcimGPCCh`,
+  3 553 253 B, md5 `83dc6617fb25fde489f8ceb15d0f3ffc`) pozostaje receipt z §29.
+  **Nie wykonano ponownego wgrania po tej synchronizacji dokumentacji**; jeśli
+  paczka ma trafić do tłumacza, należy jawnie wydać nowy artefakt i zapisać jego
+  identyfikator.
+- To wyłącznie synchronizacja dokumentacji i testy narzędziowe, nie test
+  PCSX2 ani nowa walidacja tłumaczenia.

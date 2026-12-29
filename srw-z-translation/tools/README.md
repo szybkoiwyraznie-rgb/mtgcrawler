@@ -38,8 +38,11 @@ and invokes the fixed-D `srwz_final.py` entry point. See `../kit/README_HD.txt`
 and `../kit/WHEELS.md`. The HD kit is local extraction/scaling, not runtime
 validation or a claim of complete texture coverage.
 
-Still to come: the production patch kit (full translation package, all
-text surfaces) once phases 1–2 close — see `../docs/STATUS.md`.
+The translator package is now **v24** (JP→PL only); see
+`../build/plik_dla_tlumacza/README.md` and `../docs/LIMITY_Z.md` §§29–30. A full
+all-surface production patch kit and complete runtime validation remain open —
+see `../docs/STATUS.md`. The selected HD pipeline is D; xBRZ is historical
+reference only.
 
 ## Translator package
 

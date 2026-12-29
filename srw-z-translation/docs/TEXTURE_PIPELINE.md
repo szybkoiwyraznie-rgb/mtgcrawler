@@ -1,4 +1,10 @@
-# SRW Z — lokalny pipeline tekstur i xBRZ
+# SRW Z — lokalny pipeline tekstur i dekodowanie
+
+> **Aktualny kierunek:** [`HD_ROADMAP.md`](HD_ROADMAP.md) — wybrany wariant
+> **D = Real-ESRGAN Anime 6B ONNX x4** dla mechów i portretów, bez nowych
+> kandydatów. Poniższy dokument opisuje wspólny dekoder i historyczny wariant
+> xBRZ; nie jest aktualną roadmapą D. Właściciel zgłosił test wybranego D w
+> grze, ale nie wykonano niezależnego testu PCSX2 w sandboxie.
 
 ## Zakres i granice walidacji
 
@@ -12,7 +18,9 @@ PSMT8H, PSMT4HL/HH oraz PSMCT16/24/32, hashe GS i prawdziwe skalowanie xBRZ.
 dekodowania PSMT4/PSMT8 i hashe dla konkretnych kontroli. **Niepotwierdzone:**
 universalny dekoder wszystkich formatów i regionów, autorytatywne skojarzenia
 TEX0/CLUT/TEXA, działanie podmian w emulatorze i kompletny pakiet 4K. Nie ma
-dowodu runtime od właściciela.
+niezależnego dowodu runtime z sandboxa. Osobny raport właściciela o teście
+wybranego D w grze jest zapisany w `HD_ROADMAP.md`; nie jest to dowód dla
+historycznego wariantu xBRZ ani dla kompletnego pakietu.
 
 Stare skrypty w `tools/experiments/`, `tools/extract_upscale_all.py` i
 `tools/upscale_4k.py` są historią eksperymentów. Nie należy ich używać jako
@@ -25,6 +33,10 @@ zatwierdzonego pipeline'u ani zastępować prawdziwego xBRZ przez NEAREST.
   jawnie wybrana paleta, hashe XXH3 i nazwy podmian.
 - `tools/srwz_pipeline.py` — lokalne ekstrakcja jednego kandydata, manifest,
   opcjonalne xBRZ i opcjonalne przezroczyste dopełnienie canvasu.
+- `tools/srwz_realesrgan.py`, `tools/srwz_final.py` i
+  `tools/build_hd_kit.py` — aktualny wariant D: model ONNX z kontrolą hasha,
+  kafelkowanie, niezależna alfa Lanczos i samodzielny instalator; nie są to
+  historyczne kandydaty xBRZ.
 - `tools/srwz_batch.py` — batch ISO/katalogu, strukturalne widoki raw/BanLZ,
   kandydackie replacements, `report.json` i `coverage.json`.
 - `tools/srwz_extras.py` — jawne mapy kategorii, jawne powiązania obraz→CLUT,
