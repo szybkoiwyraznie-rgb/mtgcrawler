@@ -39,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 21
+VERSION = 22
 
 KAGI = u'「'
 PAREN = u'（'
@@ -340,7 +340,8 @@ VBASE, FOFF = 0x100000, 0x1A80        # VA -> file offset for a flat ELF
 SPIRIT_TABLE_VA = 0x3FA290
 SPIRIT_TABLE_STRIDE = 0x10
 SPIRIT_TABLE_MAX = 64
-_SPIRIT_BLOCK = (0x335000, 0x338800)  # plausible string-block window
+_VA_RANGE = (0x100000, 0x2000000)     # anything inside the loaded image
+_SPIRIT_PLACEHOLDER = ('－－', '？？？？', '---', '???')
 
 
 def elf_string(raw: bytes, va: int) -> str | None:
@@ -372,58 +373,66 @@ def load_spirit_table(raw: bytes) -> list[dict]:
         name_va, kanji_va, desc_va, _x = struct.unpack_from('<4I', raw, off)
         name = elf_string(raw, name_va)
         desc = elf_string(raw, desc_va)
-        if not name or not desc or not (_SPIRIT_BLOCK[0] <= name_va <
-                                        _SPIRIT_BLOCK[1]):
+        lo, hi = _VA_RANGE
+        if (not name or not desc or not (lo <= name_va < hi)
+                or not (lo <= desc_va < hi)
+                or not (kanji_va == 0 or lo <= kanji_va < hi)):
             misses += 1
             if rows and misses >= 2:
                 break
             continue
         misses = 0
-        kanji = elf_string(raw, kanji_va) or ''
+        if name.strip() in _SPIRIT_PLACEHOLDER:
+            continue
         rows.append({
             'name': name,
-            'kanji': kanji,
+            'kanji': elf_string(raw, kanji_va) or '',
             'text': desc,
             'off': name_va,
             'index': i,
-            'kind': 'spirit' if kanji and len(kanji) == 1 else 'ability',
+            # every row of this table is a spirit command; the pilot
+            # abilities come from the string block instead
+            'kind': 'spirit',
         })
     return rows
 
 
 def _scan_spirit_block(raw: bytes) -> list[dict]:
-    """Fallback: name/description pairs straight out of the string block.
+    """Fallback: name/description pairs straight out of the skills block.
 
-    Only used when the record table cannot be read (e.g. a relocated ELF).
-    Unlike the v19 version this keeps one-character names and single-line
-    descriptions - those were exactly what the spirit commands were lost on.
+    NOTE the addressing: 0x335E50-0x337740 are FILE OFFSETS, not virtual
+    addresses (upstream's `ui_batch2.py` / `elf_ui_en.py` list them the same
+    way - the VA of "底力" is 0x434470, its file offset 0x335EF0).  Going
+    through the VA mapping here reads code and yields mojibake.
+
+    Used for the pilot abilities, which are not in the record table.  Unlike
+    the v19 version it keeps one-character names and single-line
+    descriptions.
     """
     start, end = 0x335E50, 0x337740
-    off = start - VBASE + FOFF
-    limit = end - VBASE + FOFF
     strings = []
-    while off < limit:
-        nul = raw.find(b'\x00', off, limit)
+    off = start
+    while off < end:
+        nul = raw.find(b'\x00', off, end)
         if nul < 0:
             break
         if nul > off:
             try:
-                strings.append((start + (off - (start - VBASE + FOFF)),
-                                raw[off:nul].decode('cp932')))
+                strings.append((off, raw[off:nul].decode('cp932')))
             except UnicodeDecodeError:
                 pass
         off = nul + 1
     rows = []
     for i in range(len(strings) - 1):
-        va, s1 = strings[i]
-        _va2, s2 = strings[i + 1]
+        off, s1 = strings[i]
+        _o2, s2 = strings[i + 1]
         if not (1 <= len(s1) <= 8) or not JP.search(s1):
             continue
         if '\n' in s1 or any(c in s1 for c in '（）。、「」'):
             continue
         if len(s2) < 4 or not JP.search(s2):
             continue
-        rows.append({'name': s1, 'kanji': '', 'text': s2, 'off': va,
+        rows.append({'name': s1, 'kanji': '', 'text': s2, 'off': off,
                      'index': len(rows), 'kind': 'ability'})
     return rows
 
@@ -439,16 +448,22 @@ def load_spirits(path: Path) -> tuple[list[dict], list[dict]]:
     with open(path, 'rb') as f:
         raw = f.read()
 
-    spirits = load_spirit_table(raw)
-    if len(spirits) < 10:                      # table unreadable -> fallback
+    commands = load_spirit_table(raw)
+    # Pilot abilities are NOT in the record table - they are the remaining
+    # name+description pairs of the string block, minus everything the table
+    # already covers (same name or same description).
+    scanned = _scan_spirit_block(raw)
+    used = {r['name'] for r in commands} | {r['text'] for r in commands}
+    abilities = [dict(r, kind='ability') for r in scanned
+                 if r['name'] not in used and r['text'] not in used]
+    if len(commands) < 10:                     # table unreadable -> fallback
         print(f'  spirit table at {SPIRIT_TABLE_VA:#x}: only '
-              f'{len(spirits)} rows, falling back to the string-block scan')
-        spirits = _scan_spirit_block(raw)
+              f'{len(commands)} rows, falling back to the string-block scan')
+        spirits = scanned
     else:
-        print(f'  spirit table: {len(spirits)} rows '
-              f'({sum(1 for r in spirits if r["kind"] == "spirit")} spirit '
-              f'commands, {sum(1 for r in spirits if r["kind"] == "ability")} '
-              f'abilities)')
+        spirits = commands + abilities
+        print(f'  spirit table: {len(commands)} spirit commands, '
+              f'{len(abilities)} pilot abilities from the string block')
 
     # Also get spirit descriptions from the ELF text segments
     elf_rows = extract_elf_text_rows(path)
@@ -1111,13 +1126,10 @@ ABILITY_NAME_LIMIT_TEXT = (
 # game draws in the ability grid instead of the spirit menu column.  Keep this
 # list in one place: it is what makes 7 vs 10 decidable.
 SPIRIT_COMMAND_NAMES = frozenset((
-    '愛', '勇気', '分析', '感応', '集中', 'てかげん', '直撃', '加速',
-    '迅速', '覚醒', '熱血', '魂', 'ひらめき', '鉄壁', '必中', '不屈',
-    '狙撃', '幸運', '努力', '気合', '激励', '応援', '祝福', '再動',
-    '補給', '信頼', '絆', '根性', 'ド根性', '奇襲', 'かく乱', '偵察',
-    '威圧', '希望',
+    '感応', '集中', '必中', '直感', 'ひらめき', '不屈', '鉄壁', '根性', 'ド根性', '幸運', '努力',
+    'てかげん', '狙撃', '直撃', '加速', '迅速', '熱血', '魂', '覚醒', '愛', '勇気', '気合', '気迫',
+    '激励', '偵察', '分析', '脱力', 'かく乱', '信頼', '友情', '絆', '祝福', '応援', '補給', '希望',
 ))
-
 
 def spirit_name_limit_text(jp_name: str, kind: str | None = None) -> str:
     """`limit:` line for a spirit/ability name: 7 for a spirit command, 10 else.

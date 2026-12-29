@@ -1247,3 +1247,70 @@ sama bierze z tabeli wszystkie wiersze, także te 13.
   https://drive.google.com/file/d/1Q7wOcJW1bBVwLDKcPuugQiGkdNr7hym5/view?usp=drivesdk
 * To testy narzędziowe, nie PCSX2 — zachowania w emulatorze nie
   potwierdzamy bez dowodu od właściciela.
+
+## 27. v22 (2026-12-29) — cała tabela duchów z prawdziwego ELF (35 komend)
+
+Właściciel: *„PEŁNE ROZPAKOWANE ISO JEST NA DRIVE!!!! w katalogu
+SRW/SRWZ/rozpakowane ISO/”* — i miał rację, że nie trzeba o to pytać:
+`SLPS_258.87` leży tam od początku, a lokalizacja była zapisana w
+`srw-z-translation/AGENTS.md`. Teraz jest też w **root `AGENTS.md`**
+(sekcja „Game files: never ask the owner again”), w `README.md` projektu i
+w inwentarzu z sumami w `AGENTS.md` projektu — z folder ID i przepisem na
+pobranie connectorem.
+
+### 27.1 Co pokazał prawdziwy plik
+
+`SLPS_258.87` (3 471 624 B, md5 `6789e0507c6180c7253a7984b93885bc`)
+pobrany connectorem do ignorowanego `google_drive/`. Tabela `0x3FA290`
+(strides `0x10`) ma **35 komend ducha** i placeholder `？？？？`:
+
+感応, 集中, 必中, 直感, ひらめき, 不屈, 鉄壁, 根性, ド根性, 幸運, 努力,
+てかげん, 狙撃, 直撃, 加速, 迅速, 熱血, 魂, 覚醒, 愛, 勇気, 気合, 気迫,
+激励, 偵察, 分析, 脱力, かく乱, 信頼, 友情, 絆, 祝福, 応援, 補給, 希望
+
+Dwie rzeczy, których nie dało się odgadnąć i dlatego ich nie zgadywaliśmy:
+komenda obniżająca morale wroga to **`脱力`**, nie „威圧” (takiej komendy w
+grze nie ma), a `根性` ma opis „自機のＨＰが最大ＨＰの３０％回復する。”, nie
+„自分のＨＰを…”. Kolumna `kanji` w tabeli to komórka paska i **nie jest
+testem typu pola** (np. 感応 → `必`, 祝福 → `幸`; kilka komend dzieli jedną
+komórkę) — typ bierzemy ze źródła: tabela = komenda ducha, blok umiejętności
+= umiejętność pilota.
+
+### 27.2 Pułapka adresowa (dlaczego wcześniej „nie było” stringów)
+
+Adresy z upstreamu `0x335E50–0x337740` to **offsety w pliku, nie VA**
+(`底力` ma VA `0x434470`, offset `0x335EF0`). Loader czytający ten zakres
+przez mapowanie VA→offset dostawał kod MIPS i mojibake. Poprawione:
+`_scan_spirit_block()` czyta offsety, tabela dalej VA (`0x3FA290`).
+
+### 27.3 Co jest w paczce v22
+
+* `06_spirity.md`: **71 nazw = 35 komend ducha (limit 7) + 36 umiejętności
+  pilota (limit 10)**, 142 elementy; elementy `91–142` to nowe pary,
+  `1–90` nietknięte.
+* Doszło 26 wierszy: 16 komend (必中, 直感, 根性, ド根性, 気合, 気迫, 激励,
+  偵察, 脱力, 信頼, 友情, 絆, 祝福, 応援, 補給, 希望) i 10 umiejętności
+  (ブロッキング, ＳＰ回復, 闘争心, 戦意高揚, 気力限界突破, Ｅセーブ,
+  精神耐性, ゲーマー, ゲームチャンプ, ２回行動).
+* Filtr umiejętności: para liczy się tylko wtedy, gdy opis **kończy się
+  `。`** — bez tego wpisy-aliasy (`強化人間` → „ニュータイプ（Ｘ）”) wiozłyby
+  nazwę w miejscu opisu. Placeholdery `－－`/`？？？？` odrzucone.
+* `05_umiejetnosci.md`: **52** wiersze z adnotacją „element zbędny …” (te
+  same opisy są teraz w `06`); numeracja i 884 elementy bez zmian.
+* Pola `PL:`: **68 220 + 29 565 = 97 785**.
+* `SPIRIT_COMMAND_NAMES` = dokładnie te 35 nazw (test pilnuje zgodności z
+  `build/spirit_table.json`); `build/spirit_table.json` (71 wierszy, japońskie
+  napisy + adresy, 0 kodu gry) jest w repo, żeby kolejna sesja nie musiała
+  pobierać ELF-a, by odtworzyć tabelę.
+
+### 27.4 Weryfikacja i dostawa
+
+* testy: **77/77 OK** (1 pominięty — brak lokalnego `compdata.bn`);
+  `tests/test_q19_spirits.py` ma 20 testów, w tym 5 na **prawdziwym ELF-ie**
+  (35 komend, zgodność z listą nazw, odrzucone placeholdery, aliasy nie
+  stają się umiejętnościami) — pomijane, gdy `google_drive/SLPS_258.87`
+  nie jest pobrany.
+* `tools/extract_spirit_table.py` liczy oba źródła (tabela + blok),
+  ma `--self-test` bez pliku gry; `tools/add_spirits_to_package.py` dokłada
+  wiersze do dostarczonej paczki i oznacza duplikaty w `05`.
+* To testy narzędziowe, nie PCSX2.

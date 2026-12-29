@@ -15,12 +15,29 @@ workflow, multi-title rules), then this file, `README.md`, `docs/STATUS.md`,
 ## Game data handling (OE model, owner decision 2026-10-24)
 
 - The owner's `SLPS-25887` ISO (~3.7 GB) stays on the owner's PC. **Never**
-  ask for it, never download it to the sandbox, never commit it or any
+  ask for it, never download it to the sandbox, never commit the ISO or any
   extracted game file, save, screenshot or derived build.
-- Work in the sandbox on individual extracted files from the owner's Drive
-  tree (`SRW/SRWZ/rozpakowane ISO`). Download only the files a given step
-  needs, into the ignored `local/`; record Drive ID, size and SHA-256 in
-  `docs/EXPERIMENT_LOG.md` or a receipt before processing them.
+- **The unpacked ISO is already on Drive** — `SRW/SRWZ/rozpakowane ISO/`
+  (folder id `1ujHDKXOlj_OtgY-A9i53JhS7Fuw14D1g`, parent folder `SRWZ` =
+  `1HnENcLdKxc_2j3k5CBewUhyvYrXFhKl0`). Contents, measured 2026-12-29:
+
+  | file | size | md5 |
+  |---|---|---|
+  | `SLPS_258.87` (boot ELF) | 3 471 624 B | `6789e0507c6180c7253a7984b93885bc` |
+  | `IOPRP310.IMG` | 278 353 B | `101e423a9b898a22de8978a0ecc4355d` |
+  | `SYSTEM.CNF` | 57 B | `c38ed2304a28d073d74bd774fed9be41` |
+  | `vmap.dat` | 3 072 B | `43e02bfc9bd041c270d64b0584a8a21c` |
+  + directories `DATA`, `EFF`, `HEDBDY`, `KURODATA`, `MAP`, `AID_DATA`,
+  `MODULES`, `btl`.
+
+  Fetch with the `google_drive` connector: `list_files` with
+  `q="'<folder id>' in parents"`, then `download_file`. The file lands in
+  `<workspace>/google_drive/`, which is git-ignored (root `.gitignore`).
+  **A session that says "no game files in the sandbox" without checking this
+  folder first is wrong** (owner complaint, 2026-12-29). Record Drive ID,
+  size and SHA-256 in `docs/EXPERIMENT_LOG.md` or a receipt before use.
+- Work on individual extracted files rather than the whole ISO; download what
+  a step needs and no more.
 - Deliverables that touch the real image are owner-side kits (`PATCH.bat` +
   tools + translation package). The kit must write a **new** image and
   never modify the owner's original in place; it should print/keep logs and

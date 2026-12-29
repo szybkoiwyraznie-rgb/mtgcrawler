@@ -11,6 +11,18 @@
 5. Use `git` for commits/pushes and `gh` for PRs. Work and push **only on the branch assigned to this session**, never a historical branch named in old notes or `main`. Do not merge/close a PR unless the user asks.
 6. This requirement **does not permit uploading proprietary game *binaries* — ISO/EDAT/CPK/BIN/DAT/PBP, Unity bundles/assets, assemblies/metadata files, saves, screenshots, or derived game builds — to GitHub**. Keep those ignored/local and exchange them through Drive. **Extracted game text is allowed and expected in Git** (owner decision, 2026-11-09: "tekst gry może spokojnie być zapisany w repo; nie chcę tylko plików binarnych") — dialogue/table text, mission text, dictionary entries, id mappings and derived indices belong in the repository next to the translation package, tests, findings and delivery manifests.
 
+## Game files: never ask the owner again — they are on Drive
+
+**WYMÓG WŁAŚCICIELA (2026-12-29):** *„nie wiem czemu co sesję muszę pisać ci to samo — nie możesz sobie tego wyryć gdzieś w dokumentacji?”*. Każdy agent pracujący w tym repozytorium czyta ten punkt **przed** pierwszą prośbą o pliki gry.
+
+Właściciel trzyma **pełne rozpakowane ISO** na Google Drive. Zanim napiszesz „brakuje mi plików gry” — sprawdź tam:
+
+| projekt | ścieżka na Drive | folder ID |
+|---|---|---|
+| SRW Z (`srw-z-translation/`) | `SRW/SRWZ/rozpakowane ISO/` (w `SRW/SRWZ/`) | `1ujHDKXOlj_OtgY-A9i53JhS7Fuw14D1g` |
+
+Pobieranie: connector `google_drive` → `download_file` (albo `list_files` z `q="'<folder id>' in parents"`, `search_files` z `q="name = 'SLPS_258.87'"`). Plik ląduje w `google_drive/` w katalogu roboczym, który jest **ignorowany przez git** — nigdy nie wolno go commitować ani wrzucać z powrotem jako binarki. Dokładny inwentarz i sumy kontrolne: `srw-z-translation/AGENTS.md` § „Game data handling”.
+
 ## Owner clarification for SRW Y (2026-10-28)
 
 For SRW Y, preserve reusable non-binary workshop data, translator bindings,

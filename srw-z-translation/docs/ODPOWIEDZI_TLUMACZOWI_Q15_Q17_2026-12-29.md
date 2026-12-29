@@ -1,7 +1,7 @@
-# Odpowiedzi dla Tłumacza — Q15, Q16, Q17 (pakiet v21, 2026-12-29)
+# Odpowiedzi dla Tłumacza — Q15, Q16, Q17 (pakiet v22, 2026-12-29)
 
 > Wersja doprecyzowana po uwadze właściciela („nie wiem, ile mają mieć te
-> pola”). Liczby i źródła: `LIMITY_Z.md` §23, §24, §25, §26. Paczka: **v21**.
+> pola”). Liczby i źródła: `LIMITY_Z.md` §23, §24, §25, §26, §27. Paczka: **v22**.
 
 ## Najważniejsze: nie liczysz nic sam
 
@@ -89,24 +89,23 @@ W `limit:` tych elementów jest teraz wprost „nie dotyczy … zostaw puste”.
 Pasek spiritów dostanie osobny mechanizm: dwuliterowe kody, 2 × 12 px =
 jedna komórka 24 px.
 
-## Co jeszcze warto wiedzieć w v21
+## Co jeszcze warto wiedzieć w v22
 
 - `tokeny:` jest w każdym elemencie, który ma znaczniki (m.in. `％` w opisach
   umiejętności, ikony `<0>`, `<27>`, `<28>`); wpisane tam tokeny muszą zostać
   identyczne. `＜…＞` już się tam nie pojawia.
-- Pola `PL:`: **68 220** (sceny) + **29 528** (widoki) = **97 748**.
-  Elementy mają te same numery co w v20; Twoja dotychczasowa praca zostaje
-  ważna. Ubyło 18 pól, bo 36 opisów umiejętności było w paczce **dwa razy**
-  (`05` i `06`) — teraz liczą się raz, w `06`, pod nazwą ducha; w `05`
-  zostały po nich elementy z adnotacją „(element zbędny … nie tłumacz tutaj)”.
-- `06_spirity.md` ma teraz **45 nazw**: 26 umiejętności pilota i **19 komend
-  ducha** (doszły 熱血, 魂, ひらめき, 不屈, 鉄壁, 狙撃, 幸運, 努力, かく乱
-  — elementy `73–90`). Każda komenda ma limit **7 znaków**, każda
-  umiejętność **10**.
+- Pola `PL:`: **68 220** (sceny) + **29 565** (widoki) = **97 785**.
+  Elementy `1–72` w `06` i całe `05` mają te same numery co w v20 — Twoja
+  dotychczasowa praca zostaje ważna. W `05` jest **52** elementy z adnotacją
+  „(element zbędny … nie tłumacz tutaj)”: te same opisy są już w `06` pod
+  nazwą ducha, wcześniej siedziały w obu plikach.
+- `06_spirity.md` ma teraz **71 nazw**: **35 komend ducha** (pełna lista z
+  gry — doszły m.in. 必中, 直感, 根性, ド根性, 気合, 気迫, 激励, 偵察, 脱力,
+  信頼, 友情, 絆, 祝福, 応援, 補給, 希望; elementy `91–142`) i
+  **36 umiejętności pilota**. Każda komenda ma limit **7 znaków**, każda
+  umiejętność **10** — liczba stoi w `limit:` przy elemencie.
 
-Paczka: `SRWZ/plik_dla_tlumacza_v21.zip`, 3 550 758 B, SHA-256
-`166891c907f704620a25e36330a6cee1bee3e8e9a3bcbfc3835d8ef5dd2c1eb1`,
-md5 `579089d945870f89909b311364a6125a` (rozmiar i md5 sprawdzone po wgraniu;
-id `1Q7wOcJW1bBVwLDKcPuugQiGkdNr7hym5`).
-https://drive.google.com/file/d/1Q7wOcJW1bBVwLDKcPuugQiGkdNr7hym5/view?usp=drivesdk
-Wersje v17–v20 są nieaktualne.
+Paczka: `SRWZ/plik_dla_tlumacza_v22.zip`, 3 551 815 B, SHA-256
+`fe45c2de7482a697fa7f6b8e5474d7c1cab1cd5e8a9e35c0559c356b83ecd44c`
+(md5 i rozmiar sprawdzone po wgraniu).
+Wersje v17–v21 są nieaktualne.

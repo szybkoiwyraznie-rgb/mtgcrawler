@@ -215,7 +215,7 @@ class ShippedPackageTests(unittest.TestCase):
         spirits = [b for b in self.elements(text) if b[0].endswith('[Spirit]')]
         # 26 pilot abilities + the spirit commands; v21 added the nine the
         # old loader dropped (Q19 / LIMITY_Z §26)
-        self.assertEqual(len(spirits), 45)
+        self.assertEqual(len(spirits), 71)
         commands = abilities = 0
         for block in spirits:
             jp = self.jp_of(block)
@@ -225,7 +225,7 @@ class ShippedPackageTests(unittest.TestCase):
                 commands += 1
             else:
                 abilities += 1
-        self.assertEqual((commands, abilities), (19, 26))
+        self.assertEqual((commands, abilities), (35, 36))
 
     def test_spirit_band_strings_say_leave_it_empty(self):
         text = self.files['widoki.zip/05_umiejetnosci.md']
@@ -239,7 +239,7 @@ class ShippedPackageTests(unittest.TestCase):
         self.assertEqual(
             sum(1 for t in self.files.values()
                 for line in t.split('\n') if line == '   PL:'),
-            68220 + 29528)
+            68220 + 29565)
 
     def test_correction_pass_is_idempotent(self):
         for name, text in self.files.items():

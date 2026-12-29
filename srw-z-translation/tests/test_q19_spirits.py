@@ -35,12 +35,13 @@ def put(raw, va, text):
 def synth_elf(rows):
     """An ELF-shaped buffer with a record table at 0x3FA290.
 
-    `rows` = [(name, kanji, desc)], addresses assigned in the string block.
+    `rows` = [(name, kanji, desc)]; the strings go to 0x43xxxx, which is where
+    the real table keeps them (the 0x33xxxx block holds the skills instead).
     """
+    import struct
     raw = bytearray(0x400000)
     base = btp.SPIRIT_TABLE_VA - btp.VBASE + btp.FOFF
-    va = 0x335E50
-    import struct
+    va = 0x4352E8
     for i, (name, kanji, desc) in enumerate(rows):
         name_va, kanji_va, desc_va = va, 0, 0
         put(raw, va, name)
@@ -76,12 +77,12 @@ class SpiritTableTests(unittest.TestCase):
         self.assertEqual([r['name'] for r in rows],
                          [r[0] for r in SPIRIT_ROWS])
 
-    def test_kanji_cell_marks_a_spirit_command(self):
+    def test_every_table_row_is_a_spirit_command(self):
+        # the record table IS the spirit-command list; pilot abilities live
+        # in the skills block, so kind is 'spirit' for every row of it
         rows = btp.load_spirit_table(self.raw)
-        kinds = {r['name']: r['kind'] for r in rows}
-        self.assertEqual(kinds['熱血'], 'spirit')      # one-cell band glyph
-        self.assertEqual(kinds['魂'], 'spirit')
-        self.assertEqual(kinds['底力'], 'ability')     # no band cell
+        self.assertEqual({r['kind'] for r in rows}, {'spirit'})
+        self.assertEqual({r['name']: r['kanji'] for r in rows}['魂'], '魂')
 
     def test_descriptions_are_the_jp_originals(self):
         rows = {r['name']: r for r in btp.load_spirit_table(self.raw)}
@@ -95,8 +96,12 @@ class SpiritTableTests(unittest.TestCase):
     def test_empty_table_falls_back_and_still_keeps_short_entries(self):
         # no table at all -> the string-block scan must not repeat the v19 bug
         blank = bytearray(0x400000)
-        put(blank, 0x335E50, '猛烈')
-        put(blank, 0x335E70, '一度だけ敵に与えるダメージが３倍になる。')
+        # the skills block is addressed by FILE OFFSET (0x335E50 is an offset,
+        # the VA of "底力" is 0x434470) - this is the trap the v21 loader hit
+        for off, text in ((0x335E50, '猛烈'),
+                          (0x335E70, '一度だけ敵に与えるダメージが３倍になる。')):
+            enc = text.encode('cp932') + b'\x00'
+            blank[off:off + len(enc)] = enc
         rows = btp._scan_spirit_block(bytes(blank))
         self.assertEqual([(r['name'], r['text']) for r in rows],
                          [('猛烈', '一度だけ敵に与えるダメージが３倍になる。')])
@@ -110,12 +115,60 @@ class SpiritTableTests(unittest.TestCase):
             self.assertEqual(rc, 0)
             payload = json.loads(out.read_text(encoding='utf-8'))
             self.assertEqual(payload['counts'],
-                             {'rows': 4, 'spirit': 3, 'ability': 1})
+                             {'rows': 4, 'spirit': 4, 'ability': 0})
             self.assertEqual(payload['rows'][1]['name'], '必中')
             self.assertEqual(payload['rows'][1]['kind'], 'spirit')
 
     def test_extractor_self_test(self):
         self.assertEqual(ex.self_test(), 0)
+
+
+class RealElfTests(unittest.TestCase):
+    """The real boot ELF, when the unpacked ISO has been fetched.
+
+    On Drive: SRW/SRWZ/rozpakowane ISO/ -> SLPS_258.87
+    (md5 6789e0507c6180c7253a7984b93885bc).  Skipped when it is not local.
+    """
+
+    ELF = PROJECT.parent / 'google_drive' / 'SLPS_258.87'
+
+    def setUp(self):
+        if not self.ELF.is_file():
+            self.skipTest('SLPS_258.87 not fetched (Drive: SRW/SRWZ/rozpakowane ISO/)')
+        self.rows = ex.collect(self.ELF.read_bytes())
+
+    def test_all_35_spirit_commands_are_read(self):
+        cmds = [r['name'] for r in self.rows if r['kind'] == 'spirit']
+        self.assertEqual(len(cmds), 35)
+        for name in ('感応', '必中', '直感', '根性', 'ド根性', '気合', '気迫',
+                     '激励', '偵察', '脱力', '信頼', '友情', '絆', '祝福',
+                     '応援', '補給', '希望', 'かく乱', '魂', 'ひらめき'):
+            self.assertIn(name, cmds)
+
+    def test_table_and_name_list_agree(self):
+        cmds = {r['name'] for r in self.rows if r['kind'] == 'spirit'}
+        self.assertEqual(cmds, set(btp.SPIRIT_COMMAND_NAMES))
+
+    def test_placeholder_rows_are_dropped(self):
+        names = {r['name'] for r in self.rows}
+        self.assertNotIn('－－', names)
+        self.assertNotIn('？？？？', names)
+
+    def test_alias_entries_do_not_become_abilities(self):
+        # 強化人間/人工ニュータイプ/エクステンデッド point at another NAME;
+        # without the "description ends with a full stop" test they would ship
+        # a name as a description
+        names = {r['name'] for r in self.rows}
+        self.assertNotIn('強化人間', names)
+        self.assertNotIn('人工ニュータイプ', names)
+        self.assertNotIn('エクステンデッド', names)
+
+    def test_abilities_are_separate_and_ten_char(self):
+        abilities = [r['name'] for r in self.rows if r['kind'] == 'ability']
+        self.assertIn('底力', abilities)
+        self.assertIn('カウンター', abilities)
+        self.assertTrue(all(r['text'].rstrip().endswith('。')
+                            for r in self.rows if r['kind'] == 'ability'))
 
 
 class LimitKindTests(unittest.TestCase):
@@ -126,6 +179,8 @@ class LimitKindTests(unittest.TestCase):
                          btp.SPIRIT_COMMAND_LIMIT_TEXT)
         self.assertEqual(btp.spirit_name_limit_text('熱血', 'ability'),
                          btp.ABILITY_NAME_LIMIT_TEXT)
+        self.assertEqual(btp.spirit_name_limit_text('脱力'),
+                         btp.SPIRIT_COMMAND_LIMIT_TEXT)
 
     def test_name_list_is_the_fallback(self):
         self.assertEqual(btp.spirit_name_limit_text('熱血'),

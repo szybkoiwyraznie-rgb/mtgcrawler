@@ -5,16 +5,26 @@ Why this exists: the package kept losing spirit commands because the loader
 guessed.  The game does not guess - it reads a record table in the boot ELF
 (VA 0x3FA290, stride 0x10, words = [name_va, kanji_va, desc_va, ?]).  This
 script reads that table straight out of the executable and writes it as JSON,
-so the translator package can be completed from data instead of from a
+so the translator package is completed from data instead of from a
 hand-written list of names.
+
+Two sources, both needed:
+
+  * the record table  -> 35 SPIRIT COMMANDS (感応 ... 希望), one flat 7-char
+    budget each; the `kanji` word is the band cell (several commands alias
+    one cell, so it is NOT a field type test);
+  * the skills block (file offsets 0x335E50-0x337740 - offsets, not VAs)
+    -> the remaining name+description pairs, i.e. PILOT ABILITIES
+    (底力, カウンター ...), 10-char budget.  A pair counts only when its
+    description really is a sentence (ends with `。`); without that test the
+    block's alias entries (強化人間 -> "ニュータイプ（Ｘ）") would ship a name
+    as if it were a description.
 
 Input : the extracted boot executable, usually `SLPS_258.87`
         (from the ISO: SYSTEM.CNF -> BOOT2 = cdrom0:\\SLPS_258.87;1).
+        The unpacked ISO is on Drive: SRW/SRWZ/rozpakowane ISO/
 Output: `build/spirit_table.json` (a few kB) with, per row:
-        name / kanji / description (Japanese), virtual addresses, kind.
-
-`kind` is `spirit` when the row has a one-cell full-width abbreviation in the
-spirit band (that is what a spirit command is), `ability` for a pilot skill.
+        name / kanji / description (Japanese), addresses, kind.
 
 Usage:
     python3 tools/extract_spirit_table.py /path/to/SLPS_258.87
@@ -29,66 +39,32 @@ from __future__ import annotations
 
 import argparse
 import json
-import struct
 import sys
 from pathlib import Path
 
-# VA -> file offset for this flat executable (same mapping the builders use)
-VBASE, FOFF = 0x100000, 0x1A80
-TABLE_VA = 0x3FA290
-STRIDE = 0x10
-MAXROWS = 64
-STRING_WINDOW = (0x330000, 0x340000)
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import build_translator_package as btp  # noqa: E402
+
 OUT_DEFAULT = Path('build/spirit_table.json')
 
 
-def elf_string(raw: bytes, va: int) -> str | None:
-    """NUL-terminated cp932 string at `va`; None when implausible."""
-    off = va - VBASE + FOFF
-    if off < 0 or off >= len(raw):
-        return None
-    end = raw.find(b'\x00', off)
-    if end < 0 or end == off or end - off > 200:
-        return None
-    try:
-        text = raw[off:end].decode('cp932')
-    except UnicodeDecodeError:
-        return None
-    return text if text.strip() else None
-
-
-def read_table(raw: bytes) -> list[dict]:
-    rows, misses = [], 0
-    for i in range(MAXROWS):
-        off = TABLE_VA - VBASE + FOFF + i * STRIDE
-        if off + STRIDE > len(raw):
-            break
-        name_va, kanji_va, desc_va, extra = struct.unpack_from('<4I', raw, off)
-        name = elf_string(raw, name_va)
-        desc = elf_string(raw, desc_va)
-        if not name or not desc or not (STRING_WINDOW[0] <= name_va < STRING_WINDOW[1]):
-            misses += 1
-            if rows and misses >= 2:
-                break
+def collect(raw: bytes) -> list[dict]:
+    """Spirit commands from the record table + pilot abilities from the block."""
+    commands = btp.load_spirit_table(raw)
+    used = {c['name'] for c in commands} | {c['text'] for c in commands}
+    abilities = []
+    for row in btp._scan_spirit_block(raw):
+        if row['name'] in used or row['text'] in used:
             continue
-        if not (STRING_WINDOW[0] <= desc_va < STRING_WINDOW[1]):
-            misses += 1
-            if rows and misses >= 2:
-                break
+        if not row['text'].rstrip().endswith('。'):   # alias entry, not a desc
             continue
-        misses = 0
-        kanji = elf_string(raw, kanji_va) or ''
-        rows.append({
-            'index': i,
-            'name': name,
-            'kanji': kanji,
-            'text': desc,
-            'name_va': f'0x{name_va:08X}',
-            'kanji_va': f'0x{kanji_va:08X}' if kanji else None,
-            'desc_va': f'0x{desc_va:08X}',
-            'extra': f'0x{extra:08X}',
-            'kind': 'spirit' if len(kanji) == 1 else 'ability',
-        })
+        used.add(row['name'])
+        abilities.append(dict(row, kind='ability'))
+    rows = commands + abilities
+    for i, row in enumerate(rows):
+        row['index'] = i
     return rows
 
 
@@ -96,8 +72,8 @@ def build_payload(path: Path, raw: bytes, rows: list[dict]) -> dict:
     return {
         'source': path.name,
         'source_bytes': len(raw),
-        'table_va': f'0x{TABLE_VA:08X}',
-        'stride': STRIDE,
+        'table_va': f'0x{btp.SPIRIT_TABLE_VA:08X}',
+        'stride': btp.SPIRIT_TABLE_STRIDE,
         'rows': rows,
         'counts': {
             'rows': len(rows),
@@ -108,33 +84,55 @@ def build_payload(path: Path, raw: bytes, rows: list[dict]) -> dict:
 
 
 def self_test() -> int:
-    """Synthetic executable: two-row table, one command and one ability."""
-    size = 0x400000
-    raw = bytearray(size)
-    block = 0x335E50 - VBASE + FOFF
-    strings = [(0x335E50, '熱血'), (0x335E60, '熱'),
-               (0x335E70, '１ターンの間、与えるダメージが２倍になる。'),
-               (0x335EC0, '援護攻撃'), (0x335EE0, '援護攻撃を行う。')]
-    for va, text in strings:
-        off = va - VBASE + FOFF
+    """Synthetic executable: two record rows plus one block pair."""
+    import struct
+    raw = bytearray(0x400000)
+
+    def put(va, text):
+        off = va - btp.VBASE + btp.FOFF
         enc = text.encode('cp932') + b'\x00'
         raw[off:off + len(enc)] = enc
-    assert block >= 0
-    base = TABLE_VA - VBASE + FOFF
-    struct.pack_into('<4I', raw, base, 0x335E50, 0x335E60, 0x335E70, 0)
-    struct.pack_into('<4I', raw, base + STRIDE, 0x335EC0, 0, 0x335EE0, 0)
-    rows = read_table(bytes(raw))
-    assert len(rows) == 2, rows
-    assert rows[0]['kind'] == 'spirit' and rows[0]['kanji'] == '熱', rows[0]
-    assert rows[1]['kind'] == 'ability' and rows[1]['kanji'] == '', rows[1]
-    assert rows[0]['name'] == '熱血' and '２倍' in rows[0]['text']
-    print('self-test OK: 2 rows (1 spirit command, 1 ability)')
+
+    # record table: one placeholder row, two real commands (strings at 0x43xxxx,
+    # which is where the real table keeps them - NOT in the 0x33xxxx block)
+    base = btp.SPIRIT_TABLE_VA - btp.VBASE + btp.FOFF
+    put(0x4352E8, '熱血')
+    put(0x4352F0, '熱')
+    put(0x435300, '一度だけ敵に与えるダメージが２倍になる。')
+    put(0x435350, '必中')
+    put(0x435360, '１ターンの間、命中率が１００％になる。')
+    put(0x435400, '－－')
+    put(0x435420, '－')
+    struct.pack_into('<4I', raw, base, 0x435400, 0x435420, 0x435420, 0)
+    struct.pack_into('<4I', raw, base + 0x10, 0x4352E8, 0x4352F0, 0x435300, 0)
+    struct.pack_into('<4I', raw, base + 0x20, 0x435350, 0, 0x435360, 0)
+
+    # skills block: file OFFSETS, not VAs (that is how the real block works)
+    def put_off(off, text):
+        enc = text.encode('cp932') + b'\x00'
+        raw[off:off + len(enc)] = enc
+
+    put_off(0x335EF0, '底力')
+    put_off(0x335F68, 'ＨＰの減少に応じて命中率が上昇する。')
+    put_off(0x336998, '強化人間')
+    put_off(0x3369d0, 'ニュータイプ（Ｘ）')
+
+    rows = collect(bytes(raw))
+    names = [r['name'] for r in rows]
+    assert names[:2] == ['熱血', '必中'], names          # placeholder skipped
+    assert rows[0]['kind'] == 'spirit' and rows[0]['kanji'] == '熱'
+    assert '底力' in names, names                        # ability from the block
+    assert '強化人間' not in names, names                # alias, not a pair
+    assert all(r['kind'] in ('spirit', 'ability') for r in rows)
+    print('self-test OK: 2 spirit commands + 1 ability, alias row skipped')
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('slps', nargs='?', type=Path, help='SLPS_258.87')
+    ap.add_argument('slps', nargs='?', type=Path,
+                    help='SLPS_258.87 (from the unpacked ISO on Drive: '
+                         'SRW/SRWZ/rozpakowane ISO/)')
     ap.add_argument('--out', type=Path, default=OUT_DEFAULT)
     ap.add_argument('--self-test', action='store_true')
     args = ap.parse_args(argv)
@@ -144,12 +142,13 @@ def main(argv: list[str] | None = None) -> int:
     if not args.slps:
         ap.error('give the path to SLPS_258.87 (a cold ISO is not enough)')
     raw = args.slps.read_bytes()
-    if len(raw) < 0x3FA290 - VBASE + FOFF + STRIDE:
+    need = btp.SPIRIT_TABLE_VA - btp.VBASE + btp.FOFF + btp.SPIRIT_TABLE_STRIDE
+    if len(raw) < need:
         print(f'{args.slps}: too small ({len(raw)} B) - not the boot ELF?',
               file=sys.stderr)
         return 2
 
-    rows = read_table(raw)
+    rows = collect(raw)
     if not rows:
         print('no rows at the spirit table - wrong file, or a relocated ELF?',
               file=sys.stderr)
@@ -164,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
           f'{payload["counts"]["ability"]} abilities) -> {args.out}')
     for r in rows:
         mark = 'D' if r['kind'] == 'spirit' else ' '
-        print(f'  {r["index"]:2d} {mark} {r["name"]:<12} {r["text"][:40]}')
+        print(f'  {r["index"]:2d} {mark} {r["name"]:<14} {r["text"][:44]}')
     print('\nNext: python3 tools/add_spirits_to_package.py '
           f'--json {args.out} --write')
     return 0
