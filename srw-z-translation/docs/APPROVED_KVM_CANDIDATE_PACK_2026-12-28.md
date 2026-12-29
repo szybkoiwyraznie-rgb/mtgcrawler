@@ -97,3 +97,25 @@ potwierdziła oba nowe pliki i ich rozmiary. Nie wykonano bajtowej weryfikacji t
 dwóch ZIP-ów przez download-back z Drive. Ścieżka testu: **Load/Start → wybór
 Rand lub Setsuko → zatwierdzenie bohatera → prolog → zrzut wyniku**. Nie należy
 kopiować obu pakietów do tego samego katalogu replacements.
+
+## Rand x4 — osobny test wczytania skalowanego obrazu
+
+Odtworzono prawdziwe xBRZ x4 z originala Rand `0x5a2b0` przy użyciu biblioteki
+o SHA-256 `849069ade545ecb37e14f726abfc4291f73a53497756374d0444cb3f1ab897b1`.
+Wynik jest pixel-exact i bajtowo identyczny z wcześniejszym review x4:
+**2048×2048 RGBA**, SHA-256
+`c780380b4a28dfdd8263f52e686466d135340863ba03b15bfd0e55c2ec54fdca`.
+
+Pakiet `SRWZ_rand_x4_TEST_ONLY_NOT_RUNTIME_2026-12-28.zip` zawiera jeden plik
+o **tej samej kandydackiej nazwie** co wersja 512:
+`fe99b6ef2b13d416-a449ad5805b3bb2-00002653.png`. ZIP ma **581 671 B, 4 pliki**,
+SHA-256 `c24a6b00f9ea10ac9d1c880558a76e53bbe21594f56e0e69ff6c96dfba029fe1`.
+Drive file ID: `1YEiFW19v51PykzHg1M2ZU-G9UGX8_ULV`; lista Drive potwierdziła
+rozmiar. Pakiet przeszedł CRC/read-back oraz kontrolę po rozpakowaniu.
+
+Przed testem należy nadpisać wcześniejszy plik Rand 512 tym plikiem x4 albo
+użyć czystego katalogu replacements; nie zostawiać dwóch wariantów. Test ma
+sprawdzić, czy PCSX2 wczyta skalowany obraz w tym samym prologu. Nie wykonano
+tego testu: `runtime_validated=false`, `replacement_validated=false`,
+`load_tested=false`. Identyczny obraz bez podmiany nie jest sam w sobie dowodem
+ani braku wczytania.

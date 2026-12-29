@@ -822,3 +822,22 @@ ZIP-ów przez download-back. `runtime_validated=false`,
 `replacement_validated=false`. Nie kopiować obu pakietów do tego samego katalogu
 replacements. Szczegóły:
 [`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
+
+## 2026-12-28 — Rand x4 do testu wczytania w PCSX2
+
+Właściciel zaproponował upscaling Randa i sprawdzenie, czy obraz zostanie
+wczytany. Odtworzono prawdziwe xBRZ x4 z originala `0x5a2b0`; wynik 2048×2048
+RGBA jest pixel-exact i bajtowo identyczny z wcześniejszym review x4, SHA-256
+`c780380b4a28dfdd8263f52e686466d135340863ba03b15bfd0e55c2ec54fdca`.
+Przygotowano osobny ZIP z tą samą kandydacką nazwą co wersja 512:
+`SRWZ_rand_x4_TEST_ONLY_NOT_RUNTIME_2026-12-28.zip`, 581 671 B, 4 pliki,
+SHA-256 `c24a6b00f9ea10ac9d1c880558a76e53bbe21594f56e0e69ff6c96dfba029fe1`.
+Drive ID `1YEiFW19v51PykzHg1M2ZU-G9UGX8_ULV`; lista potwierdziła rozmiar.
+CRC/read-back i test po rozpakowaniu przeszły.
+
+Przed testem nadpisać wcześniejszy plik 512 albo użyć czystego katalogu
+replacements. Nie wykonano testu wczytania: `runtime_validated=false`,
+`replacement_validated=false`, `load_tested=false`. Identyczny wynik bez
+podmiany nie jest dowodem ani braku wczytania. ISO nie było używane ani
+modyfikowane. Szczegóły:
+[`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
