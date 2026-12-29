@@ -868,3 +868,13 @@ brakujące zależności CPython 3.10. Nie wykonano Windows BAT ani instalacji
 Windows wheels. Nie wykonano pełnego katalogu wszystkich tekstur ani
 niezależnej walidacji PCSX2; `complete=false`, `runtime_validated=false`.
 Szczegóły: [`HD_D_KIT_SMOKE_2026-12-28.md`](HD_D_KIT_SMOKE_2026-12-28.md).
+
+Dostarczenie tego samego zestawu D w Drive wykonano w dwóch częściach, ponieważ
+pełny ZIP 194 942 985 B przekracza limit connectora 100 MB. Część 1:
+96 041 898 B, SHA-256 `2a50ed2c445bdf408de6fca9f5ab9f077c83b59b4a5debe37ea2a1dba3ebfca3`,
+Drive `1sY6CXfK3jQhntYIGNU7JJ0KC9vupT6Wd`; część 2: 98 901 109 B,
+SHA-256 `f35805da38e661ddc35808993cce03acb37e3a583aa7e306b181c2c4af6091c5`,
+Drive `1pZLfS7yMCDHyM-imMqVPk7Qb3UPcBp8M`. Obie przeszły CRC; łączne rozpakowanie
+do jednego katalogu dało bajtowo identyczne 69 pliki z pełnym ZIP-em. Metadane
+Drive potwierdziły rozmiary; dużych plików nie pobierano z powrotem. Instrukcja:
+Drive `1G_rQ4P0OpBcfHZ3IQ_mM_Tq3JVaRjPa0`.

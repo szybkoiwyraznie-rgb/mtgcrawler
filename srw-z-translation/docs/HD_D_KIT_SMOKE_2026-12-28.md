@@ -52,6 +52,24 @@ w tym `coloredlogs`, `humanfriendly`, `pyreadline3`, `sympy`, `mpmath`);
 CPython 3.11, 3.12, 3.13 i 3.14 — **PASS** po 7 wheel-i dla każdego targetu.
 Nie jest to wykonanie instalacji Windows ani test BAT.
 
+## Dostarczenie Drive — dwie części
+
+Pełny jednoplikowy ZIP nie został wgrany przez connector ze względu na limit
+100 MB; pozostaje lokalnie jako `local/dist-d/SRW_Z_HD_INSTALLER_D.zip`.
+Ten sam zestaw udostępniono jako dwa osobne, poprawne archiwa ZIP:
+
+| Część | Rozmiar | SHA-256 | Drive ID |
+|---|---:|---|---|
+| `SRW_Z_HD_INSTALLER_D.part1.zip` | 96 041 898 B | `2a50ed2c445bdf408de6fca9f5ab9f077c83b59b4a5debe37ea2a1dba3ebfca3` | `1sY6CXfK3jQhntYIGNU7JJ0KC9vupT6Wd` |
+| `SRW_Z_HD_INSTALLER_D.part2.zip` | 98 901 109 B | `f35805da38e661ddc35808993cce03acb37e3a583aa7e306b181c2c4af6091c5` | `1pZLfS7yMCDHyM-imMqVPk7Qb3UPcBp8M` |
+
+Należy pobrać **obie** części i rozpakować je do tego samego pustego katalogu;
+wspólny wynik to kompletny folder `SRW_Z_HD_INSTALLER_D` z 69 plikami.
+Każde archiwum przeszło CRC, a łączne rozpakowanie obu części było bajtowo
+identyczne z pełnym ZIP-em i stagingiem. Lista Drive potwierdziła rozmiary
+obu plików; dużych części nie pobierano z powrotem do kontekstu. Instrukcja:
+`SRW_Z_HD_INSTALLER_D_DELIVERY.txt`, Drive ID `1G_rQ4P0OpBcfHZ3IQ_mM_Tq3JVaRjPa0`.
+
 ## Granice wyniku
 
 - Nie uruchomiono `cmd.exe`, Windows BAT ani okna wyboru ISO; nie wykonano
