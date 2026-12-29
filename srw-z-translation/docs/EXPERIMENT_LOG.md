@@ -343,3 +343,560 @@ python tools/extract_upscale_all.py --target-width 3840
 - `tools/experiments/scan_all_files.py` (skaner pełnego pliku)
 - `manifest.json` (metadane 53 tekstur)
 - `docs/EXPERIMENT_LOG.md` (pełny log)
+
+## 2026-12-28 — lokalny pipeline TIM2/GS + prawdziwy xBRZ (sandbox, bez runtime)
+
+Dodano repository-owned `tools/srwz_texture.py`, `tools/srwz_pipeline.py`,
+`tools/xbrz.py` i mały wrapper C++17. Tabele GS pochodzą z PCSX2 v2.9.144
+(`265d123dc`); xBRZ z `atheros/xbrzscale` `a2d8dce723e8fab548bf8460b46eeebfc64abca6`.
+Nie używano SDL ani NEAREST jako fallbacku. Dane gry, PNG i buildy pozostają
+w ignorowanym `local/`.
+
+Wyniki:
+
+- `local/.venv/bin/python -m unittest discover -s srw-z-translation/tests -v`:
+  **12/12 OK**. Testy są syntetyczne i nie czytają plików gry.
+- `local/.venv/bin/python srw-z-translation/local/probes/validate_standalone.py`:
+  **80/80 exact RGBA porównań**, 11 kontrolnych PNG, **91** sprawdzeń hashy,
+  **0** niezgodności. To kandydackie skojarzenia, nie unikalne/runtime mapowanie;
+  pozostałe 26 kontrolnych PNG nie jest zatwierdzone w tym przebiegu.
+- `local/.venv/bin/python srw-z-translation/tools/srwz_texture.py catalog
+  --input-dir srw-z-translation/local/inputs/data --output .../catalog_standalone.json`:
+  **9 246 rekordów, 0 błędów**; rekordy są identyczne z zachowanym baseline
+  `catalog_rebuilt.json` (czas ok. 134 s). Katalog jest strukturalny,
+  nie waliduje obrazów ani palet.
+- Golden xBRZ: bezpośrednie wywołanie `xbrz::scale` w C++ i wrapper RGBA dały
+  identyczne bajty; SHA-256 surowych RGBA
+  `18eee77e4859351efb13a55165fb8b68f39f0786ab2223c93d466539dd648b56`.
+
+Receipt pobranej paczki `SRW_Z_TEXTURE_EXTRACT_4K.zip`: Drive ID
+`1JgqrP007CfIkAK0rnm8rNZaIzAsJVnGX`, **22 683 B**, SHA-256
+`f24b5363c131d15a4b1a0a1384a1eb86bc9d3b6b6dd25797eb190995579fc747`.
+ZIP ma 8 członków (stare skrypty/manifest/logi), zero PNG i poprawne CRC;
+lokalna kopia jest w `local/inputs/`. Obecność paczki nie jest walidacją.
+Stare twierdzenia o „53 teksturach” i NEAREST pozostają oznaczone jako
+historyczne, niezatwierdzone.
+
+Ograniczenia tamtiego checkpointu: decoder/hash obsługiwał tylko pełne,
+block-aligned PSMT4/PSMT8; PSMT4HL/PSMT4HH, PSM36, kolory bezpośrednie,
+częściowe bloki i regiony były odrzucane. Runtime TEXA/CLUT/CSM, unikalne skojarzenia, prawdziwy
+pakiet 4K i działanie replacements w PCSX2 2.9.144 pozostają niepotwierdzone.
+Nie uruchomiono emulatora i nie wygenerowano pakietu 4K. Dodatkowo lokalny
+`run` dla `KvMData.bin @0x10480`, palety unit 1 i założonego TEXA 128/128/0
+wygenerował oryginał zgodny piksel po pikselu z kontrolą oraz xBRZ x2 (512×512)
+i manifest hashy. Nie jest to dowód prawidłowych założeń TEXA.
+
+## 2026-12-28 — rozdzielenie surowych kandydatur i rekordów BanLZ
+
+Wykonano lokalne, ignorowane skany bez zmiany kodu pipeline'u:
+
+- `all_raw_tim2_scan.json`: skan wyłącznie surowych bajtów, bez BanLZ;
+  **61** strukturalnych kandydatur. `raw_texture_hash_candidates.json`:
+  **35** obliczonych TEX0 (6 trafień kandydatur do znanych TEX0, 29 bez
+  trafienia), **26** odrzuconych z powodu niezgodnych wymiarów TEX0/TW/TH.
+  Sześć trafień odpowiada 11 nazwom kontrolnym przez duplicate palet; nie
+  dodano nowego autorytatywnego skojarzenia.
+- `additional_record_scan.json`: tylko sekwencyjne rozpakowane rekordy dla
+  `AIDData.bin`, `KvPData.bin`, `mapmodel.bin`, `veff2dx.bin`, `tricmn.bin`
+  i `tba.bin`; **858** kandydatur (`veff2dx` 842, `tba` 11, `mapmodel` 4,
+  `AIDData` 1). `additional_texture_hash_candidates.json`: **858** obliczonych
+  TEX0 i **0** dopasowań do TEX0 z 37 kontrolkami. Błędy BanLZ zapisano dla
+  `KvPData.bin` (rekord 1, `distance 7 exceeds output at 7`) i `tricmn.bin`
+  (rekord 0, `distance 8589948159 exceeds output at 1080`).
+- `all_sequential_scan.json` pozostaje mieszanym widokiem surowym/rekordowym;
+  nie używano go do liczenia nowych tekstur ani dopasowań.
+
+Nie wykonano porównania pikseli, nie dobierano palet automatycznie i nie
+uznano żadnego nowego wyniku za skojarzenie runtime. Pliki probe'ów i dane
+gry pozostają w ignorowanym `local/`.
+
+## 2026-12-28 — rozszerzenie GS o 16/32-bit, high-format, direct-color i częściowe bloki
+
+Dodano tabele `BLOCK_TABLE_16/32` i `COLUMN_TABLE_16/32` z PCSX2 v2.9.144
+(`265d123dc`), rekonstrukcję prywatnej pamięci GS dla 16/32-bitowych pikseli
+oraz expanded hash dla PSMT8H, PSMT4HL/PSMT4HH, PSMCT16/24 i małych bloków.
+Direct-color podglądy PSMCT32/24/16 nie wymagają palety. Walidacja payloadu
+sprawdza `img_type`, dokładną długość i odrzuca nieudokumentowane przypadki
+zamiast zgadywać.
+
+Weryfikacja syntetyczna:
+
+```bash
+srw-z-translation/local/.venv/bin/python -m unittest discover -s srw-z-translation/tests -v
+```
+
+Wynik: **18/18 OK, 0 failures**. Testy nie czytają plików gry. Obejmują
+niezależne skalarne odniesienia dla adresowania i surowych bloków 32-bitowych,
+małych bloków PSMT4/PSMT8, high-format indeksów, direct-color RGBA/TEXA,
+niezgodnych wymiarów i niepoprawnych payloadów. Dodatkowy test porównuje
+expanded hash z niezależnie złożonym strumieniem indeksów/RGBA. Przykładowe
+golden hashe:
+surowe PSMCT32 `ed0cc31e77acea9a`; PSMT8H `3c38817f6d79c0da`;
+PSMT4HL/HH `c9119cd5fe91a179`; direct PSMCT32 `7d7d9afe137086f8`,
+PSMCT24 `9aac7c67e9bd8c5e`, PSMCT16 `afd4dd9605e42b01`.
+Dodatkowo `py_compile` i `git diff --check` zakończyły się bez błędów.
+
+Nie ponowiono wcześniejszego probe'u `validate_standalone.py` ani katalogu:
+ignorowane `local/` z danymi gry i kontrolnymi PNG nie jest dostępne w
+obecnym środowisku. Wyniki 80/80, 91 hash i 9 246 rekordów pozostają
+oznaczone jako wcześniejszy checkpoint, nie jako nowa walidacja tej rewizji.
+Nie uruchomiono emulatora, nie wygenerowano pakietu 4K i nie potwierdzono
+runtime TEXA/CLUT/CSM ani skojarzeń z grą.
+
+## 2026-12-28 — kontrakt mip/payload i nazwy podmian
+
+Doprecyzowano, że dekodowanie i `gs_hash` obsługują tylko bazowy obraz TIM2
+z `mip == 1` oraz ściśle spakowany, liniowy payload. `mip == 0` (rekord
+tylko z CLUT) i `mip > 1` (łańcuch mipmap) są odrzucane zamiast błędnie
+traktować optional mipmap header jako piksele. Nieparzyste szerokości 4-bit
+oraz payloady o niezgodnej długości nadal są odrzucane. Parser strukturalny
+nie interpretuje mipmap i nie jest dowodem poprawnego dekodowania takich
+rekordów.
+
+Poprawiono również nazwy PCSX2: TEXA jest zapisywana tylko dla PSMCT16/24,
+zgodnie z `HashCacheKey::Create`; PSMCT32 i formaty indeksowane nie otrzymują
+polów TEXA. Hash CLUT jest pomijany dla kolorów bezpośrednich. Wariant starszy
+z bitem 14 (`unused0`/dawne TCC) pozostaje dostępny tylko jako jawny wariant
+nazwy, nie jako dowód alpha.
+
+Dodatkowy efemeryczny harness porównał rekonstrukcję pamięci GS, kolejność
+bloków, expanded reads i hashe dla 21 syntetycznych przypadków z niezależną
+skalarną transkrypcją PCSX2: wszystkie przeszły. To nadal walidacja syntetyczna,
+nie test emulatora ani nowe porównanie z danymi gry.
+
+## 2026-12-28 — samodzielny kit HD, offline zależności i smoke test ZIP-a
+
+Dodano owner-side `kit/INSTALUJ_HD.bat`, `kit/README_HD.txt`, Windows x64
+`kit/bin/libsrwz_xbrz.dll` z provenance oraz `tools/build_hd_kit.py` i
+`tools/hash_file.py`. Kit zawiera kod źródłowy, licencje i 15 niezmodyfikowanych
+wheel NumPy/Pillow/xxhash dla CPython 3.10–3.14 Windows x64. BAT używa pip
+`--no-index`; `kit/WHEELS.md` i `kit/wheels/SHA256SUMS` opisują wersje i hashes.
+Wszystkie 15 hashes wheel porównano niezależnie z digestami metadanych PyPI
+(JSON API, 2026-12-28): zero niezgodności. DLL ma SHA-256
+`2d8cbcb6f16c0dc39b04872445ad3275b7d5923b8bab8dba02265d287733f4af`
+i eksport `srwz_xbrz_scale_rgba`; nie uruchomiono go na Windows w sandboxie.
+
+Naprawiono loader xBRZ (wybór bundled DLL, cache według rzeczywistej ścieżki,
+cache-aware rebuild), eksport C ABI, probe BanLZ dla zwykłych plików ISO oraz
+strukturalne offsety mipmap/alignment. Batch raportuje teraz osobno
+`replacement_pending`, więc zdekodowany podgląd bez bezpiecznej nazwy nie jest
+przedstawiany jako gotowy replacement. Parser nie zgaduje mipmap, regionów ani
+runtime TEXA/CLUT.
+
+Weryfikacja tego checkpointu:
+
+- pełny syntetyczny zestaw: **37/37 OK w 6,952 s**; `py_compile` i
+  `git diff --check` bez błędów; test wymusza rzeczywistą kompilację xBRZ;
+- builder ZIP: **50 członów**, CRC i bajtowy read-back wszystkich członków;
+  zabronione rozszerzenia danych gry: zero;
+- smoke test rozpakowanego ZIP-a na syntetycznym ISO: ISO nie zmienione,
+  dry-run bez obrazów, xBRZ x2 dał **8×8 RGBA**, replacement
+  `7d7d9afe137086f8-00000880.png` był bajtowo identyczny z `hd/`;
+- pięć pojedynczych plików z Drive (metadata i hashes w
+  `docs/HD_INPUT_RECEIPT.md`, kopie wyłącznie w ignorowanym `local/`):
+  strukturalny run znalazł 76 kandydatur i 273 kandydackie dekodowania; nie
+  jest to pełny katalog ISO ani walidacja runtime.
+
+Nie wykonano wykonania BAT na Windows, pełnego przebiegu na prawdziwym ISO,
+walidacji PCSX2 2.9.144 ani pakietu 4K. Finalny hash ZIP-a jest zapisywany w
+ignorowanym `local/dist/` receipt po ostatniej przebudowie, nie w samym ZIP-ie.
+
+## 2026-12-28 — audyt kolizji nazw i bezpieczny zapis replacementów
+
+Audyt pięciu lokalnych plików wykazał 14 nazw kandydackich współdzielonych
+przez 51 kandydatów. Porównanie bajtów wykazało, że wszystkie te grupy mają
+identyczne obrazy PNG; nie ma konfliktu różnej zawartości. Zmieniono jednak
+raport i zapis, aby takie duplikaty nie były niewidoczne: dodano
+`replacement_file`, per-rekordowe `replacement_pending`,
+`replacement_collision` i `replacement_conflict`, a także podsumowania
+`replacement_candidate_names`, `replacement_collision_names` i
+`replacement_conflict_names`. Przy konflikcie różnych bajtów kanoniczny plik
+jest usuwany z `replacements/`, wszystkie dostępne wersje trafiają do
+`conflicts/`, a każdy rekord grupy pozostaje pending. Naprawiono również
+brakujące tworzenie katalogu kolizji.
+
+Nowy pełny test: **39/39 OK w 7,281 s**. Nowy audyt
+`local/drive-samples-current-v2/report.json` (ignorowany lokalnie): 5 plików,
+76 obrazów, 273 dekodowane kandydaty, 168 nazw kandydackich, 168 bezpiecznych
+plików replacement, 68 pending, 14 nazw z identycznymi duplikatami,
+**0 konfliktów różnej treści**, 0 błędów; 57 warnings = 43 ograniczenia hash
+plus 14 jawnych duplikatów. `runtime_validated=false`,
+`all_bitmaps_verified=false`; `unresolved_records=0` nie jest dowodem
+runtime ani pełnego katalogu ISO.
+
+Smoke test rozpakowanego ZIP-a po zmianie batch przeszedł: ISO
+`c30fec1abcc04e7c88991a6e668d44dcca2dce8b41b5ddda876751028bd4287f` pozostał
+bez zmian, dry-run nie zapisał obrazów, xBRZ x2 dał **8×8 RGBA**, a
+`7d7d9afe137086f8-00000880.png` był bajtowo identyczny z `hd/`. Test użył
+lokalnie zbudowanej biblioteki Linux xBRZ; nie był to test Windows DLL.
+Finalny ZIP jest przebudowywany po tym commicie; jego rozmiar, SHA-256 i
+`source_revision` znajdują się w ignorowanym `local/dist/install-receipt.json`.
+Hash nie jest wpisywany do tracked logu, ponieważ zmieniłby się przy kolejnej
+przebudowie archiwum. Wszystkie wcześniejsze ZIP-y są zastąpione.
+
+## 2026-12-28 — okienko wyboru ISO w INSTALUJ_HD.bat
+
+Dodano `kit/choose_iso.ps1` z Windows Forms `OpenFileDialog` oraz podpięto je
+pod BAT. Jeśli ISO nie jest podane jako pierwszy argument, BAT otwiera dialog
+zamiast wykonywać `set /p` i żądać ręcznego wpisywania ścieżki. Obsługiwane są
+`powershell` i `pwsh`; anulowanie wyboru daje komunikat i kod błędu. Tryb
+wiersza polecenia z ISO i opcjonalnym katalogiem wyjściowym pozostaje
+zachowany. Builder wymaga teraz `choose_iso.ps1` w archiwum, a README opisuje
+nowy sposób uruchomienia.
+
+Pełny syntetyczny suite: **40/40 OK w 7,317 s**; `py_compile` i
+`git diff --check` bez błędów. BAT zachowuje CRLF, a skrypt PowerShell ma BOM
+i CRLF. W sandboxie nie ma `cmd.exe`, Wine ani PowerShell, więc samo okno
+Windows Forms nie zostało wykonane; wymaga potwierdzenia na Windows.
+
+## 2026-12-28 — naprawa rozwijania zmiennej PowerShell w BAT
+
+Zgłoszony błąd `-NoProfile is not recognized` wynikał z rozwijania `%PS%`
+w ciele bloku `if` przed wykonaniem `set "PS=..."`. Zmieniono odwołanie na
+`!PS!`, zgodne z włączonym delayed expansion. Test kit teraz wymaga
+`` `!PS! -NoProfile `` i odrzuca starą postać `` `%PS% -NoProfile ``.
+To naprawa samego uruchamiania dialogu; nie zmienia pipeline’u tekstur ani
+nie stanowi potwierdzenia działania okna na Windows.
+
+## 2026-12-28 — opcjonalny podgląd PCSX2 Shade Boost
+
+Dodano jawnie włączany podgląd jasności, kontrasu, nasycenia i gammy według
+shadera PCSX2 v2.9.144. Wartości 50 są neutralne; zakres to 1–100. Transformacja
+dotyczy wyłącznie osobnego podglądu po skalowaniu, a surowe RGBA i alpha nie
+są modyfikowane. `originals/`, `hd/` i `replacements/` nie otrzymują efektu
+Shade Boost, ponieważ emulator stosuje go po złożeniu sceny, a nie podczas
+wczytywania replacement PNG. Nie jest to automatyczna korekta koloru ani
+dowód runtime.
+
+Właściciel zaakceptował dwa obrazy: Rand (`0x5a2b0`) i Setsuko (`0x9a6f0`).
+Ich „szary” wygląd pozostaje obserwacją, nie podstawą do wypalania korekty.
+Kontrola neutralnego profilu na obu zapisanych PNG-ach wykazała identyczne
+piksele i alpha, a hash-e źródeł pozostały zgodne z `review.json`. Raport
+kontroli znajduje się w ignorowanym
+`local/meaningful-review/shade-boost-validation.json`.
+
+Pełny syntetyczny suite: **47/47 OK w 7,080 s**. Testy pipeline’u i batcha
+potwierdzają oddzielenie podglądu od surowego xBRZ/replacementu oraz zachowanie
+alpha. Kontrola kit zbudowała ZIP z 52 plikami, w tym `tools/srwz_color.py`.
+Nie uruchamiano pełnego pipeline’u ISO ani testu PCSX2; nie jest to walidacja
+runtime.
+
+## 2026-12-28 — pakiet wizualnej weryfikacji i trwały indeks eksperymentów
+
+Właściciel doprecyzował sposób pracy: kandydackie tekstury i arkusze z
+różnymi algorytmami mają być wgrywane na Drive do oceny wizualnej, a wszystkie
+wnioski (także negatywne) trzeba dokumentować, aby ograniczyć powtarzanie
+eksperymentów między sesjami.
+
+Utworzono i wgrano do folderu Drive `SRWZ`
+(`1HnENcLdKxc_2j3k5CBewUhyvYrXFhKl0`) pięć plików: trzy arkusze podglądu
+(`trb78`, `atlas finalists`, `KvM controls`), ZIP diagnostyczny z 56
+członkami oraz notes. Upload i wyszukiwanie zwróciły wszystkie pliki; notes
+został odczytany ponownie. ZIP ma `testzip()=None`; MD5 lokalne i Drive są
+zgodne. Pełne ID, linki, rozmiary, MD5 i SHA-256 są w
+[`TEXTURE_EXPERIMENTS.md`](TEXTURE_EXPERIMENTS.md).
+
+Wstępna obserwacja wizualna: warianty `trb78` są paskowane/siatkowe i nie
+wyglądają jak atlas; finaliści atlasu są przede wszystkim szarymi/paskowanymi
+kandydatkami `veff2dx`, nie fioletowo-czerwonym atlasem części. To nadal
+ocena do potwierdzenia przez właściciela, nie dowód runtime. Probe
+współdzielonej CLUT został przerwany po błędzie kształtu i nie ma końcowego
+JSON-a; jego częściowy stdout nie jest wynikiem skanowania.
+
+Nowy indeks zawiera też listę wykonanych skanów „nie powtarzać”, wyniki
+katalogu/hashy/adresowania i ograniczenia dowodowe. Każdy kolejny zestaw
+kandydatów ma otrzymać nowy arkusz, manifest i wpis w dokumentacji przed
+kolejnymi wnioskami.
+
+## 2026-12-28 — nowy zestaw V02–V07 do oceny właściciela
+
+Pobraliśmy z Drive sześć różnych binarnych plików gry (`MtV_Item.BIN`,
+`MtV_ProP.BIN`, `NisVData.bin`, `KvMData.bin`, `jtim.bin`, `op0.bin`) i
+wygenerowaliśmy **11 kandydackich PNG-ów** z PSMT8/PSMT4, T32/T16, raw/BanLZ
+oraz wymiarów 256×256, 320×320, 512×256, 512×512 i 640×352. Większość ma
+parę jawnych wariantów permutacji CLUT. Nie użyto ISO, `dumps.zip`,
+referencyjnych PNG-ów ani odrzuconego kontrolnego portretu Rand.
+
+W trakcie kontroli poprawiono błąd pomocniczego skryptu: dla BanLZ użyto
+bajtów rozpakowanego widoku (`view.data`), a nie skompresowanego pliku.
+Stare lokalne obrazy V03/V04 zostały odrzucone i nie wgrane. Nowy zestaw ma
+arkusz kontaktowy, manifest z dokładnymi offsetami/hashami oraz receipt.
+Wgrano 16 plików do Drive `SRWZ`
+(`1HnENcLdKxc_2j3k5CBewUhyvYrXFhKl0`); lista zwróciła 16 plików bez
+następnej strony, a wszystkie MD5 i rozmiary są zgodne z lokalnymi. ZIP ma
+1 383 955 B, SHA-256
+`d95d47279b0bdf28c7885079b914852a14184a708f07298f0358a740a0a09e16`,
+`testzip()=None` i 14 członków.
+
+Zapisano także wynik negatywny: dla `KvMData.bin` TIM2 `0x41200` wariant
+`pcsx2-t16i4` zwrócił `IndexError('index 16 is out of bounds for axis 0 with
+size 16')`; nie utworzono ani nie wgrano tego obrazu. Po przebazowaniu
+syntetyczny suite wyniósł **47/47 OK**. Pełne dane są w
+[`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md).
+
+## 2026-12-28 — werdykt wizualny właściciela dla V02–V07
+
+Właściciel ocenił poszczególne kandydatki na podstawie arkusza kontaktowego
+i osobnych PNG-ów:
+
+- **V02:** obie wersje to ładne tekstury przedmiotów i wyglądają na takie same.
+- **V03:** obie wersje to tekstura mapy; minimalne różnice, obie wyglądają na
+  poprawne.
+- **V04:** ikony, ale całkowicie nieczytelne i zaszumione; obie wersje.
+- **V05:** tylko jedna wersja — czarno-biały układ scalony, wygląda na
+  poprawną teksturę. Drugi wariant nie powstał z powodu opisanego błędu
+  `pcsx2-t16i4`.
+- **V06:** obie wersje wyglądają na elementy UI i są wyraźne, ale różnią się
+  kolorem.
+- **V07:** obie wersje są kompletnie nieczytelne — mazie/szum.
+
+To jest werdykt wizualny dla konkretnych offsetów i założeń CLUT, nie dowód
+runtime. V04/V07 nie wykluczają istnienia innych tekstur w tych plikach.
+Dla V06 nie wybieramy koloru bez dodatkowego wskazania właściciela lub
+niezależnego odniesienia. Pełny zapis znajduje się w
+[`VISUAL_REVIEW_2026-12-28.md`](VISUAL_REVIEW_2026-12-28.md).
+
+## 2026-12-28 — diagnostyka GS block-stream W02–W07
+
+Wykonano nowy, kontrolowany test: surowy payload indeksowany TIM2 skopiowano
+sekwencyjnie do wyzerowanej pamięci GS i odczytano przez `GsLayout.pa` z
+jawnymi `TBP0/TBW`. Dla BanLZ użyto rozpakowanego `view.data`. Nie modelowano
+runtime transferów, regionów, nakładania się, mipmap ani CLUT. Wstępna obserwacja
+agenta: ścieżka pogarsza pozytywne kontrole V02/V03/V05 i nie naprawia
+V04/V06/V07; nie przyjmujemy jej jako ogólnego dekodera. Właściciel ma
+potwierdzić werdykt wizualny.
+
+Wgrano 5 plików diagnostycznych do Drive `SRWZ`: arkusz
+`1YlioGtQV1JCIKOGu7_ipiW_i_sKY8Ssb`, manifest
+`1zaTjBjhYbseifpAhpEGOGjHsMmUdd6Cb`, README
+`1Ewo9hsvKeA_CkfqtjiSHWkug3lX2wY3B`, ZIP
+`1_bhsS0H5KwAA4TehnV9hXuYICWgrzfzm` i receipt
+`1l6eARoqG5UpdzRQkI3W-l_QEU0xJTMJp`. ZIP ma 1 743 776 B, SHA-256
+`e107fed91534cf0a90493d31453f62763f1ad2815c47654b7087d85b82b0a3c1`,
+`testzip()=None` i 14 członków. Osobne PNG-i są członkami ZIP-a, nie mają
+osobnych Drive ID. Lista zwróciła 5 plików bez następnej strony; MD5 i rozmiary
+są zgodne z lokalnymi. Pełne offsety, hashe i parametry są w
+[`GS_BLOCK_REVIEW_2026-12-28.md`](GS_BLOCK_REVIEW_2026-12-28.md).
+
+## 2026-12-28 — audyt joinów koreańskich i kontrola referencji
+
+Dodano metadane listy koreańskiej z Drive `1U85KT6pLHg1PHADSmeCNq9t8WX5OmxPS`
+(118029 B, MD5 `59e640ba4aacffdada949d8f5dcb4985`, SHA-256
+`080d33e64b82e2e346438f5b04a423f7db1700194baede9abfb4218885e7dbb3`).
+Kontrolowany join `KvMData/raw` i `mapmodel/banlz[0]` dał 9 pixel-exact
+joinów picture-level dla 8 unikalnych referencyjnych PNG-ów. Niezależny
+dekoder nibble/CLUT potwierdził wszystkie 9 porównań RGBA z zerową liczbą
+różnych pikseli. Dla `dd26b6ab5d2b6931-ffb1f330fa2176b3-00006653.png`
+stwierdzono tylko zgodność TEX0+CLUT+bits, bez referencyjnego PNG.
+Ośem asocjacji referencyjnych pozostaje nierozstrzygniętych w tym zakresie.
+Pełne offsety, palety i proweniencja:
+[`KOREAN_REFERENCE_AUDIT_2026-12-28.md`](KOREAN_REFERENCE_AUDIT_2026-12-28.md).
+
+Przerwany szeroki skan CLUT nie jest wynikiem; jego częściowych liczb nie
+użyto. Nie wykonano nowego upscalingu ani podmiany i nie uzyskano dowodu
+runtime GS/PCSX2. Test syntetyczny `python -m unittest discover -s
+srw-z-translation/tests -v`: **47/47 OK** (17,912 s).
+
+## 2026-12-28 — uzupełnienie audytu TEXA `AEM=1`
+
+Dla dwóch obrazów `KvMData/raw`, których osiem referencji pozostało
+nierozstrzygniętych w pierwszym passie, sprawdzono jawny wariant
+`AlphaMode(TA0=128, TA1=128, AEM=1)`. Osiem kolejnych unikalnych referencyjnych
+PNG-ów ma zgodny CLUT hash i dokładne RGBA; dwa warianty `88313c…` wymagały
+jawnej palety z innego picture’a. Niezależny dekoder nibble/CLUT potwierdził
+wszystkie osiem nowych joinów. Łącznie z poprzednim passem: **17 wybranych
+joinów picture-level dla 16 unikatowych referencji**, wszystkie 16 nazw
+z pierwotnego zakresu ma pixel-exact join.
+
+To jest reprodukcja referencyjnych plików przy założonym TEXA, nie dowód
+runtime TEXA/GS i nie podstawa do zmiany globalnego `AEM` ani upscalingu.
+Szczegóły: [`KOREAN_ALPHA_REFERENCE_AUDIT_2026-12-28.md`](KOREAN_ALPHA_REFERENCE_AUDIT_2026-12-28.md).
+Ponowny test syntetyczny `python -m unittest discover -s
+srw-z-translation/tests -v`: **47/47 OK** (6,270 s).
+
+## 2026-12-28 — jawne kategorie/CLUT, pokrycie i siedem kandydatów do przeglądu
+
+Dodano `tools/srwz_extras.py` oraz rozszerzono `srwz_batch.py`: operator może
+wskazać kategorię i jawne powiązanie obraz→CLUT (w tym wildcardy i picture w
+rekordzie wielopictry). Brak wskazanego CLUT pozostaje `unresolved`; nie ma
+fallbacku zgadywanego z pikseli lub nazw. `coverage.json` liczy picture osobno
+od wariantów palet i zachowuje odrzucenia wariantów oraz `complete=false` /
+`runtime_validated=false`. Samodzielny kit zawiera nowy moduł, a BAT dziedziczy
+opcjonalne manifesty i ustawienia canvasu jako fallbacki środowiskowe.
+
+Syntetyczny suite: **56/56 OK w 6,916 s** (`PYTHONPATH=srw-z-translation/tools /tmp/srwz-visual-venv/bin/python -m unittest discover -s srw-z-translation/tests -v`). Testy obejmują zewnętrzną paletę, picture 1 jako
+CLUT dla picture 0, wildcardy, brak palety, arkusz kontaktowy, canvas i kit.
+Nie wykonano Windows BAT ani testu PCSX2.
+
+Ponowny skan strukturalny finalnego `discover_views` objął 27 wcześniej
+pobranych plików: **60 raw picture, 1 085 BanLZ picture i 6 błędów BanLZ**;
+ie jest to pełny ISO ani unikalny katalog runtime. Szczegóły:
+[`TEXTURE_COVERAGE_2026-12-28.md`](TEXTURE_COVERAGE_2026-12-28.md).
+
+Osobny pakiet siedmiu kandydatów `KvMData.bin` (dwa mech, pięć portrait jako
+etykiety wizualne) znajduje się w ignorowanym
+`local/texture-review-mechs-portraits-2026-12-28/` i folderze Drive
+`1yW95qgqROFWB2egr42KigAy2MQ_WYRUr`. Werdykt wizualny właściciela dla tego
+osobnego zestawu zapisano w osobnym wpisie poniżej; nie przenosimy werdyktów
+z V02–V07. Lokalny ZIP ma 6 047 583 B, SHA-256
+`1be9f1662b00e0febaf75f7b2cfd9bcaae8d803fcfbe21925072d1473f3dcf73`, 17 członków
+i `testzip()=None`; upload nie został zweryfikowany download-back. Szczegóły:
+[`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
+ISO nie było używane ani modyfikowane.
+
+## 2026-12-28 — werdykt wizualny siedmiu kandydatów `KvMData.bin`
+
+Właściciel potwierdził, że **wszystkie siedem kandydatów to ładne, prawidłowe
+bitmapy mechów i postaci**. Zatwierdzamy wizualnie offsety `0x1dbc30`,
+`0x21c070`, `0x5a2b0`, `0x9a6f0`, `0xdab30`, `0x19b7f0` i `0x15b3b0` przy
+jawnym CLUT unit 0/`tested-256`. To osobny werdykt dla tego zestawu; nie
+przenosimy go na V02–V07 ani na inne obrazy.
+
+Nie jest to walidacja runtime ani zatwierdzenie replacements. Następnym krokiem
+jest ukierunkowany test konkretnego texture targetu w PCSX2 i jawne powiązanie
+obrazu→CLUT, dopiero potem ocena wyniku w grze. ISO nie było używane ani
+modyfikowane. Szczegóły:
+[`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
+
+## 2026-12-28 — kandydacki pakiet testowy dla siedmiu zatwierdzonych bitmap
+
+Przygotowano osobny, ignorowany pakiet `local/approved-kvm-candidates-2026-12-28/`
+i ZIP `local/SRWZ_kvm_candidates_TEST_ONLY_NOT_RUNTIME_2026-12-28.zip`.
+ZIP ma **8 101 589 B, 39 członków**, SHA-256
+`9b96b12daec7ff8e7e0cbd3ced23c2e9b8be8bcd70bb9b5018244dfe54b85238`;
+`testzip()=None`, read-back członków i kontrola po rozpakowaniu 38 wpisów
+SHA256SUMS przeszły. Sprawdzono 14 kandydackich plików PCSX2 (7 current + 7 legacy):
+wszystkie są 512×512 RGBA i mają piksele identyczne z originals. ZIP nie zawiera
+ISO, BIN-ów ani IMG.
+
+Audyt wykazał pixel-exact RGBA dla pięciu referencyjnych PNG-ów:
+`0x1dbc30`, `0x5a2b0`, `0x9a6f0`, `0xdab30`, `0x19b7f0`. Dla `0x21c070` i
+`0x15b3b0` nie ma referencyjnego PNG; zachowano tylko kandydackie nazwy/hash-e
+i wpisy list, bez twierdzenia o pixel-exact. Pakiet zawiera osobno warianty
+`pcsx2-current` (`unused0=0`) i `pcsx2-legacy` (`unused0=1`), których nie wolno
+mieszać. Pierwszy test ma użyć jednego oryginalnego PNG 512×512 z current;
+x4 jest tylko podglądem. `runtime_validated=false`,
+`replacement_validated=false`, `complete=false`.
+
+Wgrano na Drive folder `1yW95qgqROFWB2egr42KigAy2MQ_WYRUr`: ZIP ID
+`1T22IRnSnM3g2s0r0XDa1JrHdIBSQ-Npo`, instrukcję `ZACZNIJ_TUTAJ_PL.txt` ID
+`1SHffbqfNYy1II6U-tPhsWU5s73cgFdmy`, receipt ID
+`1FULUZRNQxeDR8u1F0rCG_GtCLe9geSvv`. Lista Drive potwierdziła rozmiary;
+instrukcja i receipt przeszły odczyt tekstowy. Nie wykonano bajtowej weryfikacji
+ZIP-a przez download-back z Drive. Syntetyczny suite: **56/56 OK w 6,460 s**.
+ISO nie było używane ani modyfikowane. Pełny receipt:
+[`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
+
+## 2026-12-28 — build i smoke test rozpakowanego offline kitu HD
+
+Zbudowano kit z rewizji `03e0ae0463df1f556a7004448faf893fc48d5290`:
+`local/dist/SRW_Z_HD_INSTALLER.zip`, **98 841 065 B, 53 pliki**, SHA-256
+`bffffe483a620db21a271a732b3ec0fda72d434fb08d2a883b9cf958ee2ddd7e`.
+`testzip()=None`, read-back członków przeszedł, a `tools/srwz_extras.py` jest
+obecny i bajtowo identyczny ze źródłem. Z rozpakowanego ZIP-a zbudowano xBRZ
+(SHA-256 biblioteki smoke `849069ade545ecb37e14f726abfc4291f73a53497756374d0444cb3f1ab897b1`)
+i wykonano syntetyczny batch z jawną zewnętrzną paletą: 2 picture, kategorię
+`mech`, x2 64×32, arkusz kontaktowy i coverage; hashe wejść nie zmieniły się.
+Dry-run rozpakowanego kitu: 2 picture inventory-only, zero obrazów.
+
+Nie uruchomiono Windows BAT/okna wyboru ISO ani instalacji Windows wheels. Nie
+używano ISO właściciela i nie wykonano PCSX2/runtime. Pełny receipt:
+[`HD_KIT_SMOKE_2026-12-28.md`](HD_KIT_SMOKE_2026-12-28.md).
+
+## 2026-12-28 — jednoplikowe pakiety Rand i Setsuko
+
+Właściciel wyjaśnił ścieżkę gry: po **Start/Load** jest wybór **Rand albo
+Setsuko**, zatwierdzenie bohatera i prolog danej postaci. Rand odpowiada offsetowi
+`0x5a2b0`, Setsuko — `0x9a6f0`. Przygotowano dwa osobne pakiety
+`TEST_ONLY_NOT_RUNTIME`, każdy z jednym kandydackim PNG 512×512 z wariantu
+`pcsx2-current`, README, manifestem i SHA256SUMS. Nie zawierają x4, legacy, ISO
+ani BIN-ów; oba przeszły CRC/read-back i test po rozpakowaniu.
+
+- Rand: ZIP ID `1uJ02loDnPYDLXGk-L1zJ_pPhJpNctsz2`, 85 269 B, SHA-256
+  `71cdda9eceddb91269291725c212f3b0f3146b2146b73ce3083649c8edbc1461`.
+- Setsuko: ZIP ID `15kC5-YepI766E1_wkx3kEZ5BsSwP4Ov4`, 89 278 B, SHA-256
+  `10b008ea5641e25235db6e9c807ab9e017fc82c91de1af3b77c1af5a50d3c18a`.
+
+Lista Drive potwierdziła oba pliki i rozmiary; nie wykonano bajtowej weryfikacji
+ZIP-ów przez download-back. `runtime_validated=false`,
+`replacement_validated=false`. Nie kopiować obu pakietów do tego samego katalogu
+replacements. Szczegóły:
+[`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
+
+## 2026-12-28 — Rand x4 do testu wczytania w PCSX2
+
+Właściciel zaproponował upscaling Randa i sprawdzenie, czy obraz zostanie
+wczytany. Odtworzono prawdziwe xBRZ x4 z originala `0x5a2b0`; wynik 2048×2048
+RGBA jest pixel-exact i bajtowo identyczny z wcześniejszym review x4, SHA-256
+`c780380b4a28dfdd8263f52e686466d135340863ba03b15bfd0e55c2ec54fdca`.
+Przygotowano osobny ZIP z tą samą kandydacką nazwą co wersja 512:
+`SRWZ_rand_x4_TEST_ONLY_NOT_RUNTIME_2026-12-28.zip`, 581 671 B, 4 pliki,
+SHA-256 `c24a6b00f9ea10ac9d1c880558a76e53bbe21594f56e0e69ff6c96dfba029fe1`.
+Drive ID `1YEiFW19v51PykzHg1M2ZU-G9UGX8_ULV`; lista potwierdziła rozmiar.
+CRC/read-back i test po rozpakowaniu przeszły.
+
+Przed testem nadpisać wcześniejszy plik 512 albo użyć czystego katalogu
+replacements. Nie wykonano testu wczytania: `runtime_validated=false`,
+`replacement_validated=false`, `load_tested=false`. Identyczny wynik bez
+podmiany nie jest dowodem ani braku wczytania. ISO nie było używane ani
+modyfikowane. Szczegóły:
+[`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
+
+## 2026-12-28 — finalizacja wybranego pipeline’u D i offline kit
+
+Dopracowano `srwz_realesrgan.py`, finalny wrapper i batch D: model Anime 6B
+ONNX x4 z weryfikacją SHA-256, jednowątkowe CPU bez arena pamięci ORT,
+kafelkowanie z kontekstem, oryginały w rozdzielczości źródłowej, niezależna
+alfa Lanczos i domyślna szerokość 3840 px z zachowaniem proporcji. Usunięto
+filtr znanych nazw PCSX2; obraz bez takiej nazwy nie jest pomijany. Finalny
+wrapper nie pozwala na przełączenie xBRZ ani canvas 3840×2160 i nie generuje
+arkusza kontaktowego.
+
+Syntetyczny suite: **65/65 OK**. Rzeczywisty model: referencja 512×512→2048×2048
+ma **0 różnych wartości pikseli** wobec zatwierdzonego odniesienia; syntetyczny
+513×513→3840×3840 przeszedł przez cztery kafelki, alfa Lanczos z oryginału,
+maks. RSS 2 298 232 KiB. Rozpakowany kit przeszedł smoke na syntetycznym 4×4
+(HD 3840×3840, replacement bez listy nazw) oraz na syntetycznym ISO: dry-run
+zero obrazów, pełny wynik poprawny, hash ISO niezmieniony.
+
+Nowy ignorowany ZIP: `local/dist-d/SRW_Z_HD_INSTALLER_D.zip`, **194 942 985 B**,
+**69 członków**, SHA-256
+`790a2a6c996cf233614559a5b98997535a74694e7ea662fd30ce291727f96dc2`;
+CRC/read-back i hashe manifestu przeszły. Offline targety win_amd64 CPython
+3.10–3.14 przeszły `pip download --no-index` z lokalnymi wheel-ami; dodano
+brakujące zależności CPython 3.10. Nie wykonano Windows BAT ani instalacji
+Windows wheels. Nie wykonano pełnego katalogu wszystkich tekstur ani
+niezależnej walidacji PCSX2; `complete=false`, `runtime_validated=false`.
+Szczegóły: [`HD_D_KIT_SMOKE_2026-12-28.md`](HD_D_KIT_SMOKE_2026-12-28.md).
+
+Dostarczenie tego samego zestawu D w Drive wykonano w dwóch częściach, ponieważ
+pełny ZIP 194 942 985 B przekracza limit connectora 100 MB. Część 1:
+96 041 898 B, SHA-256 `2a50ed2c445bdf408de6fca9f5ab9f077c83b59b4a5debe37ea2a1dba3ebfca3`,
+Drive `1sY6CXfK3jQhntYIGNU7JJ0KC9vupT6Wd`; część 2: 98 901 109 B,
+SHA-256 `f35805da38e661ddc35808993cce03acb37e3a583aa7e306b181c2c4af6091c5`,
+Drive `1pZLfS7yMCDHyM-imMqVPk7Qb3UPcBp8M`. Obie przeszły CRC; łączne rozpakowanie
+do jednego katalogu dało bajtowo identyczne 69 pliki z pełnym ZIP-em. Metadane
+Drive potwierdziły rozmiary; dużych plików nie pobierano z powrotem. Instrukcja:
+Drive `1G_rQ4P0OpBcfHZ3IQ_mM_Tq3JVaRjPa0`.
+
+## 2026-12-28 — korekta zakresu docelowego przez właściciela
+
+Właściciel doprecyzował, że `srwz_replacements_korean_upscaled_lista.txt` na
+Drive i w repozytorium jest **faktyczną listą nazw bitmap mechów**, a nie
+tylko pomocniczą metadaną diagnostyczną. Instalator ma wyodrębniać mechy według
+dokładnych nazw z tej listy i raportować ewentualne braki/nadmiar, zamiast
+wymuszać idealnie równą liczbę. Portrety nie znajdują się w tej liście; mają
+być osobnym zakresem o podobnym rzędzie wielkości (około 2 tysiące). Wcześniej
+pokazani kandydaci Rand i Setsuko potwierdzają możliwość wyodrębniania postaci,
+nie potwierdzają kompletności całego zbioru portretów.
+
+Finalny produkt nie ma przetwarzać i upscalować wszystkich 10 112 wykrytych
+picture. Docelowo ma to być około 4–5 tysięcy bitmap: mechy z listy oraz
+osobno zweryfikowane portrety. Nie dostarczamy wersji pośrednich ani częściowych
+jako finalnego produktu. Jeśli potrzebna jest jawna mapa kategorii lub
+weryfikacja wizualna portretów, właściciel zostanie o to poproszony.
+
+Rozpoczęty diagnostyczny skan wszystkich plików został zatrzymany po tej
+korekcie; nie uznano go za wynik pełnego dekodowania ani upscalingu. Wcześniejszy
+raport `inventory-d` pozostaje `--dry-run` z 10 112 picture i 0 przetworzonych.
+Szczegóły zakresu zapisano w [`HD_ROADMAP.md`](HD_ROADMAP.md).

@@ -7,3 +7,15 @@
 # SRW Y snapshots are SHA-256 bound: preserve original bytes on every platform.
 srw-y-translation/translations/template-v8/** -text
 srw-y-translation/data/s6-full/** -text
+
+# Preserve upstream bytes in vendored third-party sources and keep their
+# CRLF/whitespace out of whitespace checks.
+srw-z-translation/tools/vendor/xbrz/** binary
+srw-z-translation/tools/vendor/PCSX2-COPYING.GPLv3 binary
+
+# Required native tool dependency for the self-contained SRW Z Windows kit.
+srw-z-translation/kit/bin/*.dll binary
+srw-z-translation/kit/wheels/*.whl binary
+srw-z-translation/kit/wheels/licenses/*.txt binary
+# The selected ONNX model is a binary artifact; never normalize its protobuf bytes.
+srw-z-translation/model/*.onnx binary

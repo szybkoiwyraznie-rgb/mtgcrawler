@@ -1,5 +1,12 @@
 # SRW Z — Extract and Upscale ALL Textures to 4K (Local Scripts)
 
+> **Historical experiment — not the current validated pipeline.** The claims of
+> “53 textures”, complete coverage, direct-color decoding and NEAREST 4K
+> upscaling were not accepted as a complete result. Do not use this document or
+> the old scripts as a replacement for the genuine xBRZ pipeline described in
+> [`TEXTURE_PIPELINE.md`](TEXTURE_PIPELINE.md). The text is retained only to
+> preserve the experiment history.
+
 ## What this does
 
 Scans ALL 15 SRW Z game archives for TIM2 bitmap blocks, decodes them to RGBA,
