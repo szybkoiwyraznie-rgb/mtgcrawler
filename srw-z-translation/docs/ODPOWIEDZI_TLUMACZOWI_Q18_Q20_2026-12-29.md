@@ -1,7 +1,8 @@
 # Odpowiedzi dla Tłumacza — Q18, Q19, Q20 (pakiet v23, 2026-12-29)
 
 > Liczby i źródła: `LIMITY_Z.md` §28. Paczka: **v23**
-> (`plik_dla_tlumacza_v23.zip`). Wcześniejsze odpowiedzi: Q15–Q17 (v22).
+> (`plik_dla_tlumacza_v23.zip`, 3 552 456 B, md5 `31d137890f875f11ada6899a34fc3517`,
+> Drive id `16lHSXtBx7Mgu4IPMY4g0UMm3Z7Uab9iE`). Wcześniejsze odpowiedzi: Q15–Q17 (v22).
 
 ## Najważniejsze: nazwy broni, części i map są teraz pełne
 

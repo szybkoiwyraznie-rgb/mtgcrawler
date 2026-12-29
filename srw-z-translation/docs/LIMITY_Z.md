@@ -1416,6 +1416,10 @@ z powrotem budżet bajtowy: od **16 do 56 znaków** (np. `05#5` = 18,
   `98e158e42b6fd2e099d82b44515368b9b3f178551072b5a17fdb40b2f437c7a7`;
   `sceny.zip` bez zmian (2 562 823 B, `03625e7a…`); pola `PL:`
   **68 220 + 29 565 = 97 785** (bez zmian — poprawka dotyczy limitów).
+* Drive `SRWZ`: `plik_dla_tlumacza_v23.zip` — id
+  `16lHSXtBx7Mgu4IPMY4g0UMm3Z7Uab9iE`, 3 552 456 B, md5
+  `31d137890f875f11ada6899a34fc3517` (zgodny z lokalnym):
+  https://drive.google.com/file/d/16lHSXtBx7Mgu4IPMY4g0UMm3Z7Uab9iE/view?usp=drivesdk
 * To testy narzędziowe, nie PCSX2: szerokości pól broni/części/map są
   odczytane z najdłuższych napisów, które gra sama rysuje w tych polach,
   a nie z zrzutu ekranu.
