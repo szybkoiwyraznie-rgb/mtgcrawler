@@ -1313,4 +1313,10 @@ przez mapowanie VA→offset dostawał kod MIPS i mojibake. Poprawione:
 * `tools/extract_spirit_table.py` liczy oba źródła (tabela + blok),
   ma `--self-test` bez pliku gry; `tools/add_spirits_to_package.py` dokłada
   wiersze do dostarczonej paczki i oznacza duplikaty w `05`.
+* paczka: **3 551 815 B**, SHA-256
+  `fe45c2de7482a697fa7f6b8e5474d7c1cab1cd5e8a9e35c0559c356b83ecd44c`,
+  md5 `fe8936329221bf70dd6e0e1edf576990`.
+* Drive `SRWZ`: `plik_dla_tlumacza_v22.zip` — id
+  `1kXio1yoR1mGc-POZnw392aA0EFRUaCcA`, 3 551 815 B, md5 zgodny z lokalnym:
+  https://drive.google.com/file/d/1kXio1yoR1mGc-POZnw392aA0EFRUaCcA/view?usp=drivesdk
 * To testy narzędziowe, nie PCSX2.

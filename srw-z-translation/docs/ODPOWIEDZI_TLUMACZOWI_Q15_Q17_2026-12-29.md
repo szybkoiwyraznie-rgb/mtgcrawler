@@ -106,6 +106,8 @@ jedna komórka 24 px.
   umiejętność **10** — liczba stoi w `limit:` przy elemencie.
 
 Paczka: `SRWZ/plik_dla_tlumacza_v22.zip`, 3 551 815 B, SHA-256
-`fe45c2de7482a697fa7f6b8e5474d7c1cab1cd5e8a9e35c0559c356b83ecd44c`
-(md5 i rozmiar sprawdzone po wgraniu).
+`fe45c2de7482a697fa7f6b8e5474d7c1cab1cd5e8a9e35c0559c356b83ecd44c`,
+md5 `fe8936329221bf70dd6e0e1edf576990` (rozmiar i md5 sprawdzone po wgraniu;
+id `1kXio1yoR1mGc-POZnw392aA0EFRUaCcA`).
+https://drive.google.com/file/d/1kXio1yoR1mGc-POZnw392aA0EFRUaCcA/view?usp=drivesdk
 Wersje v17–v21 są nieaktualne.
