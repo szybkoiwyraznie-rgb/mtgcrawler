@@ -39,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 15
+VERSION = 17
 
 KAGI = u'「'
 PAREN = u'（'
@@ -441,6 +441,20 @@ def parse_narrative(text: str) -> tuple[str, str] | None:
 
 
 def scene_limit(row_text: str, slot: int) -> str:
+    """Per-element limit line.
+
+    Choice menus are lists, not ordinary dialogue: each bracketed option
+    must stay on its own line (upstream debracket_stage.py documents the
+    same rule).  Showing only the usual 98-character budget would invite
+    translations that the importer must reject for splitting an option.
+    """
+    body = row_text.split('\n')[1:]
+    if (len(body) >= 2
+            and all(line.startswith(KAGI) and line.rstrip().endswith('」')
+                    for line in body)):
+        n_lines = len(body)
+        return (f'menu: {n_lines} osobne linie; każda para 「」 w swojej '
+                f'linii, maks. {BOX_WIDTH} kolumn na linię')
     return f'do {stage_limit_chars(row_text, slot)} znaków'
 
 
@@ -717,12 +731,16 @@ def render_scene_block(seq: int, total: int, scene: dict, seen_lines: dict, name
         if found:
             lines.append('   tokeny: zachowaj dokładnie: ' + ', '.join(found))
 
-        repeat = seen_lines.get(jp)
+        repeat = seen_lines.get((label_text, speaker, jp))
         if repeat is not None:
             lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
                          f'tłumaczenie dziedziczy się samo)')
             continue
-        seen_lines[jp] = index
+        # A JP string is not a unique utterance: 「ワン！」 can be a dog
+        # bark for one speaker and Kappei's "One!" for another.  Only
+        # inherit a translation from the same speaker and element type;
+        # different speakers must always get their own PL field.
+        seen_lines[(label_text, speaker, jp)] = index
 
         lines.append('   PL:')
     lines += ['', '_koniec sceny_', '']
@@ -763,6 +781,12 @@ def build_scene_files(scenes: list[dict], name_to_series: dict) -> dict[str, str
                      'linii (łamaniem linii 3×34 zajmują się narzędzia). '
                      'Nawiasów 「」 po `PL:` nie wpisuj — dopisuje je '
                      'narzędzie przy zapisie (limit już je uwzględnia). '
+                     'Wyjątek: menu wyboru (JP: kilka linii w 「」) — w PL '
+                     'zachowaj wszystkie pary 「」 w jednej linii; importer '
+                     'rozdzieli je z powrotem na osobne linie opcji. '
+                     'Powtórzenia dotyczą tylko tego samego mówcy i '
+                     'identycznego JP — ten sam tekst u innego mówcy ma '
+                     'własne `PL:`. '
                      '`limit:` to zmierzony budżet miejsca w grze '
                      '(patrz README pakietu).', '']
             for scene in chunk:
@@ -1450,7 +1474,15 @@ def render_char_element(index: int, ch: dict, seen: dict) -> list[str]:
 
 
 def render_alias_element(index: int, ch: dict, seen: dict) -> list[str]:
-    """One character alias/nickname (CHNN), right after its character."""
+    """One character alias/nickname (CHNN), right after its character.
+
+    The same JP alias can belong to different people (サラ, レイ,
+    マリア, etc.).  Each ZKN CHAR record carries its own CHNN field, so
+    these are NOT shared game strings and must each get an independent PL
+    field, even when both alias and owner name match.  Deduplicating by
+    alias alone used to turn elements 333/452/642 and six other aliases
+    into false "repeats" instead of translatable fields.
+    """
     alias = ch['alias']
     lines = [f'{index}. [Alias]']
     lines.append(f"   postać: {ch['name']}")
@@ -1458,12 +1490,8 @@ def render_alias_element(index: int, ch: dict, seen: dict) -> list[str]:
         lines.append(f"   seria: {ch['series']}")
     lines.append('   limit: ' + _name_limit_text(alias))
     lines += render_text('   JP: ', alias)
-    repeat = seen.get(alias)
-    if repeat is not None:
-        lines.append(f'   (powtórzenie elementu {repeat} — nie wpisuj tu nic, '
-                     f'tłumaczenie dziedziczy się samo)')
-        return lines
-    seen[alias] = index
+    # CHNN belongs to this CHAR record, not to a global alias string:
+    # never collapse two people's fields into a "repeat".
     lines.append('   PL:')
     return lines
 
@@ -1558,7 +1586,11 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'uciąłby polskie imię i nazwisko. Dłuższe polskie '
                      f'nazwy będzie trzeba przepakować w encyklopedii '
                      f'gry przy zapisie; tutaj liczy się jedna spójna '
-                     f'pisownia w całym pakiecie.',
+                     f'pisownia w całym pakiecie. Aliasy różnych osób są '
+                     f'zawsze osobnymi polami PL, nawet gdy mają '
+                     f'identyczny tekst JP (np. サラ, レイ) — każdy '
+                     f'odpowiada własnemu polu CHNN w osobnym rekordzie '
+                     f'CHAR encyklopedii.',
                      'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             seen: dict = {}
@@ -1925,6 +1957,8 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
 - Nawiasów `「」` / `（…）` po `PL:` **nie wpisuj** — dopisuje je narzędzie
   przy zapisie (limit przy kwestii już uwzględnia je w koszcie). Jeśli je
   mimo to wpiszesz, narzędzie zdejmie je i dopisze raz — nic się nie podwoi.
+  **Wyjątek: menu wyboru** — tam zachowujesz trzy pary `「」` (zasada 3
+  w pkt 2).
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
@@ -1937,6 +1971,13 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
 3. **Cały tekst jednej kwestii wpisujesz w jednej linii po `PL:`** — nie łamiesz linii
    i nie liczysz, gdzie wypada przejście do następnej. Łamaniem i wcięciami zajmują się
    narzędzia. Liczysz tylko znaki: `limit:` podaje, ile ich wolno.
+   **Wyjątek — menu wyboru:** jeśli `JP:` ma kilka linii, a każda jest w `「」`
+   (np. `「…選択」` + `「１．…」` + `「２．…」`), wpisz po `PL:` **wszystkie
+   pary `「」` w tej samej kolejności i w jednej linii**, np.:
+   `PL: 「Wybór Denzila」「1. Ucieczka z kolonii」「2. Odzyskanie Gundamów」`.
+   Importer rozdzieli pary z powrotem na osobne linie — opcje nie mogą się
+   zlać ani zostać rozcięte. Limit takiego elementu mówi, że każda linia ma
+   mieć najwyżej 34 kolumny (pary `「」` też się w niej mieszczą).
    **Wyjątek — pliki `widoki`:** tam, gdzie ekran gry nie zawija tekstu sam (np. opisy
    umiejętności w ekranie Database), łamiesz linie **tak samo jak w japońskim**:
    tyle samo linii, a przejście w tym samym miejscu zdania.
@@ -1951,7 +1992,14 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
 6. Tekst japoński pokazujemy **bez znaków, których nie widać**: bez wcięć, bez pustych
    linii, bez znaczników formatowania. To, jak tekst jest ustawiony na ekranie,
    odtwarzają narzędzia — Ty piszesz sam tekst. (Nawiasy `「」` i `（…）`
-   dopisuje narzędzie — nie wpisuj ich po `PL:`.)
+   dopisuje narzędzie — nie wpisuj ich po `PL:`; wyjątek to menu wyboru
+   z zasady 3.)
+
+7. **Powtórzenie tylko przy tym samym mówcy.** Jeśli `JP:` jest identyczne,
+   ale linia `mówi:` wskazuje inną osobę, każdy element ma własne `PL:` —
+   nawet gdy japoński napis jest taki sam. Nie dziedzicz tłumaczenia po
+   samym JP: np. `「ワン！」` może być szczekaniem psa u jednego mówcy
+   i „One!” Kappeia u drugiego.
 
 ## 3. Limity
 
@@ -1970,7 +2018,9 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   wskaźniki (relokacja), więc ogranicza Cię tylko okno ekranu. Jeśli Twój
   tekst nie mieści się w oknie (po zawinięciu wychodzi więcej niż 3 linie),
   **skróć sensownie** — narzędzie odrzuci taki tekst przed zapisem
-  i powie dlaczego.
+  i powie dlaczego. **Menu wyboru** (kilka linii `JP:`, każda w `「」`) ma
+  limit specjalny: trzy pary `「」` po `PL:`, każda para = jedna linia
+  w grze; wiążący jest limit 34 kolumn na linię, nie łączne 98 znaków.
 - **Cytaty bitewne (`02_cytaty_bitewne.md`):** gra pobiera je po przesunięciach
   bajtowych, więc polski tekst musi mieć **dokładnie tyle bajtów co oryginał
   japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
@@ -2085,6 +2135,18 @@ bitewnych podaje już tylko PEWNEGO pilota/mecha (z dokładnych nazw broni
 w całym bloku i encyklopedii ZKN) — przypuszczenia wycofano; brak linii
 `mówi:` oznacza, że mówca nie wynika pewnie z danych (patrz nagłówek
 pliku 02_cytaty_bitewne.md oraz LIMITY_Z.md §20).
+W v16: aliasy różnych osób w `00_postacie.md` nie są już błędnie łączone
+po samym tekście JP — każde pole odpowiada osobnemu rekordowi CHAR
+(własne CHNN), więc np. サラ (Zeta / Gundam X / King Gainer) i レイ
+(SEED / Eureka Seven) mają niezależne pola PL; przybyło 9 pól PL.
+Menu wyboru w scenach mają teraz limit specjalny (3 osobne linie,
+każda do 34 kolumn), a importer zachowuje wszystkie pary 「」 i zapisuje
+każdą opcję w osobnej linii zamiast zawijać całość jednym ciągiem.
+W v17: powtórzenia w scenach są rozpoznawane po rodzaju kwestii, mówcy
+i pełnym tekście JP, a nie po samym JP. Identyczny napis u innego mówcy
+ma własne pole PL — przybyło 2138 pól PL (sceny: 68220). Przykład:
+sc. 8 el. 257 (szczekanie psa) i sc. 12 el. 203 (Kappei „One!”) mają
+teraz niezależne tłumaczenia.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 
