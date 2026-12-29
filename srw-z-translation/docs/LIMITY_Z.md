@@ -1241,5 +1241,9 @@ sama bierze z tabeli wszystkie wiersze, także te 13.
 * paczka: **3 550 758 B**, SHA-256 `166891c907f704620a25e36330a6cee1bee3e8e9a3bcbfc3835d8ef5dd2c1eb1`,
   pola `PL:` **68 220 + 29 528 = 97 748** (mniej o 18, bo 36 opisów
   przestało być liczone dwa razy, a 18 nowych doszło w `06`).
+* Drive `SRWZ`: `plik_dla_tlumacza_v21.zip` — id
+  `1Q7wOcJW1bBVwLDKcPuugQiGkdNr7hym5`, 3 550 758 B,
+  md5 `579089d945870f89909b311364a6125a` (zgodny z plikiem lokalnym),
+  https://drive.google.com/file/d/1Q7wOcJW1bBVwLDKcPuugQiGkdNr7hym5/view?usp=drivesdk
 * To testy narzędziowe, nie PCSX2 — zachowania w emulatorze nie
   potwierdzamy bez dowodu od właściciela.

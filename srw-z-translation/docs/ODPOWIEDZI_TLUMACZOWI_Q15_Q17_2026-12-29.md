@@ -105,6 +105,8 @@ jedna komórka 24 px.
   umiejętność **10**.
 
 Paczka: `SRWZ/plik_dla_tlumacza_v21.zip`, 3 550 758 B, SHA-256
-`166891c907f704620a25e36330a6cee1bee3e8e9a3bcbfc3835d8ef5dd2c1eb1`
-(md5 i rozmiar sprawdzone po wgraniu).
+`166891c907f704620a25e36330a6cee1bee3e8e9a3bcbfc3835d8ef5dd2c1eb1`,
+md5 `579089d945870f89909b311364a6125a` (rozmiar i md5 sprawdzone po wgraniu;
+id `1Q7wOcJW1bBVwLDKcPuugQiGkdNr7hym5`).
+https://drive.google.com/file/d/1Q7wOcJW1bBVwLDKcPuugQiGkdNr7hym5/view?usp=drivesdk
 Wersje v17–v20 są nieaktualne.
