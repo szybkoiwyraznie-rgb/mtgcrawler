@@ -21,9 +21,10 @@ zawarte w repozytorium.
   rozpakowanego kitu (własny build xBRZ, syntetyczny batch i dry-run); receipt:
   [`HD_KIT_SMOKE_2026-12-28.md`](HD_KIT_SMOKE_2026-12-28.md). Windows BAT,
   rzeczywiste ISO i PCSX2 nadal nie są zwalidowane.
-- Siedem kandydatów `KvMData.bin` ma osobny pakiet przeglądu; **właściciel nadal
-  musi go ocenić**: [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
-  Nie ma werdyktu dla tego zestawu ani dowodu PCSX2.
+- Siedem kandydatów `KvMData.bin` ma osobny pakiet przeglądu i **pozytywny werdykt
+  wizualny właściciela** dla wszystkich siedmiu: [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
+  Werdykt potwierdza wygląd bitmap i etykiety mech/portrait, nie runtime ani
+  gotowe replacements; dalszy krok to ukierunkowany test konkretnego targetu w PCSX2.
 
 ## Etapy i kryteria zamknięcia
 

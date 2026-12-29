@@ -736,12 +736,27 @@ ie jest to pełny ISO ani unikalny katalog runtime. Szczegóły:
 Osobny pakiet siedmiu kandydatów `KvMData.bin` (dwa mech, pięć portrait jako
 etykiety wizualne) znajduje się w ignorowanym
 `local/texture-review-mechs-portraits-2026-12-28/` i folderze Drive
-`1yW95qgqROFWB2egr42KigAy2MQ_WYRUr`. **Właściciel nadal musi ocenić ten zestaw**;
-nie przenosimy werdyktów z V02–V07. Lokalny ZIP ma 6 047 583 B, SHA-256
+`1yW95qgqROFWB2egr42KigAy2MQ_WYRUr`. Werdykt wizualny właściciela dla tego
+osobnego zestawu zapisano w osobnym wpisie poniżej; nie przenosimy werdyktów
+z V02–V07. Lokalny ZIP ma 6 047 583 B, SHA-256
 `1be9f1662b00e0febaf75f7b2cfd9bcaae8d803fcfbe21925072d1473f3dcf73`, 17 członków
 i `testzip()=None`; upload nie został zweryfikowany download-back. Szczegóły:
 [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
 ISO nie było używane ani modyfikowane.
+
+## 2026-12-28 — werdykt wizualny siedmiu kandydatów `KvMData.bin`
+
+Właściciel potwierdził, że **wszystkie siedem kandydatów to ładne, prawidłowe
+bitmapy mechów i postaci**. Zatwierdzamy wizualnie offsety `0x1dbc30`,
+`0x21c070`, `0x5a2b0`, `0x9a6f0`, `0xdab30`, `0x19b7f0` i `0x15b3b0` przy
+jawnym CLUT unit 0/`tested-256`. To osobny werdykt dla tego zestawu; nie
+przenosimy go na V02–V07 ani na inne obrazy.
+
+Nie jest to walidacja runtime ani zatwierdzenie replacements. Następnym krokiem
+jest ukierunkowany test konkretnego texture targetu w PCSX2 i jawne powiązanie
+obrazu→CLUT, dopiero potem ocena wyniku w grze. ISO nie było używane ani
+modyfikowane. Szczegóły:
+[`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
 
 ## 2026-12-28 — build i smoke test rozpakowanego offline kitu HD
 

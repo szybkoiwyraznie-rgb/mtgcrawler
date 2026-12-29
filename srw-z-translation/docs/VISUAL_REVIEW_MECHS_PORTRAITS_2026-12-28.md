@@ -1,16 +1,19 @@
 # SRW Z — siedem kandydatów mech/portrait do przeglądu właściciela (2026-12-28)
 
-## Status: OCZEKUJE NA WERYDYK WŁAŚCICIELA
+## Status: WERYDYK WIZUALNY WŁAŚCICIELA — WSZYSTKIE 7 ZATWIERDZONE
 
-Ten osobny zestaw zawiera **siedem** kandydatów z `KvMData.bin`: dwa mech i
-pięć portrait jako **etykiety wizualne kandydatów**, nie potwierdzone kategorie
-runtime. Nie przyjmujemy automatycznie werdyktów z wcześniejszego zestawu
-V02–V07 ani z innych kontrolnych obrazów. Właściciel musi jeszcze obejrzeć
-arkusz i osobne PNG-e oraz zdecydować, czy etykiety są poprawne.
+Właściciel ocenił osobny zestaw siedmiu kandydatów z `KvMData.bin` i przekazał:
+**wszystkie siedem to ładne, prawidłowe bitmapy mechów i postaci**. Zatwierdzamy
+zatem wizualną wiarygodność i etykiety mech/portrait dla offsetów
+`0x1dbc30`, `0x21c070`, `0x5a2b0`, `0x9a6f0`, `0xdab30`, `0x19b7f0` i
+`0x15b3b0` przy założonym CLUT unit 0/`tested-256`.
 
-Nie wykonano testu PCSX2, nie odtworzono runtime GS/CLUT/TEXA i nie zbudowano
-zatwierdzonego pakietu replacements. ISO właściciela nie było używane, pobierane
-ani modyfikowane.
+To werdykt dotyczy wyłącznie tego zestawu; nie przenosimy go na wcześniejsze
+V02–V07 ani na inne kontrolne obrazy. Nie oznacza on potwierdzenia kategorii
+runtime, prawidłowego skojarzenia z konkretnym texture target, działania
+replacementu ani kompletnego pakietu. Nie wykonano testu PCSX2, nie odtworzono
+runtime GS/CLUT/TEXA i nie zbudowano zatwierdzonego pakietu replacements. ISO
+właściciela nie było używane, pobierane ani modyfikowane.
 
 ## Źródło i metoda
 
@@ -63,10 +66,10 @@ arkusza, manifestu, README, siedmiu originalów oraz dwóch osobnych x4 PNG-ów
 `1R-YaADgBg2l0y-wyWpG98TxJkg3madql`). **Nie wykonano download-back
 weryfikacji tych uploadów**; nie opisujemy ich jako bajtowo zweryfikowanych.
 
-## Co właściciel powinien zwrócić
+## Werdykt właściciela i kolejny krok
 
-Ocena każdego z siedmiu offsetów: czy obraz jest czytelny i czy etykieta
-mech/portrait jest właściwa; ewentualnie wskazanie innej kandydatki. To będzie
-wizualny werdykt dla tego konkretnego zestawu i założeń CLUT, nie automatyczne
-potwierdzenie runtime. Do czasu takiego werdyktu nie zmieniamy kategorii ani
-nie oznaczamy kandydatów jako zatwierdzonych replacements.
+Werdykt wizualny dla wszystkich siedmiu offsetów został zapisany powyżej.
+Następnym krokiem jest ukierunkowany test dla konkretnego targetu w PCSX2:
+potrzebny jest identyfikator texture/replacement albo zrzut runtime, a dopiero
+potem można ustalić jawne powiązanie obraz→CLUT i sprawdzić wynik w grze.
+Nie tworzymy automatycznie `replacements` na podstawie samej zgody wizualnej.

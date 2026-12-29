@@ -3,7 +3,7 @@
 > Niniejszy dokument dotyczy wyłącznie wcześniejszego zestawu V02–V07. Nowy,
 > osobny zestaw siedmiu kandydatów `KvMData.bin` jest opisany w
 > [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md)
-> i **nadal oczekuje na werdykt właściciela**.
+> i ma własny, osobny werdykt właściciela; nie jest on przenoszony na V02–V07.
 
 ## Status i zakres
 
