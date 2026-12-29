@@ -249,5 +249,10 @@ przygotowano porównanie wyłącznie B (CUGAN conservative + alfa xBRZ) i D
 wariant i polecił kontynuować projekt w D dla portretów oraz mechów. Pełne
 obrazy mają 2048×2048; D ma SHA-256
 `764ef54929400120a5ee0b371baaae972d3deea10feb9c484da5650e9d54eb9c`.
-To nadal wybór wizualny, nie walidacja PCSX2 ani zatwierdzenie replacements.
-Szczegóły: [`D_VISUAL_SELECTION_2026-12-28.md`](D_VISUAL_SELECTION_2026-12-28.md).
+Wybór był wizualny. Następnie właściciel zgłosił, że wybrany sposób został
+przetestowany w grze, polecił **nie generować już kandydatów** i przejść dalej
+w roadmapie. Zapisujemy `owner_reported_game_test=true` oraz
+`no_more_candidates=true`; niezależny test PCSX2 w sandboxzie nie został
+wykonany. Następny etap to finalizacja wybranego pipeline’u D i instalatora,
+nie kolejny pakiet kandydacki. Szczegóły:
+[`D_VISUAL_SELECTION_2026-12-28.md`](D_VISUAL_SELECTION_2026-12-28.md).

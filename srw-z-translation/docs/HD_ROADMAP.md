@@ -2,9 +2,10 @@
 
 Aktualizacja: 2026-12-28. Ten dokument zastępuje wcześniejsze węższe
 przedstawienie zadania jako samego dekodera. Cel to zestaw do uruchomienia na
-komputerze właściciela: **ISO → pliki/bitmapy → oryginalne PNG → prawdziwe
-xBRZ → lokalny pakiet dla PCSX2**. ISO nie jest modyfikowane, przesyłane ani
-zawarte w repozytorium.
+komputerze właściciela: **ISO → pliki/bitmapy → oryginalne PNG → wybrany
+upscaling D → lokalny pakiet dla PCSX2**. xBRZ pozostaje historycznym
+wariantem referencyjnym. ISO nie jest modyfikowane, przesyłane ani zawarte
+w repozytorium.
 
 ## Stan checkpointu (2026-12-28)
 
@@ -15,26 +16,30 @@ zawarte w repozytorium.
   BAT przekazuje opcjonalne manifesty i ustawienia canvasu. Offline wheels i
   dołączona DLL xBRZ pozostają bez zmian.
 - `coverage.json` rozdziela picture od wariantów kandydatów i zachowuje
-  `complete=false` oraz `runtime_validated=false`. Ograniczony inwentarz 27
-  plików i jego sześć błędów: [`TEXTURE_COVERAGE_2026-12-28.md`](TEXTURE_COVERAGE_2026-12-28.md).
+  `complete=false` oraz niezależne `runtime_validated=false`; raport testu gry
+  właściciela jest prowadzony osobno. Ograniczony inwentarz 27 plików i jego
+  sześć błędów: [`TEXTURE_COVERAGE_2026-12-28.md`](TEXTURE_COVERAGE_2026-12-28.md).
 - Offline ZIP z rewizji `03e0ae0` przeszedł CRC/read-back oraz smoke test z
   rozpakowanego kitu (własny build xBRZ, syntetyczny batch i dry-run); receipt:
-  [`HD_KIT_SMOKE_2026-12-28.md`](HD_KIT_SMOKE_2026-12-28.md). Windows BAT,
-  rzeczywiste ISO i PCSX2 nadal nie są zwalidowane.
-- Siedem kandydatów `KvMData.bin` ma osobny pakiet przeglądu i **pozytywny werdykt
-  wizualny właściciela** dla wszystkich siedmiu: [`VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md`](VISUAL_REVIEW_MECHS_PORTRAITS_2026-12-28.md).
-  Przygotowano i wgrano na Drive pakiet **TEST_ONLY_NOT_RUNTIME** z krótką instrukcją;
-  pięć kandydatów ma pixel-exact referencyjny PNG, dwa pozostałe tylko nazwy/listy.
-  To nie są zatwierdzone replacements. Dla pierwotnego zestawu osobny test jednego
-  pliku w PCSX2 i zrzut wyniku pozostają osobnym krokiem. Po zgłoszeniu pikselacji
-  Rand przygotowano dodatkowy, wyłącznie wizualny kandydat AI x4; następnie
-  właściciel wybrał wariant D (Real-ESRGAN 6B x4) jako kierunek wizualny dla
-  portretów i mechów. To decyzja projektowa, nie zatwierdzenie replacements ani
-  runtime. Szczegóły pierwotnego pakietu:
-  [`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md),
-  decyzji D: [`D_VISUAL_SELECTION_2026-12-28.md`](D_VISUAL_SELECTION_2026-12-28.md),
-  a wcześniejszego review AI:
-  [`RAND_AI_UPSCALING_REVIEW_2026-12-28.md`](RAND_AI_UPSCALING_REVIEW_2026-12-28.md).
+  [`HD_KIT_SMOKE_2026-12-28.md`](HD_KIT_SMOKE_2026-12-28.md). Windows BAT i
+  rzeczywiste ISO nadal nie są niezależnie zwalidowane. Właściciel następnie
+  zgłosił osobny test wybranego sposobu D w grze; nie był on wykonywany w tym
+  sandboxzie.
+- Właściciel wybrał **D (Real-ESRGAN 6B x4)** dla portretów i mechów oraz
+  zgłosił, że wybrany sposób został przetestowany w grze. Zapisujemy to jako
+  `owner_reported_game_test=true`; niezależny test PCSX2 w sandboxzie nie został
+  wykonany. **Nie generujemy już kolejnych kandydatów.** Historyczne pakiety
+  review i candidate pozostają archiwum, nie podstawą dalszych prac. Decyzja:
+  [`D_VISUAL_SELECTION_2026-12-28.md`](D_VISUAL_SELECTION_2026-12-28.md).
+
+## Następny etap
+
+Przechodzimy do **finalizacji wybranego pipeline’u D dla portretów i mechów oraz
+aktualizacji instalatora i dokumentacji**, zamiast do kolejnych porównań lub
+pakietów kandydackich. Integracja modelu i jego zależności wymaga osobnego,
+jawnie opisanego zakresu i testów; nie zakładamy, że istniejący kit xBRZ już
+obsługuje D. Raport testu gry pozostaje oddzielony od niezależnej weryfikacji
+wykonanej w środowisku deweloperskim.
 
 ## Etapy i kryteria zamknięcia
 
@@ -53,20 +58,24 @@ zawarte w repozytorium.
    obliczenia; niezweryfikowane skojarzenia trafiają do raportu, nie do
    udawanego kompletnego replacements. Wynik ma układ
    `textures/SLPS-25887/replacements/` i manifest.
-5. **HD** — prawdziwy xBRZ z załączonych źródeł, warianty x2/x4 i czytelny
-   raport rozmiarów. Brak kompilacji/środowiska kończy się komunikatem błędu,
-   nie cichym obrazem o niższej jakości.
+5. **HD** — docelowo wybrany wariant D (Real-ESRGAN 6B x4) dla portretów i
+   mechów, z jawną integracją modelu, zależności i alfą Lanczos. xBRZ pozostaje
+   historycznym wariantem referencyjnym, nie kolejnym kandydatem do porównań.
+   Brak kompilacji/środowiska/modelu kończy się komunikatem błędu, nie cichym
+   obrazem o niższej jakości.
 6. **Instalator właściciela** — `INSTALUJ_HD.bat` oraz komplet plików źródłowych
    w kit: wybór ISO i katalogu wyjścia, lokalny venv, offline wheels dla
-   CPython 3.10–3.14 x64, dołączony Windows x64 xBRZ DLL, dry-run, log,
-   SHA-256 ISO i pakietu, bez dotykania oryginału. Instrukcja końcowa
-   wskazuje dokładnie, gdzie skopiować wynik i jakie ustawienia PCSX2 włączyć.
+   CPython 3.10–3.14 x64, dry-run, log, SHA-256 ISO i pakietu, bez dotykania
+   oryginału. Instrukcja ma wskazywać wybrany D i jego zależności; historyczny
+   Windows x64 xBRZ DLL nie może być przedstawiany jako implementacja D.
+   Instrukcja końcowa wskazuje dokładnie, gdzie skopiować wynik i jakie
+   ustawienia PCSX2 włączyć.
 7. **Weryfikacja** — syntetyczne ISO i TIM2 przechodzą end-to-end; testy
-   jednostkowe, rzeczywista kompilacja xBRZ i smoke test rozpakowanego ZIP-a
-   przechodzą. Test na prawdziwym ISO/PCSX2 jest oznaczony jako wymagany od
-   właściciela, dopóki nie ma jego wyniku. Nie ogłasza się pełnej kolekcji ani
-   działania replacements bez dowodu; wykonanie BAT na Windows również wymaga
-   potwierdzenia właściciela.
+   jednostkowe i smoke test rozpakowanego ZIP-a przechodzą. Raport właściciela
+   o teście w grze jest zapisany jako `owner_reported_game_test=true`, ale nie
+   jest to niezależne odtworzenie PCSX2 w sandboxzie. Windows BAT i rzeczywiste
+   ISO wymagają osobnej weryfikacji, jeśli są potrzebne do zamknięcia etapu.
+   Nie ogłasza się pełnej kolekcji ani działania replacements bez dowodu.
 
 ## Przepływ pracy
 

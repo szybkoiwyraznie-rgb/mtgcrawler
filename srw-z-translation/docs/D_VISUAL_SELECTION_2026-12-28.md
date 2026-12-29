@@ -28,26 +28,31 @@ To są osobne obrazy i osobne werdykty; nie przenosi się automatycznie jednego
 hash-a na drugi. AI może dopowiedzieć szczegóły nieobecne w źródłowym 512×512.
 Wariant D nie jest pixel-exact ani dowodem literalnej 4K.
 
-## Granica decyzji
+## Granica decyzji i późniejszy raport
 
-Decyzja właściciela dotyczy **wyboru wizualnego i kierunku projektowego**.
-Nie oznacza ona automatycznie:
+Decyzja właściciela dotyczyła **wyboru wizualnego i kierunku projektowego**.
+Nie oznaczała automatycznie zmiany domyślnego pipeline'u HD, zastąpienia plików
+`current`, `legacy` albo zatwierdzenia całego pakietu replacements.
 
-- wygenerowania lub zatwierdzenia kandydatów dla wszystkich plików gry;
-- zmiany domyślnego pipeline'u HD albo istniejących replacements;
-- zastąpienia plików `current`, `legacy` lub wcześniejszych pakietów;
-- wykonania testu PCSX2, GS/TEXA, Windows BAT albo rzeczywistego ISO.
+Następnie właściciel doprecyzował: **nie chce już żadnych kandydatów**, wybrany
+sposób został przetestowany w grze, a projekt ma iść dalej w roadmapie. Aktualny
+zapis jest więc rozdzielony:
 
-Dlatego nadal obowiązują: `runtime_validated=false`,
-`replacement_validated=false`, `load_tested=false`, `complete=false`.
+- `owner_reported_game_test=true` — raport właściciela o teście w grze;
+- `independent_runtime_validation=false` — test PCSX2 nie został wykonany w tym
+  sandboxzie;
+- `no_more_candidates=true` — nie generujemy kolejnych pakietów kandydackich;
+- `replacement_validated=false`, `load_tested=false`, `complete=false` — test
+  metody nie jest automatycznym zatwierdzeniem całego pakietu replacements.
+
 Historyczne manifesty wgranych ZIP-ów pozostają snapshotami z stanu
-`owner_visual_verdict=pending`; późniejszy werdykt właściciela jest zapisany
-osobno i nie wymaga nadpisywania tych pakietów.
+`owner_visual_verdict=pending`; późniejsze decyzje i raport testu są zapisane
+osobno i nie wymagają nadpisywania tych pakietów.
 
-## Następny krok wymagający osobnego zakresu
+## Następny etap roadmapy
 
-Jeżeli właściciel poleci implementację, należy przygotować osobny pakiet
-kandydatów D dla określonego zestawu portretów i mechów, z nowymi nazwami i
-manifesten, **TEST_ONLY_NOT_RUNTIME**, a dopiero potem wykonać test PCSX2 na
-wyniku właściciela. Model ONNX i środowisko `/tmp` nie są trwałymi zasobami
-repozytorium. Nie wykonano tego kroku przy zapisywaniu niniejszej decyzji.
+Przechodzimy do **finalizacji wybranego pipeline’u D dla portretów i mechów oraz
+aktualizacji instalatora i dokumentacji**, bez generowania kolejnych kandydatów.
+Integracja modelu ONNX i jego zależności wymaga osobnego, jawnie opisanego
+zakresu; środowisko `/tmp` nie jest trwałym zasobem repozytorium. Nie wykonano
+tej integracji przy zapisywaniu niniejszej aktualizacji roadmapy.
