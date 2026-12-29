@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 23
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 24
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -141,6 +141,12 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
   to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
   (Cytaty tylko z puli COMPDATA mają limit długości oryginału JP.)
+  **Podział linii:** `\n` wpisujesz jak w japońskim — to wymuszony koniec
+  linii i **1 znak z limitu**. Łam na granicy słów tak, żeby linia nie
+  przekroczyła **42 znaków** (tyle ma najszersza linia rysowana przez samą
+  grę), a liczba linii była jak w oryginale: 1, 2 albo najwyżej 3. Polski
+  znak = 1 kolumna (czcionka 12 px), więc mieści się ich dokładnie tyle, ile
+  kolumn ma pole; cały budżet z `limit:` obejmuje wszystkie linie razem.
 - **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
   albo **zmierzone pole na ekranie** (nazwy), albo długość oryginału
   japońskiego w bajtach (polski znak = 1 bajt). Trzymanie się liczby zawsze
@@ -241,7 +247,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 23: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 24: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -327,4 +333,9 @@ W `05_umiejetnosci.md` wróciły budżety bajtowe 51 elementów, które były
 połówkami zdań opisu (m.in. 18 i 56 znaków) — nazwą jest tylko element,
 którego tekst jest prawdziwą nazwą umiejętności z tabeli gry; ten sam błąd
 dotyczył 5 elementów, których tłumacz nie wypisał (69, 237, 239, 241, 243).
+W v24 (Q21): w `02_cytaty_bitewne.md` jest opisana reguła podziału linii —
+`\n` łamie linię i liczy się jako 1 znak limitu, linia ma najwyżej **42
+znaki** (najszersza linia, jaką rysuje sama gra: 23 699 z 23 703 cytatów
+mieści się w 42 kolumnach; cztery japońskie oryginały mają 44–51), a linii
+jest tyle, ile w oryginale — najwyżej 3. Pomiar: `LIMITY_Z.md` §29.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

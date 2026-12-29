@@ -48,6 +48,7 @@ OUT_ZIP = PROJECT / 'build' / 'plik_dla_tlumacza.zip'
 STAMP = (2026, 12, 29, 0, 0, 0)
 
 HEADER_NOTES = {
+    '02_cytaty_bitewne.md': btp.QUOTES_HEADER_NOTE,
     '03_roboty.md': btp.ROBOTS_HEADER_NOTE,
     '04_bronie.md': btp.WEAPONS_HEADER_NOTE,
     '05_umiejetnosci.md': btp.SKILLS_HEADER_NOTE,
@@ -59,11 +60,15 @@ HEADER_NOTES = {
 # Header paragraphs an older version wrote; the canonical note replaces them
 # instead of piling up next to them (the two say the same thing).
 STALE_NOTES = {
+    # an earlier pass wrote the quote rule with the escape doubled (and once
+    # with a real line break); the canonical paragraph replaces both
+    '02_cytaty_bitewne.md': ('Podział linii:',),
     '05_umiejetnosci.md': ('Nazwa ma limit pola na ekranie',),
     '06_spirity.md': ('Nazwa to pole na ekranie',),
 }
 
 _HEADER_COUNT = {
+    '02_cytaty_bitewne.md': 'unikalnych',
     '03_roboty.md': 'robotów',
     '04_bronie.md': 'broni',
     '05_umiejetnosci.md': 'wpisów',

@@ -39,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 23
+VERSION = 24
 
 KAGI = u'「'
 PAREN = u'（'
@@ -1231,6 +1231,32 @@ def map_name_limit_text(jp: str = '') -> str:
             f'miejsca jest dużo)')
 
 
+# ─── Battle quotes: how the game breaks lines (Q21) ───
+#
+# Measured over the 23 703 srvc.bin quotes in the package: the game's own
+# lines stay within 42 columns (full-width char = 2 columns); exactly four
+# single-line originals are wider (44, 44, 48, 51) and those are the Japanese
+# authors' own overruns.  Upstream's font work puts the renderer's column
+# count at COLS=42 (12 px per column, docs/CUSTOM_FONT.md), so 42 is the
+# game's line width, not a guess.  A quote's JP text has 1 line (16 219),
+# 2 (7 481) or 3 (3) - so three lines are proven to fit, four are not.
+#
+# The byte budget and the width agree: a JP character is 2 B = 24 px and a
+# Polish character is 1 B = 12 px, so a Polish text that fits its `limit:`
+# is never wider than the Japanese original (checked: 23 682 of 23 703
+# quotes have budget*12px <= JP width; 21 differ by one 12 px column).
+QUOTES_HEADER_NOTE = (
+    'Podział linii: `\\n` to wymuszony koniec linii w grze i liczy się jako '
+    '1 znak z Twojego limitu. Łam tylko na granicy słów i tak, żeby żadna '
+    'linia nie przekroczyła **42 znaków** — tyle ma najszersza linia, którą '
+    'rysuje sama gra (z 23 703 cytatów `srvc.bin` 23 699 mieści się w 42 '
+    'kolumnach; cztery japońskie oryginały mają 44–51 i to ich przeoczenia). '
+    'Polski znak = 1 kolumna (czcionka 12 px, w połowie szerokości), więc '
+    '42 znaki to dokładnie szerokość pola. Liczba linii: japoński oryginał '
+    'ma 1 linię (16 219 cytatów), 2 (7 481) albo 3 (3) — **maksymalnie 3 '
+    'linie**. Limit z linii `limit:` obejmuje cały cytat razem ze znakami '
+    '`\\n`; nawiasy 「」 dokłada narzędzie, więc ich nie wpisujesz.')
+
 WEAPONS_HEADER_NOTE = (
     'Nazwy broni: pełna nazwa, nie skrót. Slot japoński nie jest już limitem '
     f'— zapis przepakowuje nasze narzędzie. Granica {WEAPON_NAME_LIMIT} znaków '
@@ -2001,7 +2027,8 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      'pewnie z danych (nie zgadujemy) — ustal go z całego '
                      'bloku po numerze `blok:`. Cytaty bez `blok:` to '
                      'cytaty z puli COMPDATA; teksty z kilku bloków to '
-                     'wspólne okrzyki wielu pilotów. '
+                     'wspólne okrzyki wielu pilotów. ',
+                     QUOTES_HEADER_NOTE,
                      'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`.', '']
             seen = {}
             for index, row in enumerate(uniq, start=1):
@@ -2402,6 +2429,12 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
   to jego własny budżet; zwykle to kilkanaście–kilkadziesiąt znaków.
   (Cytaty tylko z puli COMPDATA mają limit długości oryginału JP.)
+  **Podział linii:** `\\n` wpisujesz jak w japońskim — to wymuszony koniec
+  linii i **1 znak z limitu**. Łam na granicy słów tak, żeby linia nie
+  przekroczyła **42 znaków** (tyle ma najszersza linia rysowana przez samą
+  grę), a liczba linii była jak w oryginale: 1, 2 albo najwyżej 3. Polski
+  znak = 1 kolumna (czcionka 12 px), więc mieści się ich dokładnie tyle, ile
+  kolumn ma pole; cały budżet z `limit:` obejmuje wszystkie linie razem.
 - **Nazwy, opisy, UI, roboty, bronie, synopsy, mapy (`widoki.zip`):** limit to
   albo **zmierzone pole na ekranie** (nazwy), albo długość oryginału
   japońskiego w bajtach (polski znak = 1 bajt). Trzymanie się liczby zawsze
@@ -2588,6 +2621,11 @@ W `05_umiejetnosci.md` wróciły budżety bajtowe 51 elementów, które były
 połówkami zdań opisu (m.in. 18 i 56 znaków) — nazwą jest tylko element,
 którego tekst jest prawdziwą nazwą umiejętności z tabeli gry; ten sam błąd
 dotyczył 5 elementów, których tłumacz nie wypisał (69, 237, 239, 241, 243).
+W v24 (Q21): w `02_cytaty_bitewne.md` jest opisana reguła podziału linii —
+`\\n` łamie linię i liczy się jako 1 znak limitu, linia ma najwyżej **42
+znaki** (najszersza linia, jaką rysuje sama gra: 23 699 z 23 703 cytatów
+mieści się w 42 kolumnach; cztery japońskie oryginały mają 44–51), a linii
+jest tyle, ile w oryginale — najwyżej 3. Pomiar: `LIMITY_Z.md` §29.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 

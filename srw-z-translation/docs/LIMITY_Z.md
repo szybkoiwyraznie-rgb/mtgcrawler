@@ -1423,3 +1423,58 @@ z powrotem budżet bajtowy: od **16 do 56 znaków** (np. `05#5` = 18,
 * To testy narzędziowe, nie PCSX2: szerokości pól broni/części/map są
   odczytane z najdłuższych napisów, które gra sama rysuje w tych polach,
   a nie z zrzutu ekranu.
+
+## 29. Q21 (2026-12-29): podział cytatów bitewnych na linie — 42 kolumny
+
+Pytanie tłumacza: czy wstawiać `\n` między słowami, gdy linia przekracza
+42 kolumny, i czy 42 to właściwa granica dla polskiej czcionki. Sprawdzone
+na paczce v24 (`02_cytaty_bitewne.md`, 24 035 unikalnych cytatów, z tego
+**23 703** z `srvc.bin` z limitem dokładnym co do bajta).
+
+### 29.1 Ile kolumn ma linia w grze
+
+- **42 kolumny to liczba z danych gry, nie z sufitu.** Sama gra łamie linie
+  tak, że mieszczą się w 42 kolumnach: z 23 703 cytatów `srvc.bin`
+  **23 699** ma wszystkie linie ≤ 42 kolumny. Cztery japońskie oryginały
+  przekraczają — i wszystkie cztery to cytaty **jednolinijkowe**
+  (44, 44, 48, 51 kolumn; m.in. `「ガイゾック…！ その存在を許すわけには
+  いかない！」`) — czyli przeoczenia autorów JP, a nie szersze pole.
+  Distribucja: mediana 28 kolumn, p95 40, max 51.
+- Liczba 42 zgadza się z notatką renderera upstreamu
+  (`vendor/retro-trans/docs/CUSTOM_FONT.md`: `+0xc=+0xe=12` (COLS=42),
+  12 px na kolumnę) — 42 kolumny × 12 px = 504 px szerokości pola.
+- **Polski znak = 1 kolumna** (czcionka projektu 12 px, w połowie
+  szerokości), więc limit 42 znaki na linię to dokładnie szerokość pola.
+
+### 29.2 Ile linii mieści się na ekranie
+
+Japońskie cytaty `srvc.bin` mają: **1 linię** (16 219), **2 linie** (7 481)
+albo **3 linie** (3). Trzy linie są więc udowodnione przez samą grę;
+czterech linii w danych nie ma i nie każemy ich robić.
+
+### 29.3 Budżet bajtowy a szerokość — dlaczego się nie kłócą
+
+Znak japoński to 2 B = 24 px, polski 1 B = 12 px, więc **budżet bajtowy
+jest jednocześnie budżetem szerokości**: tekst polski mieszczący się w
+`limit:` nigdy nie jest szerszy niż oryginał JP. Sprawdzone na wszystkich
+23 703 cytatach: **23 682** ma `limit × 12 px ≤ szerokość JP`; 21 różni
+się o dokładnie 12 px (jedna kolumna — zaokrąglenie przy odejmowaniu
+4 bajtów na nawiasy). `\n` liczy się jako **1 znak** z limitu.
+
+### 29.4 Co jest w paczce
+
+- Nagłówek `02_cytaty_bitewne.md` ma akapit „Podział linii:” z regułą:
+  `\n` = wymuszony koniec linii (1 znak limitu), łamanie tylko na granicy
+  słów, linia ≤ **42 znaki**, **maksymalnie 3 linie**, budżet z `limit:`
+  obejmuje cały cytat, nawiasy `「」` dokłada narzędzie.
+- Ten sam akapit jest w `README.md` paczki (pkt 3, cytaty bitewne).
+- Testy: `tests/test_q21_quotes.py` (4 testy: akapit w nagłówku, pomiar
+  42 kolumn — 4 wyjątki 44/44/48/51, liczby linii 16 219/7 481/3, budżet
+  ≤ szerokość JP z 21 wyjątkami). Razem **91/91 OK** (1 pominięty).
+- Paczka v24: **3 553 253 B**, SHA-256
+  `47718b6af8864c1cd1feb0b21cf78c133fb15b322d0cffb2cf1dc75e8d501eb0`,
+  md5 `83dc6617fb25fde489f8ceb15d0f3ffc`; `widoki.zip` 982 236 B
+  `955ddff9ef74dd0a60d1241bfa76c8a3fb3697b7dd45aafec04f6d49a07c1a4e`;
+  `sceny.zip` bez zmian; pola `PL:` **97 785** bez zmian (poprawka jest
+  wyłącznie opisowa: nagłówek + README).
+- To pomiar na danych gry i testy narzędziowe, nie PCSX2.
