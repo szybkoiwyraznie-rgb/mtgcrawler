@@ -1477,4 +1477,8 @@ się o dokładnie 12 px (jedna kolumna — zaokrąglenie przy odejmowaniu
   `955ddff9ef74dd0a60d1241bfa76c8a3fb3697b7dd45aafec04f6d49a07c1a4e`;
   `sceny.zip` bez zmian; pola `PL:` **97 785** bez zmian (poprawka jest
   wyłącznie opisowa: nagłówek + README).
+- Drive `SRWZ`: `plik_dla_tlumacza_v24.zip` — id
+  `1B_JW5F8F8_MuuUW9JwecMGTQcimGPCCh`, 3 553 253 B, md5
+  `83dc6617fb25fde489f8ceb15d0f3ffc` (zgodny z lokalnym):
+  https://drive.google.com/file/d/1B_JW5F8F8_MuuUW9JwecMGTQcimGPCCh/view?usp=drivesdk
 - To pomiar na danych gry i testy narzędziowe, nie PCSX2.
