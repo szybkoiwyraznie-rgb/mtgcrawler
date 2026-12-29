@@ -32,14 +32,26 @@ w repozytorium.
   review i candidate pozostają archiwum, nie podstawą dalszych prac. Decyzja:
   [`D_VISUAL_SELECTION_2026-12-28.md`](D_VISUAL_SELECTION_2026-12-28.md).
 
+## Finalizacja D — checkpoint 2026-12-28
+
+- Integracja D została wykonana w commicie `e33fd50`: model i hash, ONNX
+  Runtime, kafelkowanie, niezależna alfa Lanczos, domyślna szerokość 3840 px,
+  finalny wrapper bez fallbacku xBRZ/NEAREST i bez filtra znanych nazw PCSX2.
+- Syntetyczny suite: **65/65 OK**. Rzeczywisty model przeszedł kontrolę
+  referencyjną 512×512 (zero różnic), test kafelkowania 513×513→3840×3840
+  oraz smoke rozpakowanego kitu na katalogu i syntetycznym ISO.
+- Nowy ZIP D: `local/dist-d/SRW_Z_HD_INSTALLER_D.zip`, 194 942 985 B, 69
+  członków, SHA-256 `790a2a6c996cf233614559a5b98997535a74694e7ea662fd30ce291727f96dc2`.
+  Stary ZIP xBRZ nie jest zamiennikiem. Szczegóły: [`HD_D_KIT_SMOKE_2026-12-28.md`](HD_D_KIT_SMOKE_2026-12-28.md).
+- Nie wykonano Windows BAT, instalacji Windows wheels, pełnego katalogu wszystkich
+  tekstur ani niezależnego testu PCSX2. `complete=false` i `runtime_validated=false`
+  pozostają; raport właściciela o teście gry jest osobnym dowodem.
+
 ## Następny etap
 
-Przechodzimy do **finalizacji wybranego pipeline’u D dla portretów i mechów oraz
-aktualizacji instalatora i dokumentacji**, zamiast do kolejnych porównań lub
-pakietów kandydackich. Integracja modelu i jego zależności wymaga osobnego,
-jawnie opisanego zakresu i testów; nie zakładamy, że istniejący kit xBRZ już
-obsługuje D. Raport testu gry pozostaje oddzielony od niezależnej weryfikacji
-wykonanej w środowisku deweloperskim.
+Kod i offline’owy kit D są zintegrowane. Pozostaje właścicielska weryfikacja
+Windows BAT/instalacji oraz, jeśli będzie wymagana, pełny katalog ISO i test
+PCSX2. Nie generujemy kolejnych pakietów kandydackich ani arkusza kontaktowego.
 
 ## Etapy i kryteria zamknięcia
 

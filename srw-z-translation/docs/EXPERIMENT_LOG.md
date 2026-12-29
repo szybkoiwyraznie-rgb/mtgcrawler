@@ -841,3 +841,30 @@ replacements. Nie wykonano testu wczytania: `runtime_validated=false`,
 podmiany nie jest dowodem ani braku wczytania. ISO nie było używane ani
 modyfikowane. Szczegóły:
 [`APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md`](APPROVED_KVM_CANDIDATE_PACK_2026-12-28.md).
+
+## 2026-12-28 — finalizacja wybranego pipeline’u D i offline kit
+
+Dopracowano `srwz_realesrgan.py`, finalny wrapper i batch D: model Anime 6B
+ONNX x4 z weryfikacją SHA-256, jednowątkowe CPU bez arena pamięci ORT,
+kafelkowanie z kontekstem, oryginały w rozdzielczości źródłowej, niezależna
+alfa Lanczos i domyślna szerokość 3840 px z zachowaniem proporcji. Usunięto
+filtr znanych nazw PCSX2; obraz bez takiej nazwy nie jest pomijany. Finalny
+wrapper nie pozwala na przełączenie xBRZ ani canvas 3840×2160 i nie generuje
+arkusza kontaktowego.
+
+Syntetyczny suite: **65/65 OK**. Rzeczywisty model: referencja 512×512→2048×2048
+ma **0 różnych wartości pikseli** wobec zatwierdzonego odniesienia; syntetyczny
+513×513→3840×3840 przeszedł przez cztery kafelki, alfa Lanczos z oryginału,
+maks. RSS 2 298 232 KiB. Rozpakowany kit przeszedł smoke na syntetycznym 4×4
+(HD 3840×3840, replacement bez listy nazw) oraz na syntetycznym ISO: dry-run
+zero obrazów, pełny wynik poprawny, hash ISO niezmieniony.
+
+Nowy ignorowany ZIP: `local/dist-d/SRW_Z_HD_INSTALLER_D.zip`, **194 942 985 B**,
+**69 członków**, SHA-256
+`790a2a6c996cf233614559a5b98997535a74694e7ea662fd30ce291727f96dc2`;
+CRC/read-back i hashe manifestu przeszły. Offline targety win_amd64 CPython
+3.10–3.14 przeszły `pip download --no-index` z lokalnymi wheel-ami; dodano
+brakujące zależności CPython 3.10. Nie wykonano Windows BAT ani instalacji
+Windows wheels. Nie wykonano pełnego katalogu wszystkich tekstur ani
+niezależnej walidacji PCSX2; `complete=false`, `runtime_validated=false`.
+Szczegóły: [`HD_D_KIT_SMOKE_2026-12-28.md`](HD_D_KIT_SMOKE_2026-12-28.md).
