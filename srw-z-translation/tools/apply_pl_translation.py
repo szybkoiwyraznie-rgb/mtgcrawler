@@ -30,8 +30,10 @@ Matching logic:
     short 'mówi:' context line above limit: (older files: kontekst:
     line, or speaker inside the label)
   - stage.bin rows are full: "speaker\n「body」"
-  - We match by the JP body text, then construct the full row
-    as "speaker\n{pl_text}" for the relocation writer
+  - Match by (speaker, JP body), never by body alone: identical JP can
+    be a different utterance for another speaker (Q14).  We then
+    construct the full row as "speaker\n{pl_text}" for the relocation
+    writer.
 
 Usage:
     python3 tools/apply_pl_translation.py --md-dir <dir> --iso <iso> [--dry-run]
@@ -115,19 +117,47 @@ def wrap_body(pl_text: str, open_b: str, close_b: str) -> list[str] | None:
     return lines
 
 
+def _body_lines(body: str) -> list[str]:
+    return [line.strip() for line in body.split('\n') if line.strip()]
+
+
+def is_choice_menu_body(body: str) -> bool:
+    """True for the game's choice-list rows.
+
+    A choice menu is stored as several body lines, each in its own 「」
+    (prompt + options), not as one flowing sentence.  Upstream
+    debracket_stage.py calls these rows a list and explicitly leaves them
+    alone: re-flowing would fuse/cut the options.  The vendored English
+    script also keeps each option on a separate line.
+    """
+    lines = _body_lines(body)
+    return (len(lines) >= 2
+            and all(line.startswith(KAGI) and line.endswith('」')
+                    for line in lines))
+
+
+def choice_menu_pl_lines(pl_text: str, expected: int) -> list[str] | None:
+    """Extract ``expected`` bracketed options from a one-line PL field.
+
+    The translator writes all three pairs in one physical line (the MD
+    format has no multi-line PL field), e.g.
+    ``「Wybór」「1. ...」「2. ...」``.  The returned lines are canonical
+    ``「...」`` strings, one per game line, so the writer never re-flows
+    them into the next option.
+    """
+    matches = list(re.finditer(r'「([^」\n]*)」', pl_text))
+    if len(matches) != expected:
+        return None
+    leftover = re.sub(r'「[^」\n]*」', '', pl_text)
+    if leftover.strip():
+        return None
+    return ['「' + m.group(1) + '」' for m in matches]
+
+
 def build_row_text(speaker: str, jp_body: str, pl_text: str,
                    slot: int) -> tuple[str | None, str]:
     """Validate + encode one PL body. Returns (new_text, error_reason)."""
-    open_b, close_b = "", ""
-    if jp_body.startswith(KAGI) and jp_body.rstrip().endswith("」"):
-        open_b, close_b = KAGI, "」"
-    elif jp_body.startswith("（") and jp_body.rstrip().endswith("）"):
-        open_b, close_b = "（", "）"
     text = pl_text.strip()
-    if open_b and text.startswith(open_b):
-        text = text[len(open_b):]
-    if close_b and text.endswith(close_b):
-        text = text[:-len(close_b)]
     # Tokens and 《》 link markers must survive exactly as in JP.
     for tok in ('$F', '$n', '$f', '$l', '$c'):
         if jp_body.count(tok) != text.count(tok):
@@ -138,6 +168,44 @@ def build_row_text(speaker: str, jp_body: str, pl_text: str,
             or jp_body.count('》') != text.count('》')):
         return None, ('nawiasy 《…》 muszą zostać po polsku w tej samej '
                       'liczbie co w JP — tłumaczysz tylko tekst w środku')
+
+    # Choice menus are a list of bracketed lines.  The translator keeps
+    # all pairs in one physical PL line; split them back into separate
+    # game lines instead of running the ordinary greedy re-wrap, which
+    # would cut options in half and fuse them with neighbours.
+    if is_choice_menu_body(jp_body):
+        expected = len(_body_lines(jp_body))
+        menu_lines = choice_menu_pl_lines(text, expected)
+        if menu_lines is None:
+            return None, (f'menu wyboru: zostaw dokładnie {expected} '
+                          f'pary 「」 (po jednej na opcję/prompt), w tej '
+                          f'samej kolejności co JP; nic poza nimi')
+        if len(menu_lines) > BOX_LINES:
+            return None, (f'menu wyboru ma {len(menu_lines)} linie, '
+                          f'maks. {BOX_LINES}')
+        for i, line in enumerate(menu_lines, 1):
+            if ecols(line) > BOX_WIDTH:
+                return None, (f'menu wyboru: linia {i} ma {ecols(line)} '
+                              f'kolumn z nawiasami, maks. {BOX_WIDTH}; '
+                              f'skróć tę opcję, nie przenoś jej do innej linii')
+        enc_lines = [''.join(PL_RESERVED.get(c, c) for c in line)
+                     for line in menu_lines]
+        new_text = speaker + "\n" + "\n".join(enc_lines)
+        try:
+            new_text.encode("cp932")
+        except Exception as ex:
+            return None, f"niekodowalne cp932 po mapowaniu PL: {ex}"
+        return new_text, ""
+
+    open_b, close_b = "", ""
+    if jp_body.startswith(KAGI) and jp_body.rstrip().endswith("」"):
+        open_b, close_b = KAGI, "」"
+    elif jp_body.startswith("（") and jp_body.rstrip().endswith("）"):
+        open_b, close_b = "（", "）"
+    if open_b and text.startswith(open_b):
+        text = text[len(open_b):]
+    if close_b and text.endswith(close_b):
+        text = text[:-len(close_b)]
     lines = wrap_body(text, open_b, close_b)
     if lines is None:
         cols = ecols(text.replace("\n", " "))
@@ -163,6 +231,30 @@ def normalize_text(s: str) -> str:
     and strip leading/trailing whitespace from each line."""
     lines = [SPACE_RUN.sub(' ', line).strip() for line in s.split('\n')]
     return '\n'.join(lines)
+
+
+def split_speaker_body(text: str) -> tuple[str, str]:
+    """Split a stage row into (speaker, body)."""
+    parts = text.split('\n', 1)
+    if len(parts) >= 2:
+        return parts[0], parts[1]
+    return '', text
+
+
+def build_speaker_body_index(rows: list[dict]) -> dict[tuple[str, str], list[dict]]:
+    """Index stage rows by (speaker, normalized JP body).
+
+    Identical JP text can be different utterances for different speakers
+    (「ワン！」 = a dog's bark vs Kappei's "One!").  A body-only index
+    made each PL entry apply to every speaker's row, so the last filled
+    translation won for all of them.
+    """
+    index: dict[tuple[str, str], list[dict]] = {}
+    for row in rows:
+        speaker, body = split_speaker_body(row['text'])
+        key = (speaker, normalize_text(body))
+        index.setdefault(key, []).append(row)
+    return index
 
 D = HERE / 'local' / 'inputs' / 'data'
 VENDOR = HERE / 'vendor' / 'retro-trans' / 'tools'
@@ -476,24 +568,12 @@ def main():
     rows = extract_all_rows(stage_path)
     print(f'  {len(rows)} rows extracted')
 
-    # Build index: normalized JP body text -> list of rows
-    # The JP body in stage.bin includes 「」, same as in MD
-    # But MD has whitespace normalized, so we normalize both sides
-    body_index: dict[str, list[dict]] = {}
-    for row in rows:
-        full = row['text']
-        # Split: first line is speaker, rest is body
-        parts = full.split('\n', 1)
-        if len(parts) >= 2:
-            body = parts[1]
-        else:
-            body = full
-        norm = normalize_text(body)
-        if norm not in body_index:
-            body_index[norm] = []
-        body_index[norm].append(row)
+    # Build index: (speaker, normalized JP body) -> list of rows.
+    # Speaker is part of the key: identical JP spoken by different people
+    # is a different utterance and must receive its own PL translation.
+    body_index = build_speaker_body_index(rows)
 
-    print(f'  {len(body_index)} unique JP bodies indexed')
+    print(f'  {len(body_index)} unique (speaker, JP body) pairs indexed')
 
     # Find MD files
     md_files = sorted(md_dir.glob('*.md'))
@@ -528,7 +608,7 @@ def main():
         if not jp_body or not pl_text:
             continue
 
-        candidates = body_index.get(normalize_text(jp_body))
+        candidates = body_index.get((speaker or '', normalize_text(jp_body)))
         if not candidates:
             unmatched += 1
             if len(unmatched_samples) < 10:

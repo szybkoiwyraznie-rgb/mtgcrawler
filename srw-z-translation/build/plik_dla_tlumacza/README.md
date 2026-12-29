@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 15
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 17
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -8,11 +8,11 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **204 scen**, **99199 linii**
    dialogu i narracji, w kolejności rozgrywki (chronologii gry —
-   legenda tras w `spis-scen.md`). Do wpisania: **66082 linii `PL:`**.
+   legenda tras w `spis-scen.md`). Do wpisania: **68220 linii `PL:`**.
 2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
    umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
-   Do wpisania: **29537 linii `PL:`** (razem w całym pakiecie
-   **95619**).
+   Do wpisania: **29546 linii `PL:`** (razem w całym pakiecie
+   **97766**).
 3. Każdy element ma tę samą budowę: krótkie linie kontekstu nad `limit:`
    (tylko do czytania), potem `JP:` (tekst do przetłumaczenia) i `PL:`
    (**polski wpisujesz po `PL:`**).
@@ -43,6 +43,8 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
 - Nawiasów `「」` / `（…）` po `PL:` **nie wpisuj** — dopisuje je narzędzie
   przy zapisie (limit przy kwestii już uwzględnia je w koszcie). Jeśli je
   mimo to wpiszesz, narzędzie zdejmie je i dopisze raz — nic się nie podwoi.
+  **Wyjątek: menu wyboru** — tam zachowujesz trzy pary `「」` (zasada 3
+  w pkt 2).
 - `limit:` — ile polskich znaków mieści się w grze (patrz punkt 3). Jedna liczba.
 - `tokeny:` — kody gry, które zostają nietknięte.
 - `PL:` — tu wpisujesz polski, w tej samej linii co znacznik.
@@ -55,6 +57,13 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
 3. **Cały tekst jednej kwestii wpisujesz w jednej linii po `PL:`** — nie łamiesz linii
    i nie liczysz, gdzie wypada przejście do następnej. Łamaniem i wcięciami zajmują się
    narzędzia. Liczysz tylko znaki: `limit:` podaje, ile ich wolno.
+   **Wyjątek — menu wyboru:** jeśli `JP:` ma kilka linii, a każda jest w `「」`
+   (np. `「…選択」` + `「１．…」` + `「２．…」`), wpisz po `PL:` **wszystkie
+   pary `「」` w tej samej kolejności i w jednej linii**, np.:
+   `PL: 「Wybór Denzila」「1. Ucieczka z kolonii」「2. Odzyskanie Gundamów」`.
+   Importer rozdzieli pary z powrotem na osobne linie — opcje nie mogą się
+   zlać ani zostać rozcięte. Limit takiego elementu mówi, że każda linia ma
+   mieć najwyżej 34 kolumny (pary `「」` też się w niej mieszczą).
    **Wyjątek — pliki `widoki`:** tam, gdzie ekran gry nie zawija tekstu sam (np. opisy
    umiejętności w ekranie Database), łamiesz linie **tak samo jak w japońskim**:
    tyle samo linii, a przejście w tym samym miejscu zdania.
@@ -69,7 +78,14 @@ miejsca tego konkretnego tekstu w grze (pkt 3). Przykład wyżej jest ilustracyj
 6. Tekst japoński pokazujemy **bez znaków, których nie widać**: bez wcięć, bez pustych
    linii, bez znaczników formatowania. To, jak tekst jest ustawiony na ekranie,
    odtwarzają narzędzia — Ty piszesz sam tekst. (Nawiasy `「」` i `（…）`
-   dopisuje narzędzie — nie wpisuj ich po `PL:`.)
+   dopisuje narzędzie — nie wpisuj ich po `PL:`; wyjątek to menu wyboru
+   z zasady 3.)
+
+7. **Powtórzenie tylko przy tym samym mówcy.** Jeśli `JP:` jest identyczne,
+   ale linia `mówi:` wskazuje inną osobę, każdy element ma własne `PL:` —
+   nawet gdy japoński napis jest taki sam. Nie dziedzicz tłumaczenia po
+   samym JP: np. `「ワン！」` może być szczekaniem psa u jednego mówcy
+   i „One!” Kappeia u drugiego.
 
 ## 3. Limity
 
@@ -88,7 +104,9 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   wskaźniki (relokacja), więc ogranicza Cię tylko okno ekranu. Jeśli Twój
   tekst nie mieści się w oknie (po zawinięciu wychodzi więcej niż 3 linie),
   **skróć sensownie** — narzędzie odrzuci taki tekst przed zapisem
-  i powie dlaczego.
+  i powie dlaczego. **Menu wyboru** (kilka linii `JP:`, każda w `「」`) ma
+  limit specjalny: trzy pary `「」` po `PL:`, każda para = jedna linia
+  w grze; wiążący jest limit 34 kolumn na linię, nie łączne 98 znaków.
 - **Cytaty bitewne (`02_cytaty_bitewne.md`):** gra pobiera je po przesunięciach
   bajtowych, więc polski tekst musi mieć **dokładnie tyle bajtów co oryginał
   japoński** (mniej wolno — dopełniamy, więcej nie wolno). Limit przy cytacie
@@ -172,7 +190,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 15: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 17: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -203,4 +221,16 @@ bitewnych podaje już tylko PEWNEGO pilota/mecha (z dokładnych nazw broni
 w całym bloku i encyklopedii ZKN) — przypuszczenia wycofano; brak linii
 `mówi:` oznacza, że mówca nie wynika pewnie z danych (patrz nagłówek
 pliku 02_cytaty_bitewne.md oraz LIMITY_Z.md §20).
+W v16: aliasy różnych osób w `00_postacie.md` nie są już błędnie łączone
+po samym tekście JP — każde pole odpowiada osobnemu rekordowi CHAR
+(własne CHNN), więc np. サラ (Zeta / Gundam X / King Gainer) i レイ
+(SEED / Eureka Seven) mają niezależne pola PL; przybyło 9 pól PL.
+Menu wyboru w scenach mają teraz limit specjalny (3 osobne linie,
+każda do 34 kolumn), a importer zachowuje wszystkie pary 「」 i zapisuje
+każdą opcję w osobnej linii zamiast zawijać całość jednym ciągiem.
+W v17: powtórzenia w scenach są rozpoznawane po rodzaju kwestii, mówcy
+i pełnym tekście JP, a nie po samym JP. Identyczny napis u innego mówcy
+ma własne pole PL — przybyło 2138 pól PL (sceny: 68220). Przykład:
+sc. 8 el. 257 (szczekanie psa) i sc. 12 el. 203 (Kappei „One!”) mają
+teraz niezależne tłumaczenia.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

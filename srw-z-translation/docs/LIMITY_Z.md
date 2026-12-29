@@ -676,3 +676,141 @@ sloty bez zmian (95 619).
 
 Pakiet v15: 3 549 063 B, SHA-256
 32181ca716fe63043f129b55770b97f2d8daa37780c4ad794aa47501f337e5b3.
+
+## 21. Q12/Q13 (2026-12-29) — osobne aliasy osób i menu wyboru
+
+### Q12: ten sam alias JP u różnych osób
+
+Tłumacz: サラ (el. 245/333/452) i レイ (el. 373/642) mają w MD wspólne
+`PL:`, a po polsku to różne osoby (Sarah/Sala/Sara, Rey/Ray). Czy elementy
+333/452/642 mogą dostać osobne `PL:`? Czy gra trzyma tylko jeden wspólny
+tekst?
+
+**Odpowiedź: tak, osobne pola są konieczne i możliwe.** To nie jest jeden
+wspólny napis gry. Każdy rekord CHAR encyklopedii ZKN ma własne pole
+`CHNN` (alias); wspólny jest tylko tekst japoński. Builder czytał te pola
+osobno, ale `render_alias_element` deduplikował je globalnie samym aliasem
+(`seen[alias]`), więc prezentacja MD błędnie sugerowała współdzielenie.
+Aliasy nie są już w ogóle deduplikowane między rekordami: każdy element
+aliasu dostaje własne `PL:`, bo każdy rekord CHAR ma własne pole `CHNN`. Poprawka obejmuje wszystkie **9** fałszywych
+powtórzeń, nie tylko wskazane przez tłumacza:
+
+| element | JP alias | właściciel | wcześniejsze „powtórzenie” |
+|---|---|---|---|
+| 189 | マリア | マリア・マリア | 27 (マリア・グレース・フリード) |
+| 333 | サラ | サラ・タイレル | 245 (サラ・ザビアロフ) |
+| 379 | アーサー | アーサー・トライン | 201 (アーサー・ランク) |
+| 452 | サラ | サラ・コダマ | 245 (サラ・ザビアロフ) |
+| 521 | アレックス | アレックス・ローズウォーター | 387 (アレックス・ディノ) |
+| 543 | サンドマン | ジーク・エリクマイヤー | 541 (クライン・サンドマン) |
+| 558 | アレックス | アレックス・スミス | 387 (アレックス・ディノ) |
+| 578 | ジュン | ジュン・リー | 16 (炎ジュン) |
+| 642 | レイ | レイ・ビームス | 373 (レイ・ザ・バレル) |
+
+Zatem 333 = **Sala**, 452 = **Sara**, 642 = **Ray** mogą być wpisane
+niezależnie od 245 = **Sarah** i 373 = **Rey**. Nie trzeba zostawiać
+wspólnych „Sara”/„Rey” z powodu formatu gry.
+
+### Q13: menu wyboru z trzema parami `「」`
+
+Tłumacz: w 15 elementach scen `JP:` ma trzy linie: `「…選択」`,
+`「１．…」`, `「２．…」` (np. sc. 5, el. 201). Czy można w jednym `PL:`
+zostawić trzy pary `「」` i czy importer ich nie naruszy?
+
+**Odpowiedź: tak, ale w v16 trzeba było poprawić importer.** Poprzedni
+`build_row_text` traktował całość jak zwykłą kwestię i przepuszczał przez
+`wrap_body`, które spłaszcza tekst i zawija go od nowa. Pary pozostawały
+w tekście, ale **granice opcji mogły zostać przecięte** — np. druga opcja
+zaczynała się w środku linii. To nie jest kosmetyka: upstream
+`debracket_stage.py` opisuje te rekordy wprost jako listę, nie zdanie,
+i zostawia je bez re-flow, „bo połączyłoby opcje”; angielski skrypt
+referencyjny również trzyma prompt i obie opcje w osobnych liniach.
+
+Nowy importer:
+
+1. rozpoznaje menu, gdy ciało JP ma co najmniej 2 linie i każda jest w
+   własnej parze `「」` (w pakiecie: dokładnie **15** takich elementów);
+2. z jednej linii `PL:` wyciąga dokładnie tyle par `「」`, ile jest linii
+   JP — np. `PL: 「Wybór Denzila」「1. Uciekamy」「2. Odzyskujemy Gundamy」`;
+3. zapisuje każdą parę jako osobną linię gry, bez zwykłego re-wrapu;
+4. odrzuca brak/nadmiar par lub tekst spoza nich oraz każdą linię dłuższą
+   niż 34 kolumny (z nawiasami), zamiast po cichu psuć układ;
+5. zachowuje dotychczasową kontrolę liczby tokenów `$n/$c/...` i `《》`.
+
+Limit tych 15 elementów w MD zmieniono z mylącego „do 98 znaków” na:
+`menu: 3 osobne linie; każda para 「」 w swojej linii, maks. 34 kolumn
+na linię`. Wiersz `limit:` pozostaje kontekstem — parser nadal go pomija.
+
+### Pakiet v16 i weryfikacja
+
+`build/plik_dla_tlumacza.zip`, wersja 16: sceny **66 082** `PL:` +
+widoki **29 546** `PL:` = **95 628** (przyrost 9 pól z Q12); 15 menu ma
+nowy limit. Pakiet powstał jako mechaniczna korekta v15 (brak lokalnych
+binariów wejściowych do pełnego rebuilda), a builder i importer mają te
+same poprawki na przyszły rebuild. SHA-256 archiwum:
+`3e3d8229a78f7886f44adab4fae1b293d8304e396181761e440a7584a69740f6`.
+
+Testy: `python3 -m unittest discover -s srw-z-translation/tests -v` —
+**10/10 OK**. Dodatkowo wszystkie **15/15** menu z pakietu przeszło przez
+`parse_md_pl` + `build_row_text` z syntetycznym PL: każda opcja została
+w osobnej linii, 3 linie na rekord. Sprawdzono też odrzucenie braku pary,
+tekstu poza parami i opcji >34 kolumn. Nie jest to test PCSX2 — runtime
+pozostaje niepotwierdzony.
+
+## 22. Q14 (2026-12-29) — powtórzenia tylko u tego samego mówcy
+
+Tłumacz: sc. 12, el. 203 (Kappei `勝平`, „One!” przy łączeniu Zambota)
+jest oznaczony jako powtórzenie sc. 8, el. 257 (pies `千代錦`), bo oba
+mają `JP: 「ワン！」`. Czy sc. 12/203 może dostać własne `PL:` i czy
+powtórzenia można ograniczyć do tego samego mówcy?
+
+**Odpowiedź: tak.** To był błąd generatora scen: `render_scene_block`
+używał klucza `seen_lines[jp]`, czyli scalał wszystkie kwestie o
+identycznym tekście JP niezależnie od linii `mówi:`. Nowy klucz to
+`(rodzaj kwestii, mówca, pełny tekst JP)`. Zatem:
+
+- ten sam mówca + ten sam JP nadal mogą dziedziczyć tłumaczenie;
+- ten sam JP u innego mówcy zawsze dostaje własne `PL:`;
+- rodzaj `Dialog`/`Narracja` jest rozróżniany (nawiasy i tak należą do
+  porównywanego JP, ale klucz jest jednoznaczny);
+- poprawiono też odniesienia istniejących powtórzeń, aby nie wskazywały
+  wystąpienia innego mówcy.
+
+Sama prezentacja MD nie wystarczyła: importer również indeksował wiersze
+`stage.bin` tylko po treści JP, więc przy dwóch wypełnionych polach
+`「ワン！」` drugie tłumaczenie znów nadpisałoby oba wystąpienia. Indeks
+`build_speaker_body_index` kluczem `(mówca, znormalizowane JP)` naprawia
+również zapis: wpis PL trafia wyłącznie do wierszy tego samego mówcy.
+
+Wskazany przypadek w v17:
+
+| scena/element | `mówi:` | JP | v17 |
+|---|---|---|---|
+| sc. 8 / 257 | `千代錦` (pies) | `「ワン！」` | własne `PL:` |
+| sc. 12 / 203 | `勝平` (Kappei) | `「ワン！」` | własne `PL:` (nie jest już powtórzeniem) |
+
+Przeliczenie całego pakietu (mechaniczna korekta v16, brak lokalnych
+binariów wejściowych do pełnego rebuilda):
+
+- sceny: **66 082 → 68 220 pól `PL:`** (+2138);
+- **474** pozostałe powtórzenia przekierowano do właściwego wystąpienia
+  tego samego mówcy;
+- pozostałe powtórzenia: **2415**;
+- widoki bez zmian: **29 546 pól `PL:`**; razem **97 766 pól `PL:`**.
+
+Weryfikacja: `python3 -m unittest discover -s srw-z-translation/tests -v`
+— **16/16 OK**. Niezależny audyt wszystkich **70 635** elementów scen
+w v17 potwierdził oczekiwany status każdego elementu: **68 220 `PL:` +
+2415 powtórzeń**, i żadne powtórzenie nie wskazuje już innego mówcy.
+Testy importera na syntetycznych wierszach potwierdzają, że tłumaczenia
+`千代錦 → Hau!` i `勝平 → Raz!` trafiają do osobnych rekordów mimo
+identycznego JP, a powtórzenia tego samego mówcy nadal współdzielą jedno
+tłumaczenie. Wszystkie **15/15** menu z Q13 nadal przechodzi zapis do
+trzech osobnych linii, a aliasy z Q12 pozostają niezależne. To testy
+narzędziowe, nie test PCSX2.
+
+Dostawa v17 (Drive `SRWZ`): `plik_dla_tlumacza_v17.zip`,
+id `1wcn_1b5dMchOkXNyn4VLRGESBaVF78Ez`, 3 547 145 B, SHA-256
+`8c1f297b2d0c5d6072cee1850674368908d5430e80d0990c4d746a17a3004c67`.
+Link: https://drive.google.com/file/d/1wcn_1b5dMchOkXNyn4VLRGESBaVF78Ez/view?usp=drivesdk
+Tłumaczowi przekazać **v17 zamiast v16**.
