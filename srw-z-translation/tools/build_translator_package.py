@@ -39,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 18
+VERSION = 19
 
 KAGI = u'「'
 PAREN = u'（'
@@ -1030,6 +1030,34 @@ def name_limit_text(jp_name: str) -> str:
     return f'do {name_limit_chars(jp_name)} znaków (pole nazwy na ekranie)'
 
 
+# ─── Mech names: full Polish names (Q18, 2026-12-29) ───
+#
+# The 7-character budgets in `03_roboty.md` came from the JP NUL slot in the
+# COMPDATA string pool, not from the screen: `百式` really does sit in an
+# 8-byte cell.  The pool can be laid out again with every pointer rewritten
+# (22,332 bytes of slack measured upstream; our tools/compdata_pool.py), so
+# storage is no longer a reason to abbreviate - the owner wants full names.
+# The only remaining ceiling is the screen: upstream's English build ships
+# unit names up to 23 characters, and the widest JP unit name in this game is
+# 15 characters (30 half-width columns), so 23 is the working budget.
+# HYPOTHESIS until a PCSX2 check; see docs/LIMITY_Z.md §24.
+MECH_NAME_LIMIT = 23
+
+
+def mech_name_limit_text() -> str:
+    """`limit:` line for a mech name element (full name, storage repacked)."""
+    return (f'do {MECH_NAME_LIMIT} znaków (pełna nazwa; zapis '
+            f'przepakujemy po naszej stronie)')
+
+
+ROBOTS_HEADER_NOTE = (
+    'Nazwy robotów: pełna polska nazwa, nie skrót. Slot japoński w pliku gry '
+    f'nie jest już limitem — zapis przepakowuje nasze narzędzie. Granica '
+    f'{MECH_NAME_LIMIT} znaków to najdłuższa nazwa jednostki wyświetlana '
+    'w grze (wydanie EN upstreamu ma nazwy do 23 znaków); to hipoteza do '
+    'potwierdzenia w PCSX2, więc trzymaj się jej.')
+
+
 # The spirit band: one string per strip, one full-width (24 px) cell per
 # spirit, drawn as a fixed-pitch row with the pilot's own spirits painted in
 # white over the grey list (upstream patch_micro_glyphs.py).  These are not
@@ -1513,8 +1541,9 @@ def render_robot_element(index: int, robot: dict, seen: dict) -> list[str]:
     lines = [f'{index}. [Robot]']
     if robot.get('series'):
         lines.append(f"   seria: {robot['series']}")
-    n = robot.get('name_limit') or jp_bytes(name)
-    lines.append(f'   limit: do {n} znaków (miejsce nazwy w puli gry)')
+    # name_limit holds the JP pool slot (kept for our repack planning); the
+    # translator's budget is the screen, see MECH_NAME_LIMIT.
+    lines.append('   limit: ' + mech_name_limit_text())
     lines += render_text('   JP: ', name)
     lines += token_lines(name)
     repeat = seen.get(name)
@@ -1788,6 +1817,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      f'JP (patrz 00_postacie.md). Opisy robotów są '
                      f'w 01_biosy.md ([Bio robota]), a bronie '
                      f'z przypisaniem do mechów w 04_bronie.md.',
+                     ROBOTS_HEADER_NOTE,
                      'Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `część:`) to tylko kontekst do czytania — nie tłumaczysz ich. `JP:` to tekst do przetłumaczenia, polski wpisujesz po `PL:`. `limit:` mówi, ile znaków mieści '
                      'pole w grze.', '']
             index = 0
@@ -2162,7 +2192,7 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   | kolumna umiejętności w okienku awansu (147 px) | 12 znaków |
   | panel pomocy / opisy w `05`, `07`, `08`, `09` | **42 znaki w linii**, maks. 4 linie |
   | komórka paska spiritów (jedna na spirita) | **2 znaki** |
-  | nazwa robota (`03_roboty.md`) | realny slot w pliku gry (podany w `limit:`) |
+  | nazwa robota (`03_roboty.md`) | **do 23 znaków** (pełna nazwa; slot JP już nie ogranicza — pulę COMPDATA przepakowujemy) |
 
   Dlatego w nazwach spiritów i umiejętności **10–14 znaków się nie zmieści**;
   krótkie japońskie nazwy (`愛`, `集中`) dostały limit 7 znaków, a nazwy
@@ -2299,6 +2329,15 @@ wykaz znaczników, a 46 elementów straciło fałszywy wpis z `＜…＞`.
 Ciągi paska spiritów (16 komórek, `05_umiejetnosci.md` el. 681–688)
 mają w `limit:` wyraźną informację „zostaw puste” — dostaną osobny
 mechanizm, dwuliterowe kody na komórkę.
+W v19 (Q18): **pełne nazwy robotów.** Slot japoński w pliku gry nie jest
+już limitem — 336 nazw w `03_roboty.md` ma teraz budżet 23 znaków zamiast
+7–15 z pola JP. Pule nazw w COMPDATA przepakowuje nasze narzędzie
+(`tools/apply_pl_robots.py`), więc „Hyaku Shiki” jest w porządku, a skróty
+typu „H.Shiki” niepotrzebne. 23 znaki to granica **ekranu** (hipoteza:
+tyle miały najdłuższe nazwy w wydaniu EN upstreamu; do potwierdzenia
+w PCSX2). Bieg na prawdziwym `compdata.bn` i importer widoków opisuje
+`docs/LIMITY_Z.md` §24 — stan: narzędzie gotowe, plik gry nie jest
+jeszcze sprawdzony.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
 """
 

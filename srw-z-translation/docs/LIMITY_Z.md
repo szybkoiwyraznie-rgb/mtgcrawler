@@ -848,7 +848,7 @@ kolumnę).**
 | kolumna umiejętności w okienku awansu | 147 px | 12 | `CHANGELOG.md` 0.8.68: „SKILL NAMES sit in a 147px column” |
 | panel pomocy (`05`, `07`, `08`, `09`) | 42 kolumny × 4 linie | 42/linia | `rewrap_help.py` (mierzy linijką; JP ≈ 8 px/kratkę) |
 | komórka paska spiritów | 1 komórka pełnej szerokości, skok 24 px | **2** | `patch_micro_glyphs.py`; nasz glif ma 12 px, więc 2 litery = 24 px |
-| nazwa robota | realny slot NUL w `compdata.bn` | slot − 1 | `compdata_en.py`, `units_en.py` (np. 百式 = 8 B) |
+| nazwa robota | realny slot NUL w `compdata.bn` — **nieaktualne, patrz §24** | slot − 1 | `compdata_en.py`, `units_en.py` (np. 百式 = 8 B) |
 
 Liczby pochodzą z pomiarów upstreamu (`retro-trans/SRW-Z`, commit
 `fed4c8b`) na **tej samej wersji gry**; szerokość polskiego znaku (12 px,
@@ -964,3 +964,125 @@ md5 `70c1aa96802b2c047f9b45f2c8271f60` (zgodny z plikiem lokalnym).
 Link: https://drive.google.com/file/d/1QFnZp5nuGV5HLg6wZm9ZRjrKPk-Tbcph/view?usp=drivesdk
 Tłumaczowi przekazać **v18 zamiast v17**; wypełnione pola `PL:` z v17
 zostają ważne (format i numeracja elementów się nie zmieniły).
+
+## 24. Q18 (2026-12-29) — pełne nazwy mechów: przepakowanie puli COMPDATA
+
+Właściciel po v18: *„Ja na pewno chcę pełne nazwy mechów. Czy zmieniłeś
+limity i przygotowałeś importer na przepakowaniu puli?”*
+
+Uczciwie: **w v18 nie** — limity mechów nadal brały się ze slotu JP
+(`百式` = 8 B → 7 znaków), a importera widoków jeszcze nie było. Ten
+rozdział jest odpowiedzią: limit zmieniony (v19), przepakowanie puli
+i importer nazw są w `tools/`.
+
+### 24.1. Skąd się brał limit 7 znaków i dlaczego znika
+
+Nazwy mechów w `03_roboty.md` to napisy COMPDATA.BN czytane przez mech
+`w[0]` rekordu 68-bajtowego (§ pomiary `compdata_index.py`). Każdy napis
+leży w **jednej puli stringów** `0x61680..0x7FF00`, wyrównanej do 8 B, i jest
+osiągany przez **bezwzględny wskaźnik PS2** zapisany wcześniej w tym samym
+rekordzie (BASE = `0x006D6800`). Pula na płycie jest upakowana ciasno,
+więc nazwa mogła być tylko tak długa jak własny slot — stąd 7 znaków dla
+`百式`, „Mł”, „Skp.”, „Wsh.atk.”.
+
+Pulę można **ułożyć od nowa** na siatce 8 B i przepisać wszystkie
+wskaźniki. Pomiar upstreamu na czystej płycie JP: upakowanie na nowo
+odzyskuje **22 332 B** i tyle właśnie mają do dyspozycji dłuższe napisy
+(`vendor/retro-trans/tools/pool.py`). Upstream tym mechanizmem wydał
+angielskie nazwy do 23 znaków — ale wersja 0.8.81 zrobiła to bez
+przeniesienia **62 wskaźników, które celowo pokazują w NUL-padding
+(pusty napis) albo kilka bajtów W ŚRODEK napisu (napisy skrócone)**;
+0.8.90 je naprawiła, a `pool.repack()` od tej pory odmawia, gdy takie
+wskaźniki leżą na wspólnej osi tabeli.
+
+### 24.2. Nasze narzędzie: `tools/compdata_pool.py`
+
+Rozwiązuje dokładnie ten problem i nic poza nim:
+
+- układa pulę na nowo w tej samej kolejności, na siatce 8 B;
+- przepisuje wszystkie zwykłe wskaźniki;
+- **przenosi też te „prawdziwe” wyjątki**, jawnie, zamiast je zostawiać:
+  - wskaźnik w padding → terminator tego samego napisu po przepakowaniu
+    (nadal czyta się jako pusty napis);
+  - wskaźnik w środek napisu → nowy start + to samo przesunięcie, i tylko
+    dopóki to przesunięcie mieści się w nowym tekście (inaczej **odmowa**);
+- **weryfikuje przez odczyt**: każdy wskaźnik musi po przepakowaniu
+  trafić w początek napisu, każdy wyjątek musi przeczytać dokładnie ten
+  sam fragment, a żadne słowo poza wskaźnikami nie może się zmienić
+  (współrzędne „przypadkowych” słów, które po przepakowaniu *wyglądają*
+  jak wskaźniki, nie są liczone — to był błąd 0.8.81);
+- odmawia, gdy pula się nie mieści, gdy offset nie jest początkiem napisu
+  albo gdy podmiana zawiera NUL.
+
+Testy: `tests/test_q18_robots.py` — 12 testów na syntetycznym rekordzie
+o tej samej budowie (pula na końcu, wskaźniki po lewej, dwa prawdziwe
+wyjątki w tabeli, jedno „przypadkowe” słowo). **Nie uruchomiono tego
+jeszcze na prawdziwym `compdata.bn`** — plik gry nie leży w sandboksie,
+a 145 kB binarki nie wciągamy tu zgodnie z zasadami projektu. To krok dla
+sesji z wejściami albo dla właściciela: `python3 tools/apply_pl_robots.py
+--check` (bez `--write` nic nie zapisuje).
+
+### 24.3. Importer nazw: `tools/apply_pl_robots.py`
+
+Pierwszy importer widoków — na razie tylko `03_roboty.md`:
+
+1. czyta `compdata.bn` (banlz), mapuje **nazwę JP → offset w puli**
+   z rekordu mecha (`w[0]`), więc trafia dokładnie w napis, który gra
+   rysuje (ta sama nazwa u kilku mechów = jedna podmiana);
+2. bierze wypełnione `PL:` z `03_roboty.md`; puste = bez zmian (Q17);
+3. koduje tekst dla czytnika menu (`0x13A290`), gdzie bajty `0x2E–0x3D`
+   są **kodami sterującymi**:
+   - litery ASCII poza tym zakresem: 1 bajt,
+   - `.`, cyfry: prywatne kody atlasu `0x8540…` (jak `menuhw` upstreamu),
+   - **litery polskie: prywatne kody atlasu** (2 B) — nie bajty zarezerwowane
+     dla dialogów (`@`, `#`, `<`…), bo `<` i `=` są tu kodami sterującymi;
+   - `:` `;` `<` `=` bez glifu → formy pełnoszerokie,
+   - kana/kanji → **odmowa** (to ma być tłumaczenie, nie kopia JP);
+4. przepakowuje pulę, kompresuje banlz (najpierw szybki koder, potem
+   optymalny), sprawdza się w limicie **74 sektorów** extentu COMPDATA.BN,
+   **dekompresuje wynik ponownie** i porównuje rekord bajt w bajt;
+5. dopiero z `--write` zapisuje plik.
+
+Hipoteza do potwierdzenia w PCSX2: że poprawiona czcionka rysuje te
+prywatne kody także ścieżką czytnika menu (dotąd sprawdzana była tylko
+ścieżka dialogów). Dopóki tego nie potwierdzimy, wynik traktujemy jako
+mechanicznie zweryfikowany, nie „działa w grze”.
+
+### 24.4. Nowy limit nazwy mecha (v19)
+
+`03_roboty.md`: wszystkie **336** nazw robotów mają teraz
+`limit: do 23 znaków (pełna nazwa; zapis przepakujemy po naszej stronie)`.
+Skąd 23:
+
+- to **nie** jest już slot JP (ten mówił 7–15 znaków);
+- najszersza nazwa jednostki w tej grze to 15 znaków JP = 30 kolumn
+  półszerokich, a polski znak to 1 kolumna — więc 23 znaki polskie są
+  węższe niż najdłuższa japońska nazwa, którą gra rysuje;
+- wydanie EN upstreamu ma w tych samych polach nazwy do 23 znaków
+  (`Jenice Kai Ennil Custom`, `Infinite Justice Gundam`) i jest grane.
+
+Czyli: „Hyaku Shiki” (11), „Walker Galliar” (14), „Zambot 3” — wszystkie
+w porządku, skróty niepotrzebne. 23 znaki jako granica **ekranu** to
+nadal hipoteza; po teście w PCSX2 albo ją potwierdzimy, albo obniżymy.
+
+### 24.5. Co jeszcze zostaje
+
+- **Bieg na prawdziwym pliku**: `compdata.bn` (Drive `1KCLgJ_xQwG52sDtNowZyo-kCYlI16Qk8`,
+  144 990 B) → `--check`, potem `--write` i podmiana w obrazie po stronie
+  właściciela. Dopiero to powie, ile z 22 332 B zapasu realnie mamy.
+- **Wspólny budżet**: 22 332 B to zapas **całej** puli — nazwy mechów
+  zajmą z tego kilkaset bajtów, reszta jest na nazwy broni, umiejętności,
+  przedmiotów i teksty UI, gdy dojdą do importera.
+- **Pozostałe widoki**: importer czyta dziś tylko `03_roboty.md`
+  (nazwy mechów). Opisy, bronie, UI i encyklopedia to kolejne kroki.
+
+Stan paczki v19: 336 zmienionych linii `limit:` w `03_roboty.md` +
+nagłówek pliku; sceny i pozostałe widoki bez zmian (68 220 + 29 546 pól
+`PL:`, razem 97 766). Weryfikacja: **57/57 testów OK** (1 pominięty —
+brak lokalnego `compdata.bn`). Testy narzędziowe, nie PCSX2.
+
+Dostawa v19 (Drive `SRWZ`): `plik_dla_tlumacza_v19.zip` — **zastępuje
+v18**; id `1xZY1fHO-rrLHCr_wfFMrdfWq1qyB1KmW`, 3 549 497 B, SHA-256
+`71ba96950598ecf8f3f5867203f66198a0474ef451f194285c0fdb20f68801da`,
+md5 `84676b24505cd0c0def83cffe04e0f84` (zgodny z plikiem lokalnym).
+Link: https://drive.google.com/file/d/1xZY1fHO-rrLHCr_wfFMrdfWq1qyB1KmW/view?usp=drivesdk

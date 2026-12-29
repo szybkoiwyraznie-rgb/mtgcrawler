@@ -27,4 +27,6 @@ text surfaces) once phases 1–2 close — see `../docs/STATUS.md`.
 | `build_translator_package.py` | Builds the whole translator package (`build/plik_dla_tlumacza.zip`: `README.md` + `sceny.zip` + `widoki.zip`, `VERSION` at the top of the file). Needs the owner's extracted game files in the ignored `local/inputs/data/`. |
 | `repack_translator_package.py` | Mechanical correction of an already built package with the current rules (token lines, measured name limits, README), for when the game inputs are not on disk. Idempotent; `--write` rewrites the zips. |
 | `apply_pl_translation.py` | Importer: validates a returned `PL:` file and writes it into the game files (relocation for longer stage lines). |
+| `compdata_pool.py` | COMPDATA string-pool repack: lays the pool out again on the 8-byte grid, rewrites every absolute pointer, carries over the real "stray" pointers (padding = empty string, mid-string = shortened label) and verifies by reading back. Refuses instead of guessing. |
+| `apply_pl_robots.py` | First view importer: writes the filled `PL:` mech names from `03_roboty.md` into a copy of `compdata.bn` (pool repacked, menu encoding, banlz recompress, readback check). `--check` = dry run. |
 | `measure_limits_z.py` | Measures the on-screen limits from the game files (results in `../docs/LIMITY_Z.md`). |

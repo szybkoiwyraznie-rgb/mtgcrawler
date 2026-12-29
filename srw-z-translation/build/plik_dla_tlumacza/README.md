@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 18
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 19
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -146,7 +146,7 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
   | kolumna umiejętności w okienku awansu (147 px) | 12 znaków |
   | panel pomocy / opisy w `05`, `07`, `08`, `09` | **42 znaki w linii**, maks. 4 linie |
   | komórka paska spiritów (jedna na spirita) | **2 znaki** |
-  | nazwa robota (`03_roboty.md`) | realny slot w pliku gry (podany w `limit:`) |
+  | nazwa robota (`03_roboty.md`) | **do 23 znaków** (pełna nazwa; slot JP już nie ogranicza — pulę COMPDATA przepakowujemy) |
 
   Dlatego w nazwach spiritów i umiejętności **10–14 znaków się nie zmieści**;
   krótkie japońskie nazwy (`愛`, `集中`) dostały limit 7 znaków, a nazwy
@@ -225,7 +225,7 @@ PCSX2 właściciela).
 
 ## 8. Wersja
 
-Wersja 18: pełny pakiet z wszystkimi tekstami z plików gry; limity
+Wersja 19: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
 Uwagi do tej wersji: pakiet zawiera wyłącznie tekst japoński i miejsce na
 polski. Kolejność scen w paczce to chronologia rozgrywki odtworzona
@@ -283,4 +283,13 @@ wykaz znaczników, a 46 elementów straciło fałszywy wpis z `＜…＞`.
 Ciągi paska spiritów (16 komórek, `05_umiejetnosci.md` el. 681–688)
 mają w `limit:` wyraźną informację „zostaw puste” — dostaną osobny
 mechanizm, dwuliterowe kody na komórkę.
+W v19 (Q18): **pełne nazwy robotów.** Slot japoński w pliku gry nie jest
+już limitem — 336 nazw w `03_roboty.md` ma teraz budżet 23 znaków zamiast
+7–15 z pola JP. Pule nazw w COMPDATA przepakowuje nasze narzędzie
+(`tools/apply_pl_robots.py`), więc „Hyaku Shiki” jest w porządku, a skróty
+typu „H.Shiki” niepotrzebne. 23 znaki to granica **ekranu** (hipoteza:
+tyle miały najdłuższe nazwy w wydaniu EN upstreamu; do potwierdzenia
+w PCSX2). Bieg na prawdziwym `compdata.bn` i importer widoków opisuje
+`docs/LIMITY_Z.md` §24 — stan: narzędzie gotowe, plik gry nie jest
+jeszcze sprawdzony.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.

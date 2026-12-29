@@ -47,11 +47,13 @@ OUT_ZIP = PROJECT / 'build' / 'plik_dla_tlumacza.zip'
 STAMP = (2026, 12, 29, 0, 0, 0)
 
 HEADER_NOTES = {
+    '03_roboty.md': btp.ROBOTS_HEADER_NOTE,
     '05_umiejetnosci.md': btp.SKILLS_HEADER_NOTE,
     '06_spirity.md': btp.SPIRITS_HEADER_NOTE,
 }
 
 _HEADER_COUNT = {
+    '03_roboty.md': 'robotów',
     '05_umiejetnosci.md': 'wpisów',
     '06_spirity.md': 'spiritów',
 }
@@ -161,7 +163,10 @@ def fix_element(name: str, block: list[str],
 
     # name fields: measured on-screen budget instead of JP byte length
     new_limit = None
-    if btp.is_spirit_strip(jp):
+    if label == 'Robot':
+        # full Polish names; the JP pool slot is no longer the budget (Q18)
+        new_limit = btp.mech_name_limit_text()
+    elif btp.is_spirit_strip(jp):
         # spirit-band strings: not prose, not names (Q17)
         new_limit = btp.SPIRIT_STRIP_LIMIT
     elif label == 'Spirit':
