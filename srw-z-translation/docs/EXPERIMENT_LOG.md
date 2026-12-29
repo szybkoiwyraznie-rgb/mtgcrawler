@@ -878,3 +878,25 @@ Drive `1pZLfS7yMCDHyM-imMqVPk7Qb3UPcBp8M`. Obie przeszły CRC; łączne rozpakow
 do jednego katalogu dało bajtowo identyczne 69 pliki z pełnym ZIP-em. Metadane
 Drive potwierdziły rozmiary; dużych plików nie pobierano z powrotem. Instrukcja:
 Drive `1G_rQ4P0OpBcfHZ3IQ_mM_Tq3JVaRjPa0`.
+
+## 2026-12-28 — korekta zakresu docelowego przez właściciela
+
+Właściciel doprecyzował, że `srwz_replacements_korean_upscaled_lista.txt` na
+Drive i w repozytorium jest **faktyczną listą nazw bitmap mechów**, a nie
+tylko pomocniczą metadaną diagnostyczną. Instalator ma wyodrębniać mechy według
+dokładnych nazw z tej listy i raportować ewentualne braki/nadmiar, zamiast
+wymuszać idealnie równą liczbę. Portrety nie znajdują się w tej liście; mają
+być osobnym zakresem o podobnym rzędzie wielkości (około 2 tysiące). Wcześniej
+pokazani kandydaci Rand i Setsuko potwierdzają możliwość wyodrębniania postaci,
+nie potwierdzają kompletności całego zbioru portretów.
+
+Finalny produkt nie ma przetwarzać i upscalować wszystkich 10 112 wykrytych
+picture. Docelowo ma to być około 4–5 tysięcy bitmap: mechy z listy oraz
+osobno zweryfikowane portrety. Nie dostarczamy wersji pośrednich ani częściowych
+jako finalnego produktu. Jeśli potrzebna jest jawna mapa kategorii lub
+weryfikacja wizualna portretów, właściciel zostanie o to poproszony.
+
+Rozpoczęty diagnostyczny skan wszystkich plików został zatrzymany po tej
+korekcie; nie uznano go za wynik pełnego dekodowania ani upscalingu. Wcześniejszy
+raport `inventory-d` pozostaje `--dry-run` z 10 112 picture i 0 przetworzonych.
+Szczegóły zakresu zapisano w [`HD_ROADMAP.md`](HD_ROADMAP.md).

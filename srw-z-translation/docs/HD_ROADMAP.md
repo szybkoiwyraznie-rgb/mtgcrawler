@@ -47,11 +47,36 @@ w repozytorium.
   tekstur ani niezależnego testu PCSX2. `complete=false` i `runtime_validated=false`
   pozostają; raport właściciela o teście gry jest osobnym dowodem.
 
+## Wiążący zakres docelowy — mechy i portrety (2026-12-28)
+
+Właściciel doprecyzował zakres przed oddaniem instalatora:
+
+- `docs/srwz_replacements_korean_upscaled_lista.txt` (identyczna lista jest na
+  Drive) zawiera **faktyczną listę nazw bitmap mechów**. Instalator ma
+  wyodrębniać mechy według dokładnych nazw z tej listy i porównywać z nią
+  wynik. Lista może zawierać kilka braków lub nadmiarowych wpisów; różnice
+  trzeba raportować, a nie dopasowywać sztucznie do zakładanej liczby.
+- Portretów nie ma w wersji koreańskiej. Są one osobnym zakresem, o rząd
+  wielkości podobnym do liczby bitmap mechów (około 2 tysiące). Nie wolno
+  automatycznie przypisywać kategorii na podstawie nazwy pliku, pikseli ani
+  samej struktury TIM2; potrzebna jest jawna mapa/weryfikacja właściciela.
+- Nie wolno przetwarzać i upscalować wszystkich **10 112** wykrytych picture.
+  Docelowy produkt ma obejmować około **4–5 tysięcy** bitmap: mechy z listy
+  koreańskiej plus osobno zweryfikowane portrety.
+- Nie dostarczamy wersji pośrednich ani częściowych jako finalnego produktu.
+  Jeżeli do zamknięcia zakresu portretów potrzebna jest decyzja lub weryfikacja
+  wizualna właściciela, należy ją jawnie poprosić.
+- Dotychczasowy wynik `inventory-d` był wyłącznie `--dry-run`: 10 112
+  wykrytych picture i **0 przetworzonych**. Nie jest to dowód poprawności
+  bitmap ani dowód liczby mechów/portretów.
+
 ## Następny etap
 
-Kod i offline’owy kit D są zintegrowane. Pozostaje właścicielska weryfikacja
-Windows BAT/instalacji oraz, jeśli będzie wymagana, pełny katalog ISO i test
-PCSX2. Nie generujemy kolejnych pakietów kandydackich ani arkusza kontaktowego.
+Najpierw należy zaimplementować i przetestować selekcję mechów według listy
+koreańskiej oraz osobną, jawnie zdefiniowaną selekcję portretów. Dopiero po
+rzeczywistym teście na danych z Drive i weryfikacji poprawności bitmap można
+rozważać oddanie finalnego instalatora. Nie generujemy kolejnych pakietów
+kandydackich ani arkusza kontaktowego.
 
 ## Etapy i kryteria zamknięcia
 
