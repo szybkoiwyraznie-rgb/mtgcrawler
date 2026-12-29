@@ -677,3 +677,22 @@ Wgrano 5 plików diagnostycznych do Drive `SRWZ`: arkusz
 osobnych Drive ID. Lista zwróciła 5 plików bez następnej strony; MD5 i rozmiary
 są zgodne z lokalnymi. Pełne offsety, hashe i parametry są w
 [`GS_BLOCK_REVIEW_2026-12-28.md`](GS_BLOCK_REVIEW_2026-12-28.md).
+
+## 2026-12-28 — audyt joinów koreańskich i kontrola referencji
+
+Dodano metadane listy koreańskiej z Drive `1U85KT6pLHg1PHADSmeCNq9t8WX5OmxPS`
+(118029 B, MD5 `59e640ba4aacffdada949d8f5dcb4985`, SHA-256
+`080d33e64b82e2e346438f5b04a423f7db1700194baede9abfb4218885e7dbb3`).
+Kontrolowany join `KvMData/raw` i `mapmodel/banlz[0]` dał 9 pixel-exact
+joinów picture-level dla 8 unikalnych referencyjnych PNG-ów. Niezależny
+dekoder nibble/CLUT potwierdził wszystkie 9 porównań RGBA z zerową liczbą
+różnych pikseli. Dla `dd26b6ab5d2b6931-ffb1f330fa2176b3-00006653.png`
+stwierdzono tylko zgodność TEX0+CLUT+bits, bez referencyjnego PNG.
+Ośem asocjacji referencyjnych pozostaje nierozstrzygniętych w tym zakresie.
+Pełne offsety, palety i proweniencja:
+[`KOREAN_REFERENCE_AUDIT_2026-12-28.md`](KOREAN_REFERENCE_AUDIT_2026-12-28.md).
+
+Przerwany szeroki skan CLUT nie jest wynikiem; jego częściowych liczb nie
+użyto. Nie wykonano nowego upscalingu ani podmiany i nie uzyskano dowodu
+runtime GS/PCSX2. Test syntetyczny `python -m unittest discover -s
+srw-z-translation/tests -v`: **47/47 OK** (17,912 s).

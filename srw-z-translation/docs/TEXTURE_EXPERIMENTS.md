@@ -176,6 +176,19 @@ werdykt wizualny. Wgrano arkusz, manifest, README, ZIP i receipt do Drive
 Arkusz: `1YlioGtQV1JCIKOGu7_ipiW_i_sKY8Ssb`; ZIP:
 `1_bhsS0H5KwAA4TehnV9hXuYICWgrzfzm`.
 
+## Audyt joinów koreańskich i referencji (2026-12-28)
+
+Do `docs/` dodano listę koreańską jako metadane wraz z identyfikatorem Drive,
+rozmiarem, MD5 i SHA-256. Kontrolowany join `KvMData/raw` i
+`mapmodel/banlz[0]` dał **9 pixel-exact joinów picture-level dla 8 unikalnych
+referencyjnych PNG-ów**; wynik powtórzono niezależnym dekoderem nibble/CLUT.
+Dla `dd26b6ab5d2b6931-ffb1f330fa2176b3-00006653.png` jest zgodność
+TEX0+CLUT+bits, ale brakuje referencyjnego PNG, więc nie jest to potwierdzenie
+pikseli. Osiem innych asocjacji referencyjnych pozostaje nierozstrzygniętych
+w tym zakresie. Pełne offsety, palety, proweniencja i ograniczenia są w
+[`KOREAN_REFERENCE_AUDIT_2026-12-28.md`](KOREAN_REFERENCE_AUDIT_2026-12-28.md).
+To nadal nie jest walidacja runtime ani zgoda na upscaling/podmianę.
+
 ## Następny krok
 
 Właściciel ocenił **V02/V03/V05** jako tekstury, **V06** jako wyraźne elementy
