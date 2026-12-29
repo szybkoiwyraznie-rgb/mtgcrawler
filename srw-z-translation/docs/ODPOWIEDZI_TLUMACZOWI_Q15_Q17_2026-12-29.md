@@ -1,7 +1,7 @@
-# Odpowiedzi dla Tłumacza — Q15, Q16, Q17 (pakiet v20, 2026-12-29)
+# Odpowiedzi dla Tłumacza — Q15, Q16, Q17 (pakiet v21, 2026-12-29)
 
 > Wersja doprecyzowana po uwadze właściciela („nie wiem, ile mają mieć te
-> pola”). Liczby i źródła: `LIMITY_Z.md` §23, §24, §25. Paczka: **v20**.
+> pola”). Liczby i źródła: `LIMITY_Z.md` §23, §24, §25, §26. Paczka: **v21**.
 
 ## Najważniejsze: nie liczysz nic sam
 
@@ -89,20 +89,22 @@ W `limit:` tych elementów jest teraz wprost „nie dotyczy … zostaw puste”.
 Pasek spiritów dostanie osobny mechanizm: dwuliterowe kody, 2 × 12 px =
 jedna komórka 24 px.
 
-## Co jeszcze warto wiedzieć w v20
+## Co jeszcze warto wiedzieć w v21
 
 - `tokeny:` jest w każdym elemencie, który ma znaczniki (m.in. `％` w opisach
   umiejętności, ikony `<0>`, `<27>`, `<28>`); wpisane tam tokeny muszą zostać
   identyczne. `＜…＞` już się tam nie pojawia.
-- Numeracja elementów i liczba pól `PL:` bez zmian: **68 220** (sceny) +
-  **29 546** (widoki) = **97 766**. Twoja dotychczasowa praca zostaje ważna.
-- Znana luka (nie Twoja wina): w `06_spirity.md` jest tylko 10 komend ducha
-  (感応, 集中, てかげん, 直撃, 加速, 迅速, 覚醒, 愛, 勇気, 分析). Pozostałe
-  (根性, 熱血, 魂, ひらめき, 鉄壁, 必中, 気合, 激励, 狙撃, 努力, 幸運, 応援,
-  祝福, 再動, 補給, 信頼, 絆, 不屈) nie trafiły jeszcze do paczki — do
-  uzupełnienia przy następnym rebuildzie. Nie dopisuj ich własnymi numerami.
+- Pola `PL:`: **68 220** (sceny) + **29 528** (widoki) = **97 748**.
+  Elementy mają te same numery co w v20; Twoja dotychczasowa praca zostaje
+  ważna. Ubyło 18 pól, bo 36 opisów umiejętności było w paczce **dwa razy**
+  (`05` i `06`) — teraz liczą się raz, w `06`, pod nazwą ducha; w `05`
+  zostały po nich elementy z adnotacją „(element zbędny … nie tłumacz tutaj)”.
+- `06_spirity.md` ma teraz **45 nazw**: 26 umiejętności pilota i **19 komend
+  ducha** (doszły 熱血, 魂, ひらめき, 不屈, 鉄壁, 狙撃, 幸運, 努力, かく乱
+  — elementy `73–90`). Każda komenda ma limit **7 znaków**, każda
+  umiejętność **10**.
 
-Paczka: `SRWZ/plik_dla_tlumacza_v20.zip`, 3 550 151 B, SHA-256
-`0f76d2f48353f29732eb19c5a0322101f858d27592f6385c9cc35caffaa54acb`
-(https://drive.google.com/file/d/14W0OrtL_sT4r3ig6GAFq_xvOoODi2-zD/view?usp=drivesdk).
-Wersje v17, v18 i v19 są nieaktualne.
+Paczka: `SRWZ/plik_dla_tlumacza_v21.zip`, 3 550 758 B, SHA-256
+`166891c907f704620a25e36330a6cee1bee3e8e9a3bcbfc3835d8ef5dd2c1eb1`
+(md5 i rozmiar sprawdzone po wgraniu).
+Wersje v17–v20 są nieaktualne.

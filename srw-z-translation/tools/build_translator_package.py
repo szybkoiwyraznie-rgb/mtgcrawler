@@ -39,7 +39,7 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 20
+VERSION = 21
 
 KAGI = u'「'
 PAREN = u'（'
@@ -322,64 +322,133 @@ SPIRIT_NAMES = [
 ]
 
 
-def load_spirits(path: Path) -> list[dict]:
-    """Load spirit names and descriptions from SLPS_258.87.
+# The authoritative spirit/ability source: a record table in the boot ELF.
+# Upstream measured it (verify_spirits.py, patch_spirit_abbrev.py):
+#   VA 0x3FA290, stride 0x10 = [name_va, kanji_va, desc_va, ?]
+# The 4th word is not a string pointer.  `kanji` is the single full-width cell
+# used by the spirit band, and it is what tells a SPIRIT COMMAND (has a band
+# cell) from a PILOT ABILITY (does not) - data, not a hand-maintained list.
+#
+# The v19 loader did not use this table: it scanned the string block
+# (0x335e80-0x337600) with heuristics that required a MULTI-LINE description and
+# skipped one-character names, so ~28 spirit commands (根性, 熱血, 魂, ひらめき,
+# 鉄壁, 必中, 気合, 激励, 狙撃, 努力, 幸運, 応援, 祝福, 再動, 補給, 信頼, 絆,
+# 不屈, 威圧, 鼓舞, 偵察, 幻惑, 希望, ...) never reached the package while their
+# descriptions leaked into 05_umiejetnosci.md as stray ability rows.
+# See docs/LIMITY_Z.md §26.
+VBASE, FOFF = 0x100000, 0x1A80        # VA -> file offset for a flat ELF
+SPIRIT_TABLE_VA = 0x3FA290
+SPIRIT_TABLE_STRIDE = 0x10
+SPIRIT_TABLE_MAX = 64
+_SPIRIT_BLOCK = (0x335000, 0x338800)  # plausible string-block window
 
-    The spirit data lives in a contiguous string block (0x335e80–0x337600).
-    Pattern per spirit: full name, description, abbreviation, then next name.
-    Abbreviations are single hiragana/kanji characters (1-2 bytes in cp932).
+
+def elf_string(raw: bytes, va: int) -> str | None:
+    """NUL-terminated cp932 string at a virtual address (None if implausible)."""
+    off = va - VBASE + FOFF
+    if off < 0 or off >= len(raw):
+        return None
+    end = raw.find(b'\x00', off)
+    if end < 0 or end == off or end - off > 200:
+        return None
+    try:
+        return raw[off:end].decode('cp932')
+    except UnicodeDecodeError:
+        return None
+
+
+def load_spirit_table(raw: bytes) -> list[dict]:
+    """Read the ELF spirit/ability record table (name, kanji, description).
+
+    Rows come back in table order.  The scan stops after two unreadable rows
+    once at least one row has been read, so a short table in front of other
+    data cannot swallow it.
+    """
+    rows, misses = [], 0
+    for i in range(SPIRIT_TABLE_MAX):
+        off = SPIRIT_TABLE_VA - VBASE + FOFF + i * SPIRIT_TABLE_STRIDE
+        if off + SPIRIT_TABLE_STRIDE > len(raw):
+            break
+        name_va, kanji_va, desc_va, _x = struct.unpack_from('<4I', raw, off)
+        name = elf_string(raw, name_va)
+        desc = elf_string(raw, desc_va)
+        if not name or not desc or not (_SPIRIT_BLOCK[0] <= name_va <
+                                        _SPIRIT_BLOCK[1]):
+            misses += 1
+            if rows and misses >= 2:
+                break
+            continue
+        misses = 0
+        kanji = elf_string(raw, kanji_va) or ''
+        rows.append({
+            'name': name,
+            'kanji': kanji,
+            'text': desc,
+            'off': name_va,
+            'index': i,
+            'kind': 'spirit' if kanji and len(kanji) == 1 else 'ability',
+        })
+    return rows
+
+
+def _scan_spirit_block(raw: bytes) -> list[dict]:
+    """Fallback: name/description pairs straight out of the string block.
+
+    Only used when the record table cannot be read (e.g. a relocated ELF).
+    Unlike the v19 version this keeps one-character names and single-line
+    descriptions - those were exactly what the spirit commands were lost on.
+    """
+    start, end = 0x335E50, 0x337740
+    off = start - VBASE + FOFF
+    limit = end - VBASE + FOFF
+    strings = []
+    while off < limit:
+        nul = raw.find(b'\x00', off, limit)
+        if nul < 0:
+            break
+        if nul > off:
+            try:
+                strings.append((start + (off - (start - VBASE + FOFF)),
+                                raw[off:nul].decode('cp932')))
+            except UnicodeDecodeError:
+                pass
+        off = nul + 1
+    rows = []
+    for i in range(len(strings) - 1):
+        va, s1 = strings[i]
+        _va2, s2 = strings[i + 1]
+        if not (1 <= len(s1) <= 8) or not JP.search(s1):
+            continue
+        if '\n' in s1 or any(c in s1 for c in '（）。、「」'):
+            continue
+        if len(s2) < 4 or not JP.search(s2):
+            continue
+        rows.append({'name': s1, 'kanji': '', 'text': s2, 'off': va,
+                     'index': len(rows), 'kind': 'ability'})
+    return rows
+
+
+def load_spirits(path: Path) -> tuple[list[dict], list[dict]]:
+    """Load spirit/ability names and descriptions from SLPS_258.87.
+
+    Source of truth is the record table (0x3FA290), which upstream measured;
+    the string-block scan is only a fallback.  Every row carries `kind`:
+    `spirit` = a spirit command (one full-width band cell), `ability` = a
+    pilot ability.
     """
     with open(path, 'rb') as f:
         raw = f.read()
 
-    # Scan the spirit region for (name, description) pairs
-    start, end = 0x335e80, 0x337600
-    pos = start
-    spirits = []
-
-    # Collect all NUL-terminated strings in the region
-    strings = []
-    while pos < end:
-        str_end = raw.find(b'\x00', pos, end)
-        if str_end == -1:
-            break
-        length = str_end - pos
-        if length > 0:
-            try:
-                s = raw[pos:str_end].decode('cp932', errors='replace')
-                strings.append((pos, s))
-            except:
-                pass
-        pos = str_end + 1
-
-    # Pattern: name (short) → [abbreviation (1 char)] → description (long, has newline)
-    # Abbreviations are 1-char strings that follow a multi-char name.
-    for i in range(len(strings) - 2):
-        _, s1 = strings[i]
-        _, s2 = strings[i + 1]
-        _, s3 = strings[i + 2]
-        # Name: short, has Japanese, no newline, no punctuation
-        if len(s1) <= 8 and JP.search(s1) and '\n' not in s1 and len(s1) >= 1:
-            if not any(c in s1 for c in ['（', '）', '「', '」', '、', '。', '，']):
-                # Skip 1-char abbreviations: if s1 is 1 char and the previous
-                # string is a multi-char Japanese name, s1 is an abbreviation.
-                if len(s1) == 1 and i > 0:
-                    prev = strings[i - 1][1]
-                    if len(prev) >= 2 and JP.search(prev) and '\n' not in prev:
-                        continue
-                # Description: if s2 is a 1-char abbreviation (not a real name),
-                # description is s3; otherwise description is s2.
-                if len(s2) == 1 and i + 2 < len(strings):
-                    # s2 is likely an abbreviation — use s3 as description
-                    desc = s3
-                else:
-                    desc = s2
-                if len(desc) > 10 and '\n' in desc:
-                    spirits.append({
-                        'name': s1,
-                        'off': strings[i][0],
-                        'text': desc,
-                    })
+    spirits = load_spirit_table(raw)
+    if len(spirits) < 10:                      # table unreadable -> fallback
+        print(f'  spirit table at {SPIRIT_TABLE_VA:#x}: only '
+              f'{len(spirits)} rows, falling back to the string-block scan')
+        spirits = _scan_spirit_block(raw)
+    else:
+        print(f'  spirit table: {len(spirits)} rows '
+              f'({sum(1 for r in spirits if r["kind"] == "spirit")} spirit '
+              f'commands, {sum(1 for r in spirits if r["kind"] == "ability")} '
+              f'abilities)')
 
     # Also get spirit descriptions from the ELF text segments
     elf_rows = extract_elf_text_rows(path)
@@ -1045,13 +1114,21 @@ SPIRIT_COMMAND_NAMES = frozenset((
     '愛', '勇気', '分析', '感応', '集中', 'てかげん', '直撃', '加速',
     '迅速', '覚醒', '熱血', '魂', 'ひらめき', '鉄壁', '必中', '不屈',
     '狙撃', '幸運', '努力', '気合', '激励', '応援', '祝福', '再動',
-    '補給', '信頼', '絆', '根性', 'ド根性', '奇襲', '撹乱',
+    '補給', '信頼', '絆', '根性', 'ド根性', '奇襲', 'かく乱', '偵察',
+    '威圧', '希望',
 ))
 
 
-def spirit_name_limit_text(jp_name: str) -> str:
-    """`limit:` line for a spirit/ability name: 7 for a spirit command, 10 else."""
-    if jp_name in SPIRIT_COMMAND_NAMES:
+def spirit_name_limit_text(jp_name: str, kind: str | None = None) -> str:
+    """`limit:` line for a spirit/ability name: 7 for a spirit command, 10 else.
+
+    `kind` comes from the ELF record table ('spirit' when the row has a
+    single full-width band cell).  Without it (e.g. when correcting an
+    already built package) the name list above decides.
+    """
+    if kind == 'spirit':
+        return SPIRIT_COMMAND_LIMIT_TEXT
+    if kind is None and jp_name in SPIRIT_COMMAND_NAMES:
         return SPIRIT_COMMAND_LIMIT_TEXT
     return ABILITY_NAME_LIMIT_TEXT
 
@@ -1889,8 +1966,18 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             # own limit. A multi-line entry is split only when the
             # first line really looks like a name; wrapped sentences
             # and stat-effect lines stay whole descriptions.
+            #
+            # A spirit/ability string that 06_spirity.md already carries is
+            # NOT repeated here: the leftover ELF walk used to leave every
+            # description it could not pair as a stray ability row, so the
+            # translator saw the same sentence twice (once in 05, once in 06)
+            # and could apply it to the wrong place.
+            used = {s['text'].strip() for s in spirits}
+            used |= {s['name'].strip() for s in spirits}
+            skill_rows = [r for r in all_cats.get(cat, [])
+                          if r['text'].strip() not in used]
             lines = [f'# {title} — SRW Z', '',
-                     f'{len(all_cats.get(cat, []))} wpisów. Nazwa '
+                     f'{len(skill_rows)} wpisów. Nazwa '
                      f'i opis umiejętności to osobne elementy z własnymi '
                      f'limitami — nie mieszaj ich.',
                      SKILLS_HEADER_NOTE,
@@ -1898,7 +1985,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      'pole w grze.', '']
             seen = {}
             index = 0
-            for row in all_cats.get(cat, []):
+            for row in skill_rows:
                 text = row['text']
                 first, _, rest = text.partition('\n')
                 _no_split_end = (
@@ -1947,8 +2034,9 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             index = 0
             for sp in all_cats.get(cat, []):
                 index += 1
-                lines += _piece_lines(index, 'Spirit', sp['name'],
-                                      spirit_name_limit_text(sp['name']), seen)
+                lines += _piece_lines(
+                    index, 'Spirit', sp['name'],
+                    spirit_name_limit_text(sp['name'], sp.get('kind')), seen)
                 lines.append('')
                 index += 1
                 lines += _piece_lines(index, 'Opis spirita', sp['text'],

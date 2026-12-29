@@ -1127,22 +1127,119 @@ Tłumacz nie liczy niczego: bierze liczbę z `limit:`. Zmiana objęła 87 linii
 bez zmian (68 220 + 29 546 = 97 766). Nagłówki `05`, `06` i README paczki
 (§1, zasada 8, tabela w §3) opisują nową regułę.
 
-Uwaga na przyszłość: komendy ducha, których **nie ma** w tym bloku
-(根性, 熱血, 魂, ひらめき, 鉄壁, 必中, 気合, 激励, 狙撃, 努力, 幸運, 応援,
-祝福, 再動, 補給, 信頼, 絆, 不屈) nie występują w paczce jako osobne
-elementy `06` — to luka w pokryciu, do zbadania przy następnym rebuildzie
-z plikami gry (dotąd tłumacz widzi tylko 10 z ~28 komend; hipoteza: ich
-nazwy leżą w tabeli rekordów 0x3FA290 — `[name, kanji, desc, ?]`, stride
-0x10 — której nasz loader nie czyta). Zapisane jako znane ograniczenie,
-nie jako zrobione.
+Komendy ducha, których w v20 nie było — bo gubi je loader, nie dane —
+rozwiązuje §26 (v21).
 
-Weryfikacja: **57/57 testów OK** (1 pominięty — brak lokalnego
+Weryfikacja v20: **57/57 testów OK** (1 pominięty — brak lokalnego
 `compdata.bn`); testy `tests/test_q15_q17.py` sprawdzają, że 7 dostają
-dokładnie komendy ducha, 10 — umiejętności, a w dostarczonej paczce jest
-ich 10 i 26. Testy narzędziowe, nie PCSX2.
+dokładnie komendy ducha, 10 — umiejętności. Testy narzędziowe, nie PCSX2.
 
 Dostawa v20 (Drive `SRWZ`): `plik_dla_tlumacza_v20.zip` — zastępuje v19;
 id `14W0OrtL_sT4r3ig6GAFq_xvOoODi2-zD`, 3 550 151 B, SHA-256
 `0f76d2f48353f29732eb19c5a0322101f858d27592f6385c9cc35caffaa54acb`,
 md5 `181298ecfbc78a3d95146e201a212c32` (zgodny z plikiem lokalnym).
 Link: https://drive.google.com/file/d/14W0OrtL_sT4r3ig6GAFq_xvOoODi2-zD/view?usp=drivesdk
+
+## 26. v21 (2026-12-29) — komendy ducha: przyczyna znaleziona, nie „luka”
+
+Właściciel odrzucił zapis z §25 („dotąd tłumacz widzi tylko 10 z ~28
+komend”): *„Nie zgadzam się na żadne limity. Masz to znaleźć TERAZ i
+poprawić.”* Zbadane — i okazało się, że **dane w grze są, a gubił je nasz
+loader**.
+
+### 26.1 Co było źle
+
+`load_spirits()` czytał blok stringów (`0x335e80–0x337600`) heurystyką:
+parę „nazwa + opis” przyjmował tylko wtedy, gdy **opis był wielolinijkowy**
+(`'\n' in desc`) i **nazwa dłuższa niż 1 znak**. Komenda ducha jest dokładnie
+odwrotnością tego wzorca: nazwa 1–4 znaki (魂, 必中, 熱血), opis jedno zdanie
+w jednej linii. Pary wypadały z paczki, a ich opisy — nie — trafiały do
+`05_umiejetnosci.md` jako osierocone wiersze `[Umiejętność]` (stąd w v20 ten
+sam tekst bywał w `05` i w `06`).
+
+Prawdziwym źródłem jest **tabela rekordów, którą czyta sama gra**:
+`0x3FA290`, stride `0x10`, słowa `[name_va, kanji_va, desc_va, ?]` (zmierzone
+wcześniej w `verify_spirits.py` / `patch_spirit_abbrev.py`). Pole `kanji` to
+jedna komórka paska spiritów — **to ona rozstrzyga, co jest komendą ducha,
+a co umiejętnością pilota**, więc nie trzeba już żadnej listy „na oko”.
+
+### 26.2 Co jest zrobione
+
+* `load_spirits()` czyta tabelę (`load_spirit_table()`); heurystyka została
+  tylko jako zapas i **nie powtarza starego błędu** (przyjmuje nazwy
+  jednoznakowe i opisy jednozdaniowe). Każdy wiersz ma `kind`
+  (`spirit` / `ability`), a limit bierze się z `kind` — nie z listy nazw.
+* `05_umiejetnosci.md` nie powtarza już stringów, które są w `06`: przy
+  przebudowie z plików gry wiersze-sieroty znikają (filtr w `build_view_files`).
+* Nowe narzędzia:
+  * `tools/extract_spirit_table.py` — czyta tabelę `0x3FA290` z `SLPS_258.87`
+    i zapisuje `build/spirit_table.json` (kilkanaście kB: same japońskie
+    napisy + adresy). `--self-test` działa bez pliku gry.
+  * `tools/add_spirits_to_package.py` — dokłada brakujące wiersze do
+    dostarczonej paczki (numeracja bez zmian, limity z buildera) i oznacza
+    w `05` te opisy, które są już w `06` („element zbędny … nie tłumacz”).
+  * `tools/build_spirit_evidence.py` — odtwarza to, co daje się odtworzyć
+    **z naszego własnego ekstraktu**, bez zgadywania.
+
+### 26.3 Skąd wzięło się 9 nowych komend (bez zgadywania)
+
+Nazwy: ekran pomocy w grze, `05_umiejetnosci.md` element 147:
+`熱：熱血[10] 不：不屈[10] 鉄：鉄壁[10] 集：集中[10] 必：必中[10] 加：加速
+迅：迅速[10] 覚：覚醒[10] 狙：狙撃[10] 直：直撃[10] 幸：幸運[10] 努：努力
+魂：魂[18] 閃：ひらめき[13] 手：てかげん[14] 乱：かく乱[14] 分：分析`
+— pisownia jest więc gry, nie nasza (`かく乱` hiraganą, `魂` = nazwa = komórka
+paska). Opisy: ten sam plik, wiersze w kolejności bloku ELF — efekt w opisie
+przypina go do komendy (podwojenie obrażeń → 熱血, ¼ obrażeń → 鉄壁,
+zasięg +2 → 狙撃, połowa trafień wroga → かく乱…).
+
+| dodane w v21 | opis (element `05` w v20) |
+|---|---|
+| 熱血 | `#374` „一度だけ敵に与えるダメージが２倍になる。” |
+| 魂 | `#375` „…２．５倍…” |
+| ひらめき | `#362` „一戦闘だけ敵の攻撃を完全に回避する。” |
+| 不屈 | `#363` „一戦闘だけ受けるダメージを１０にする。” |
+| 鉄壁 | `#364` „…ダメージを１／４にする。” |
+| 狙撃 | `#369` „マップ兵器及び射程１以外の武器の射程が＋２。” |
+| 幸運 | `#366` „次の戦闘で得られる資金が２倍になる。” |
+| 努力 | `#367` „次の戦闘で得られる経験値が２倍になる。” |
+| かく乱 | `#381` „全ての敵の命中率を半分にする。” |
+
+Efekt w paczce: `06_spirity.md` ma **45 nazw** — 26 umiejętności pilota
+i **19 komend ducha** (było 10); elementy `73–90` to nowe pary, `1–72`
+zostają nietknięte, więc nic, co tłumacz już zrobił, nie przepada.
+36 osieroconych wierszy w `05` dostało adnotację „element zbędny …” (numer
+i kolejność bez zmian, `PL:` nie ma, bo tekst liczy się raz — w `06`).
+
+### 26.4 Czego jeszcze nie ma i co to odblokowuje
+
+Komendy, których **opisu nie ma w naszym ekstrakcie** (spalił je stary
+loader: para została przyjęta, a potem odrzucona, więc ani paczka, ani
+`05` ich nie mają): 必中, 根性, 気合, 信頼, 絆, 祝福, 応援, 補給, 希望,
+激励, 再動, 偵察, 威圧 (13). Ich teksty są w grze pod adresami, które zna
+upstream (`ui_batch2.py`), ale **napisów nie wolno odtwarzać z tłumaczenia
+angielskiego** — trzeba je przeczytać z pliku gry.
+
+Odblokowanie to jedno polecenie na pliku gry (3,4 MB, nie wchodzi do repo):
+
+```
+python3 tools/extract_spirit_table.py SLPS_258.87      # -> build/spirit_table.json
+python3 tools/add_spirits_to_package.py --json build/spirit_table.json --write
+python3 tools/repack_translator_package.py --write     # README, limity, tokeny
+```
+
+albo pełna przebudowa (`build_translator_package.py`) — po poprawce loadera
+sama bierze z tabeli wszystkie wiersze, także te 13.
+
+### 26.5 Weryfikacja i dostawa
+
+* testy: **72/72 OK** (1 pominięty — brak lokalnego `compdata.bn`);
+  nowe `tests/test_q19_spirits.py` (15 testów): syntetyczny ELF z tabelą
+  `0x3FA290` (wszystkie wiersze, `kanji` → `kind`, nazwy jednoznakowe,
+  zapasowy skan bez starego błędu), ekstraktor (`--self-test` + JSON),
+  dopisywanie do paczki (numeracja, limity 7/10, idempotencja),
+  oznaczanie osieroconych wierszy `05`.
+* paczka: **3 550 758 B**, SHA-256 `166891c907f704620a25e36330a6cee1bee3e8e9a3bcbfc3835d8ef5dd2c1eb1`,
+  pola `PL:` **68 220 + 29 528 = 97 748** (mniej o 18, bo 36 opisów
+  przestało być liczone dwa razy, a 18 nowych doszło w `06`).
+* To testy narzędziowe, nie PCSX2 — zachowania w emulatorze nie
+  potwierdzamy bez dowodu od właściciela.

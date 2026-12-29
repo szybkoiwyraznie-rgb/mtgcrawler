@@ -52,6 +52,13 @@ HEADER_NOTES = {
     '06_spirity.md': btp.SPIRITS_HEADER_NOTE,
 }
 
+# Header paragraphs an older version wrote; the canonical note replaces them
+# instead of piling up next to them (the two say the same thing).
+STALE_NOTES = {
+    '05_umiejetnosci.md': ('Nazwa ma limit pola na ekranie',),
+    '06_spirity.md': ('Nazwa to pole na ekranie',),
+}
+
 _HEADER_COUNT = {
     '03_roboty.md': 'robotów',
     '05_umiejetnosci.md': 'wpisów',
@@ -88,6 +95,9 @@ def split_header(lines: list[str]) -> tuple[list[str], int]:
 
 def add_header_note(name: str, header: list[str]) -> list[str]:
     note = HEADER_NOTES.get(name)
+    stale = STALE_NOTES.get(name, ())
+    header = [line for line in header
+              if not (stale and line.startswith(stale))]
     if not note or any(note == line for line in header):
         return header
     marker = _HEADER_COUNT[name]
@@ -220,6 +230,12 @@ def fix_file(name: str, text: str) -> tuple[str, int, int]:
     return text, tok_changes, lim_changes
 
 
+def count_spirits(text: str) -> int:
+    """How many `[Spirit]` elements a file has (the README's spirit count)."""
+    return sum(1 for line in text.split('\n')
+               if line.rstrip().endswith('[Spirit]'))
+
+
 def count_pl(files: dict[str, str]) -> int:
     """Number of `PL:` slots (one per line that is exactly `   PL:`)."""
     return sum(sum(1 for line in text.split('\n') if line == '   PL:')
@@ -263,9 +279,10 @@ def main() -> int:
           f'(was {count_pl(sceny)}), widoki {count_pl(new_widoki)} '
           f'(was {count_pl(widoki)})')
 
+    spirits = count_spirits(new_widoki.get('06_spirity.md', ''))
     readme = btp.build_readme(204, 99199, 0,
                               count_pl(new_sceny), count_pl(new_widoki),
-                              0, 0, 0, 0, 0, 36)
+                              0, 0, 0, 0, 0, spirits)
 
     if not args.write:
         print('\n(dry run — pass --write to rewrite the package)')
