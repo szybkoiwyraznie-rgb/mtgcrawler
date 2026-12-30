@@ -8,10 +8,12 @@ disturbs another.
 
 ## Current projects
 
-**Active project: SRW Y** (`srw-y-translation/`) — the text is extracted and with
-the translator, and the rebuilding/patcher toolchain is ready; the only blocking
-item is the translation itself. **SRW OE is complete** (2026-10-26) and changes
-only when an owner report from the game arrives.
+**Active project: SRW Z** (`srw-z-translation/`) — translator package **v25**
+plus the selected **D = Real-ESRGAN Anime 6B ONNX x4** HD texture pipeline.
+**SRW Y is a separate project whose Polish translation is closed at 100 %**
+(PL14 awaits the owner's in-game check); it is not the current SRW Z work
+target. **SRW OE is complete** (2026-10-26) and changes only when an owner
+report from the game arrives.
 
 ### SRW OE — `srw-oe-translation/`
 
@@ -41,17 +43,27 @@ only when an owner report from the game arrives.
 
 - **Game:** Super Robot Wars Z (Super Robot Taisen Z), PlayStation 2,
   `SLPS-25887` (original Japanese release, owner's copy).
-- **Languages:** Polish (fresh translation from the Japanese original;
-  retro-trans English used only as a translator reference column).
-- **Status:** **suspended by owner decision (2026-10-24)**, resumable.
-  Reached: sandbox-proven extraction round-trip on the owner's extracted
-  `DATA/stage.bin` and a Polish half-width font prototype (P1–P3) with an
-  owner test kit delivered to Drive; the owner's PCSX2 test was not run.
-  Working model as in SRW OE: the ISO stays with the owner, the sandbox
-  works on extracted files from Drive, and a `PATCH.bat` kit patches the
-  owner's image. Resume point: the project's `docs/STATUS.md`.
+- **Languages:** Polish, translated fresh from the Japanese original. The
+  current translator package is JP→PL only, including all identified `MtV_ProS.BIN`
+  narration fields; the earlier retro-trans English
+  reference column was removed by the owner's decision.
+- **Status:** **active project (2026-12-29)**. Translator package **v25** has
+  204 scenes / 99,199 lines and 97,804 `PL:` slots, including 19 JP/PL narrative
+  elements from all 28 identified `MtV_ProS.BIN` `rawt` fields; current limits and
+  delivery receipt are in `docs/LIMITY_Z.md` §31. The Polish font kit v5 was confirmed
+  by the owner in PCSX2 on 2026-12-28 for the dialogue path (menu/bold was not
+  separately screenshotted). The HD track uses **D = Real-ESRGAN Anime 6B ONNX
+  x4** for mechs and portraits; the owner selected it and reported a game test,
+  but no independent sandbox PCSX2 test or complete texture catalogue exists.
+  Target approximately 4–5 thousand bitmaps, not all 10,112 detected pictures;
+  do not generate more candidates. The ISO stays with the owner and individual
+  extracted files are fetched from Drive into ignored storage. Current resume
+  point: the project's `docs/STATUS.md` and `docs/HD_ROADMAP.md`.
 - **Start here:** [`srw-z-translation/README.md`](srw-z-translation/README.md),
   status in [`srw-z-translation/docs/STATUS.md`](srw-z-translation/docs/STATUS.md),
+  current text limits in [`srw-z-translation/docs/LIMITY_Z.md`](srw-z-translation/docs/LIMITY_Z.md)
+  (§31; package v25 is measured there), HD roadmap in
+  [`srw-z-translation/docs/HD_ROADMAP.md`](srw-z-translation/docs/HD_ROADMAP.md),
   prior-art survey in
   [`srw-z-translation/docs/PRIOR_ART.md`](srw-z-translation/docs/PRIOR_ART.md),
   experiment history in
@@ -69,9 +81,11 @@ only when an owner report from the game arrives.
   Polish**.
 - **Languages:** Polish, translated fresh from the Japanese text; the official
   English is a reference column only.
-- **Status:** **main project, translation arriving in batches (2026-12-27).**
-  Four returns are in: **PL1** (26,279 filled slots), **PL2** (64,833 filled
-  slots), **PL13** (częściowa zwrotka Y_PL5) and **PL14** (pełna zwrotka
+- **Status:** **translation complete at 100 % (PL14); not the active SRW Z
+  work target.** The detailed delivery notes below are historical through
+  2026-12-27; the current summary is above. Four returns are in: **PL1**
+  (26,279 filled slots), **PL2** (64,833 filled slots), **PL13** (częściowa
+  zwrotka Y_PL5) and **PL14** (pełna zwrotka
   Y_PL6). The current kit is **PL14**: scenes **116,359 / 116,359 lines
   (100 %)**, tables **44,184 / 44,184 (100 %)**, 0 blank slots, 674 bundles —
   `SRW_Y_PATCH_PL14.zip` (11,697,741 B, SHA-256 `2f1b7d52…ff9e4`, Drive id

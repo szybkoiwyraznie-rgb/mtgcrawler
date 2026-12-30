@@ -39,7 +39,9 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 24
+VERSION = 25
+PROS_FILE = 'MtV_ProS.BIN'
+PROS_NARRATION_FILE = '00_narracje_prologu.md'
 
 KAGI = u'「'
 PAREN = u'（'
@@ -437,35 +439,88 @@ def _scan_spirit_block(raw: bytes) -> list[dict]:
     return rows
 
 
-def load_spirits(path: Path) -> tuple[list[dict], list[dict]]:
-    """Load spirit/ability names and descriptions from SLPS_258.87.
+def spirit_rows_from_elf(raw: bytes) -> list[dict]:
+    """Return the complete, de-duplicated spirit/ability table.
 
-    Source of truth is the record table (0x3FA290), which upstream measured;
-    the string-block scan is only a fallback.  Every row carries `kind`:
-    `spirit` = a spirit command (one full-width band cell), `ability` = a
-    pilot ability.
+    The record table is authoritative for spirit commands.  Pilot abilities
+    are the remaining name/description pairs in the string block.  Alias rows
+    are not abilities: a description must end in a sentence full stop.  The
+    ``used`` set is updated while scanning so duplicate aliases cannot enter
+    through a second path.
+
+    Keep this function in the builder as the single source used both by the
+    standalone extractor and by the package builder.  Otherwise the two tools
+    silently disagree about which ELF rows belong in the package.
     """
-    with open(path, 'rb') as f:
-        raw = f.read()
-
     commands = load_spirit_table(raw)
-    # Pilot abilities are NOT in the record table - they are the remaining
-    # name+description pairs of the string block, minus everything the table
-    # already covers (same name or same description).
-    scanned = _scan_spirit_block(raw)
     used = {r['name'] for r in commands} | {r['text'] for r in commands}
-    abilities = [dict(r, kind='ability') for r in scanned
-                 if r['name'] not in used and r['text'] not in used]
-    if len(commands) < 10:                     # table unreadable -> fallback
-        print(f'  spirit table at {SPIRIT_TABLE_VA:#x}: only '
-              f'{len(commands)} rows, falling back to the string-block scan')
-        spirits = scanned
-    else:
-        spirits = commands + abilities
-        print(f'  spirit table: {len(commands)} spirit commands, '
-              f'{len(abilities)} pilot abilities from the string block')
+    abilities = []
+    for row in _scan_spirit_block(raw):
+        if row['name'] in used or row['text'] in used:
+            continue
+        if not row['text'].rstrip().endswith('。'):
+            continue
+        used.add(row['name'])
+        abilities.append(dict(row, kind='ability'))
+    rows = commands + abilities
+    for index, row in enumerate(rows):
+        row['index'] = index
+    return rows
 
-    # Also get spirit descriptions from the ELF text segments
+
+def _legacy_spirit_seed(path: Path) -> list[dict]:
+    """Return the old block-pairing seed used to preserve element numbers.
+
+    This is deliberately only a compatibility seed for the initial 05/06
+    rendering.  It is not the source of the final spirit list: the final pass
+    below merges ``spirit_rows_from_elf()`` and retires duplicate 05 rows.
+    Keeping the seed order avoids renumbering elements that translators have
+    already worked on since v20.
+    """
+    raw = path.read_bytes()
+    start, end = 0x335e80, 0x337600
+    strings = []
+    pos = start
+    while pos < end:
+        str_end = raw.find(b'\x00', pos, end)
+        if str_end == -1:
+            break
+        if str_end > pos:
+            try:
+                strings.append((pos, raw[pos:str_end].decode('cp932')))
+            except UnicodeDecodeError:
+                pass
+        pos = str_end + 1
+
+    spirits = []
+    for i in range(len(strings) - 2):
+        _, s1 = strings[i]
+        _, s2 = strings[i + 1]
+        _, s3 = strings[i + 2]
+        if not (len(s1) <= 8 and JP.search(s1) and '\n' not in s1):
+            continue
+        if any(c in s1 for c in ['（', '）', '「', '」', '、', '。', '，']):
+            continue
+        if len(s1) == 1 and i > 0:
+            prev = strings[i - 1][1]
+            if len(prev) >= 2 and JP.search(prev) and '\n' not in prev:
+                continue
+        desc = s3 if len(s2) == 1 else s2
+        if len(desc) > 10 and '\n' in desc:
+            spirits.append({'name': s1, 'off': strings[i][0], 'text': desc})
+    return spirits
+
+
+def load_spirits(path: Path) -> tuple[list[dict], list[dict]]:
+    """Load the complete spirit/ability table and UI descriptions from ELF."""
+    raw = path.read_bytes()
+    spirits = spirit_rows_from_elf(raw)
+    commands = sum(row.get('kind') == 'spirit' for row in spirits)
+    abilities = sum(row.get('kind') == 'ability' for row in spirits)
+    print(f'  spirit table: {commands} spirit commands, '
+          f'{abilities} pilot abilities from the string block')
+
+    # Also get spirit descriptions from the ELF text segments.
     elf_rows = extract_elf_text_rows(path)
     spirit_descs = []
     for row in elf_rows:
@@ -1499,6 +1554,21 @@ def view_limit(cats: str, text: str, pool: bool = False) -> str:
     return f'do {n} znaków (długość oryginału JP w bajtach)'
 
 
+def skill_first_limit(first: str, strip: bool,
+                      ability_names: set[str], cat: str = 'skills') -> str:
+    """Limit for the first piece of a split skill row.
+
+    ``first`` is still the original CP932-decoded text here, before
+    ``present()`` normalizes full-width spaces.  Only actual ELF ability names
+    receive the flat grid budget; prose fragments retain their byte budget.
+    """
+    if strip:
+        return SPIRIT_STRIP_LIMIT
+    if first in ability_names:
+        return ABILITY_NAME_LIMIT_TEXT
+    return view_limit(cat, first)
+
+
 def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[str]:
     label_map = {
         'names_short': 'Imię',
@@ -1735,6 +1805,140 @@ def srvc_speaker_map(rows: list[dict],
     return {t: sps for t, sps in acc.items() if len(sps) <= 3}
 
 
+def extract_pros_rawt(path: Path) -> list[dict]:
+    """Extract every CP932 ``rawt`` field from MTV_PROS.BIN.
+
+    MTV_PROS is a BanLZ container, but its text is not a sequence of NUL
+    terminated strings: each text object carries a four-byte length after
+    the ``rawt`` tag.  Looking for those objects in the decompressed records
+    is what recovers the opening narration (including the record whose text
+    is only visible after scrolling).
+
+    The returned rows retain the BanLZ record, VPRO number, field number and
+    payload offset.  A malformed length or a non-CP932 payload is an error,
+    rather than a reason to silently omit part of the narration.
+    """
+    raw = path.read_bytes()
+    rows: list[dict] = []
+    for rec, (_hdr, data) in enumerate(banlz.decompress_all(raw)):
+        if data is None:
+            continue
+        buf = bytes(data)
+        vpro = (struct.unpack_from('<I', buf, 36)[0]
+                if len(buf) >= 40 and buf[32:36] == b'vpro' else rec + 1)
+        cursor = 0
+        field_number = 0
+        while True:
+            at = buf.find(b'rawt', cursor)
+            if at < 0:
+                break
+            if at + 8 > len(buf):
+                raise ValueError(f'{path}: truncated rawt header in record {rec}')
+            size = struct.unpack_from('<I', buf, at + 4)[0]
+            start = at + 8
+            end = start + size
+            if end > len(buf):
+                raise ValueError(
+                    f'{path}: rawt length {size} exceeds record {rec}')
+            try:
+                text = buf[start:end].decode('cp932')
+            except UnicodeDecodeError as exc:
+                raise ValueError(
+                    f'{path}: invalid CP932 rawt in record {rec}, '
+                    f'field {field_number + 1}') from exc
+            if text.strip():
+                field_number += 1
+                rows.append({
+                    'source': 'proS',
+                    'record': rec + 1,  # one-based BanLZ record number
+                    'vpro': vpro,
+                    'field': field_number,
+                    'off': start,
+                    'text': text,
+                })
+            # Skip the complete payload so an ASCII ``rawt`` sequence inside
+            # a translated Japanese string cannot be mistaken for a new field.
+            cursor = end
+    return rows
+
+
+def _pros_field_complete(text: str) -> bool:
+    """Whether a rawt field ends a narrative paragraph.
+
+    In the scrolling records 10 and 11 several text objects continue one
+    sentence.  They end in 、/を/で etc.; the following object ends in 。.
+    Keeping those objects together avoids giving the translator fragments
+    of a sentence instead of a complete narrative element.
+    """
+    return text.rstrip().endswith(('。', '！', '？'))
+
+
+def load_pros_narration(path: Path) -> list[dict]:
+    """Return all ProS narration, joining only continuation fields.
+
+    Each output row is one translator element.  ``fields`` retains the exact
+    source field metadata, so a build can be audited back to every one of the
+    original ``rawt`` payloads.
+    """
+    grouped: list[dict] = []
+    current: dict | None = None
+    for field in extract_pros_rawt(path):
+        if current is None or current['record'] != field['record']:
+            current = {
+                'source': 'proS',
+                'record': field['record'],
+                'vpro': field['vpro'],
+                'text': '',
+                'fields': [],
+            }
+            grouped.append(current)
+        current['text'] += field['text']
+        current['fields'].append(field)
+        if _pros_field_complete(field['text']):
+            current = None
+
+    for row in grouped:
+        row['field_numbers'] = [f['field'] for f in row['fields']]
+        row['field_count'] = len(row['fields'])
+        row['label'] = 'Narracja prologu'
+    return grouped
+
+
+def _pros_source_label(row: dict) -> str:
+    numbers = row['field_numbers']
+    field_label = (f'pole rawt {numbers[0]}' if len(numbers) == 1
+                   else 'pola rawt ' + ', '.join(map(str, numbers)))
+    return (f'MtV_ProS.BIN, rekord BanLZ {row["record"]} '
+            f'(vpro {row["vpro"]}), {field_label}')
+
+
+def build_pros_narration_file(rows: list[dict]) -> str:
+    """Render the complete ProS opening narration as JP/PL elements."""
+    field_total = sum(row['field_count'] for row in rows)
+    lines = [
+        '# Narracja prologu — SRW Z', '',
+        f'{len(rows)} elementów narracji z {field_total} pól `rawt` '
+        f'w `{PROS_FILE}`. Wszystkie pola tekstowe są uwzględnione.',
+        'Pola kończące się w połowie zdania są połączone z kolejnym polem '
+        'tego samego rekordu; kolejność i tekst japoński są zachowane. '
+        'Każdy element ma własne pola `JP:` i `PL:`.',
+        'Linia `źródło:` jest tylko kontekstem. `limit:` podaje budżet '
+        'bajtowy oryginału JP; zapis do tego pliku wymaga osobnego importera '
+        'dla MTV_PROS, nie jest to ścieżka scen `stage.bin`.', '',
+    ]
+    for index, row in enumerate(rows, start=1):
+        lines.append(f'{index}. [Narracja prologu]')
+        lines.append('   źródło: ' + _pros_source_label(row))
+        lines.append('   limit: ' + view_limit('narration', row['text']))
+        lines += render_text('   JP: ', row['text'])
+        lines += token_lines(row['text'])
+        # Do not deduplicate identical prose across different source records:
+        # each occurrence is a separate narrative element with its own PL.
+        lines.append('   PL:')
+        lines.append('')
+    return '\n'.join(lines).rstrip() + '\n'
+
+
 def load_all_view_rows() -> list[dict]:
     sources = {
         'compdata': D / 'compdata.bn',
@@ -1893,7 +2097,15 @@ def render_weapon_element(index: int, weapon_row: dict, seen: dict) -> list[str]
 
 def build_view_files(rows: list[dict], zkn_all: list[dict],
                      spirits: list[dict], spirit_descs: list[dict],
-                     speakers: list[str]) -> dict[str, str]:
+                     speakers: list[str],
+                     ability_names: set[str] | None = None) -> dict[str, str]:
+    if ability_names is None:
+        ability_names = {
+            s['name'] for s in spirits
+            if s.get('kind') == 'ability' or
+            (s.get('kind') is None and s['name'] not in SPIRIT_COMMAND_NAMES)
+        }
+
     # Robots/weapons first: their name sets exclude pool duplicates below.
     robots_data, weapons_data, series_list, exclude_names = \
         build_index_based_robots_weapons(D / 'compdata.bn', zkn_all)
@@ -2090,22 +2302,17 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             continue
 
         if cat == 'skills':
-            # Name and description are separate elements, each with its
-            # own limit. A multi-line entry is split only when the
-            # first line really looks like a name; wrapped sentences
-            # and stat-effect lines stay whole descriptions.
+            # Keep the original rows here.  The final spirit merge retires
+            # descriptions which are already represented in 06_spirity.md;
+            # dropping them at render time would change existing element
+            # numbers and leave the package without its audit trail.
             #
-            # A spirit/ability string that 06_spirity.md already carries is
-            # NOT repeated here: the leftover ELF walk used to leave every
-            # description it could not pair as a stray ability row, so the
-            # translator saw the same sentence twice (once in 05, once in 06)
-            # and could apply it to the wrong place.
-            used = {s['text'].strip() for s in spirits}
-            used |= {s['name'].strip() for s in spirits}
-            skill_rows = [r for r in all_cats.get(cat, [])
-                          if r['text'].strip() not in used]
+            # A multi-line entry is split only when its first line has the
+            # shape of a name.  Spirit-band strings are split too, but their
+            # pieces must say "leave empty" instead of receiving a name or
+            # prose budget.
             lines = [f'# {title} — SRW Z', '',
-                     f'{len(skill_rows)} wpisów. Nazwa '
+                     f'{len(all_cats.get(cat, []))} wpisów. Nazwa '
                      f'i opis umiejętności to osobne elementy z własnymi '
                      f'limitami — nie mieszaj ich.',
                      SKILLS_HEADER_NOTE,
@@ -2113,7 +2320,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      'pole w grze.', '']
             seen = {}
             index = 0
-            for row in skill_rows:
+            for row in all_cats.get(cat, []):
                 text = row['text']
                 first, _, rest = text.partition('\n')
                 _no_split_end = (
@@ -2121,14 +2328,19 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                     or first.endswith(('から', 'まで', 'より', 'する',
                                        'される', 'なる', 'ます', 'です')))
                 strip = is_spirit_strip(text)
-                if (rest and not strip and len(first) <= 30
+                if (rest and len(first) <= 30
                         and '。' not in first
                         and not _sentence_like(first)
                         and not _desc_like(first)
                         and not _no_split_end):
                     index += 1
-                    lines += _piece_lines(index, 'Umiejętność', first,
-                                          ABILITY_NAME_LIMIT_TEXT, seen)
+                    # Only a real ability name gets the flat grid budget.
+                    # A sentence fragment keeps the CP932 byte budget of the
+                    # original first line, before present() normalizes spaces.
+                    first_limit = skill_first_limit(
+                        first, strip, ability_names, cat)
+                    lines += _piece_lines(
+                        index, 'Umiejętność', first, first_limit, seen)
                     lines.append('')
                     index += 1
                     lines += _piece_lines(
@@ -2297,10 +2509,12 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **{scene_total} scen**, **{scene_lines} linii**
    dialogu i narracji, w kolejności rozgrywki (chronologii gry —
    legenda tras w `spis-scen.md`). Do wpisania: **{scene_slots} linii `PL:`**.
-2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
-   umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
+2. Rozpakowujesz **`widoki.zip`** — narracja prologu z `MtV_ProS.BIN`,
+   nazwy, biosy, cytaty bitewne, roboty, bronie, umiejętności, spirity,
+   przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
    Do wpisania: **{view_slots} linii `PL:`** (razem w całym pakiecie
-   **{scene_slots + view_slots}**).
+   **{scene_slots + view_slots}**). Wszystkie pola narracji prologu są w
+   `00_narracje_prologu.md`, z polami `JP:` i `PL:`.
 3. Każdy element ma tę samą budowę: krótkie linie kontekstu nad `limit:`
    (tylko do czytania), potem `JP:` (tekst do przetłumaczenia) i `PL:`
    (**polski wpisujesz po `PL:`**).
@@ -2476,12 +2690,15 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
 
 `ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` są przygotowane w polskiej czcionce
 projektu (glify w ELF gry, kodowanie jednym bajtem na znak w dialogach).
-Stanowczo: **oczekujemy na potwierdzenie w emulatorze PCSX2** — test na
-prawdziwej grze jeszcze nie wrócił, więc jeśli po patchu zobaczysz krzaczki
-albo brak znaków, zgłoś to ze screenami zamiast zgadywać. Poza polskimi
-literami nie używaj znaków spoza zwykłego ASCII i japońskiej interpunkcji.
-Zamiast myślnika `—` pisz `-`. Nawiasy `「」` i `（）` dopisuje narzędzie —
-nie wpisuj ich po `PL:`.
+**Czcionka została potwierdzona przez właściciela w PCSX2 28 grudnia 2026**
+(kit v5): pangram wyświetlił się na trasie Rand, wszystkie 18 polskich liter
+działało, a przycinanie Ó/Ą zostało naprawione. Potwierdzona jest ścieżka
+dialogowa; ścieżka menu/bold nie została osobno zrzutowana. To nie jest
+potwierdzenie całego przetłumaczonego ISO ani każdego pola tekstowego. Jeśli
+po patchu zobaczysz krzaczki albo brak znaków, zgłoś to ze screenami zamiast
+zgadywać. Poza polskimi literami nie używaj znaków spoza zwykłego ASCII i
+japońskiej interpunkcji. Zamiast myślnika `—` pisz `-`. Nawiasy `「」` i `（）`
+dopisuje narzędzie — nie wpisuj ich po `PL:`.
 
 ## 5. Pliki w pakiecie
 
@@ -2489,14 +2706,14 @@ nie wpisuj ich po `PL:`.
 |------|-------|
 | `README.md` | Te instrukcje |
 | `sceny.zip` | Fabuła w kolejności rozgrywki: prologi Setsuko i Rand, wspólna fabuła, rozgałęzienia (Pacyfik/Gallia, ścieżki A/B, ZEUTH/ZAFT) |
-| `widoki.zip` | 12 plików: postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
+| `widoki.zip` | 13 plików: narracja prologu z `MtV_ProS.BIN`, postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
 | `spis-scen.md` | Spis wszystkich scen (w `sceny.zip`) |
 
 ## 6. Mechanizm patchowania
 
 Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip` **i** z `widoki.zip`.
 
-**a) Dialogi (`stage.bin`) — działa**
+**a) Dialogi (`stage.bin`) — importer i testowana ścieżka dialogowa**
 
     python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
 
@@ -2508,12 +2725,16 @@ długości oryginału — liczy się tylko okno ekranu (pkt 3). Przed zapisem
 odrzuca wyłącznie teksty, które nie mieszczą się w oknie (raport podpowie,
 które i dlaczego); na końcu weryfikuje strukturę wskaźników.
 
-**b) Widoki (nazwy/opisy/UI/cytaty) — zwrot zbieramy, wgrywanie w budowie**
+**b) Widoki (nazwy/opisy/UI/cytaty) — importer częściowy**
 
-Nie ma jeszcze narzędzia MD→gra dla widoków (pula COMPDATA, ELF, SRVC, ZKN,
-MAPNAME mają osobne mechanizmy i własne limity z pkt 3). Wypełnione
-pliki `widoki` przechowujemy i wgramy, gdy narzędzia powstaną — dlatego limity
-w widokach są konserwatywne (zapas po stronie oryginału JP).
+Nie ma jeszcze jednego narzędzia MD→gra dla wszystkich widoków (pula COMPDATA,
+ELF, SRVC, ZKN i MAPNAME mają osobne mechanizmy i własne limity z pkt 3).
+Istnieje już importer nazw robotów `tools/apply_pl_robots.py`, który przepakowuje
+pulę COMPDATA i sprawdza odczyt; pozostałe powierzchnie widoków wymagają osobnych
+ścieżek zapisu. Wypełnione pliki `widoki` przechowujemy i wgramy etapami — nie
+zakładaj, że cały pakiet widoków jest już obsługiwany. Limity w widokach są
+konserwatywne (zapas po stronie oryginału JP), a pełne wgrywanie wymaga osobnej
+walidacji.
 
 **c) Samodzielny bat**
 
@@ -2532,8 +2753,14 @@ PCSX2 właściciela).
 - `mapname.bin` — nazwy map
 - `SLPS_258.87` — boot ELF: umiejętności, spirity, teksty UI
 - `MtVZknKW.bin` / `MtVZknPt.bin` / `MtVZknRt.bin` — encyklopedia (zukan)
+- `MtV_ProS.BIN` — wszystkie pola `rawt` narracji prologu; pełny tekst jest
+  w `widoki.zip/00_narracje_prologu.md` (pola `JP:` i `PL:`)
 
 ## 8. Wersja
+
+Poniższa lista jest historią wersji; każdy wpis opisuje stan w momencie
+odpowiedniej wersji, a nie aktualne ograniczenia. Aktualny stan i pomiary:
+`docs/LIMITY_Z.md` (pomiar: §29; synchronizacja README: §30).
 
 Wersja {VERSION}: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
@@ -2627,7 +2854,71 @@ znaki** (najszersza linia, jaką rysuje sama gra: 23 699 z 23 703 cytatów
 mieści się w 42 kolumnach; cztery japońskie oryginały mają 44–51), a linii
 jest tyle, ile w oryginale — najwyżej 3. Pomiar: `LIMITY_Z.md` §29.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
+W v25: naprawiono pominięcie narracji prologu. Do `widoki.zip` dodano
+`00_narracje_prologu.md` z wszystkimi polami `rawt` z `MtV_ProS.BIN`;
+fragmenty zdań są połączone w pełne elementy, a każdy element ma osobne
+pola `JP:` i `PL:`.
 """
+
+
+# The v21 evidence pass established the order of these nine newly recovered
+# commands.  Keep that order when merging so existing translator element
+# numbers remain stable.  The rows themselves always come from the ELF table,
+# never from a hand-written copy of their Japanese descriptions.
+SPIRIT_EVIDENCE_ORDER = (
+    '熱血', '魂', 'ひらめき', '不屈', '鉄壁', '狙撃', '幸運', '努力', 'かく乱',
+)
+
+
+def finalize_view_package(view_files: dict[str, str],
+                          spirit_rows: list[dict]) -> dict[str, str]:
+    """Merge the complete ELF spirit table and apply the canonical repack.
+
+    The initial render uses the compatibility seed described by
+    ``_legacy_spirit_seed``.  This pass then performs the two historical
+    additions in memory (evidence rows, then the complete table), retires
+    duplicate 05 descriptions, and runs the same correction function exposed
+    by ``repack_translator_package.py``.  Thus a fresh build does not depend on
+    a previously shipped ZIP or on manual post-processing.
+    """
+    import add_spirits_to_package as add
+    import repack_translator_package as rtp
+
+    by_name = {row['name']: row for row in spirit_rows}
+    ability_names = {row['name'] for row in spirit_rows
+                     if row.get('kind') == 'ability'}
+    previous_ability_names = rtp._ABILITY_NAMES
+    if spirit_rows:
+        # repack's name classifier must use this build's table, not a stale
+        # JSON file left by an earlier package version.
+        rtp._ABILITY_NAMES = ability_names
+
+    def merge(rows: list[dict]) -> None:
+        nonlocal view_files
+        text = view_files[add.TARGET]
+        added, _skipped, report = add.spirit_elements(rows, text)
+        new_text, _count = add.update_count_line(text, report['added_rows'])
+        if added:
+            new_text = (new_text.rstrip('\n') + '\n\n' +
+                        '\n'.join(added).rstrip('\n') + '\n')
+        skills, retired = add.retire_skills_rows(
+            view_files[add.SKILLS], new_text)
+        if retired or 'element zbędny' in skills:
+            skills = add.add_retire_note(skills)
+        view_files = dict(view_files)
+        view_files[add.TARGET] = new_text
+        view_files[add.SKILLS] = skills
+
+    try:
+        if spirit_rows:
+            merge([by_name[name] for name in SPIRIT_EVIDENCE_ORDER
+                   if name in by_name])
+            merge(spirit_rows)
+
+        return {name: rtp.fix_file(name, text)[0]
+                for name, text in view_files.items()}
+    finally:
+        rtp._ABILITY_NAMES = previous_ability_names
 
 
 def main():
@@ -2655,24 +2946,50 @@ def main():
     scene_files['spis-scen.md'] = render_index(scenes, zkn_all)
     print(f'Scene files: {len(scene_files)}')
 
-    # Spirits
+    # Spirits.  The complete ELF table is authoritative; the legacy seed is
+    # used only to keep the initial element numbering compatible with v20+.
     spirits, spirit_descs = [], []
+    render_spirits = []
+    ability_names = set()
     slps_path = D / 'SLPS_258.87'
     if slps_path.is_file():
         spirits, spirit_descs = load_spirits(slps_path)
+        seed = _legacy_spirit_seed(slps_path)
+        by_name = {row['name']: row for row in spirits}
+        # Use the seed only for ordering; its text and kind always come from
+        # the authoritative table, never from a stale legacy pairing.
+        render_spirits = [by_name[row['name']] for row in seed
+                          if row['name'] in by_name] or spirits
+        ability_names = {row['name'] for row in spirits
+                         if row.get('kind') == 'ability'}
     print(f'Spirits: {len(spirits)}, spirit descriptions: {len(spirit_descs)}')
 
-    # View rows
+    # View rows.  MTV_PROS is a separate text surface: its rawt objects
+    # must not go through the generic view classifier, or the opening
+    # narration would be silently routed into an unrelated category.
     all_view_rows = load_all_view_rows()
+    pros_path = D / PROS_FILE
+    if not pros_path.is_file():
+        raise FileNotFoundError(
+            f'Required narration source is missing: {pros_path}')
+    pros_rows = load_pros_narration(pros_path)
     print(f'View rows: {len(all_view_rows)}')
+    print(f'Prologue narration: {len(pros_rows)} elements, '
+          f'{sum(row["field_count"] for row in pros_rows)} rawt fields')
 
     speakers = []
     for sc in scenes:
         for p in sc.get('participants', []):
             if p not in speakers:
                 speakers.append(p)
-    view_files = build_view_files(all_view_rows, zkn_all, spirits,
-                                  spirit_descs, speakers)
+    view_files = build_view_files(all_view_rows, zkn_all, render_spirits,
+                                  spirit_descs, speakers,
+                                  ability_names=ability_names)
+    view_files = {
+        PROS_NARRATION_FILE: build_pros_narration_file(pros_rows),
+        **view_files,
+    }
+    view_files = finalize_view_package(view_files, spirits)
     print(f'View files: {len(view_files)}')
 
     scene_elements, scene_slots = count_slots(scene_files)
@@ -2687,7 +3004,8 @@ def main():
     chars = len([e for e in zkn_all if e.get('kind') == 'CHAR'])
     keywords = len([e for e in zkn_all if e.get('kind') == 'KYWD'])
 
-    readme = build_readme(len(scenes), scene_lines, len(all_view_rows),
+    readme = build_readme(len(scenes), scene_lines,
+                          len(all_view_rows) + len(pros_rows),
                           scene_slots, view_slots,
                           battle_quotes, map_names,
                           robots, chars, keywords, len(spirits))

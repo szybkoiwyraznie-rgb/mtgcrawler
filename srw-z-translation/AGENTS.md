@@ -2,24 +2,32 @@
 
 Read the root [`../AGENTS.md`](../AGENTS.md) first (mandatory PR/checkpoint
 workflow, multi-title rules), then this file, `README.md`, `docs/STATUS.md`,
-`docs/PRIOR_ART.md` and the latest entries of `docs/EXPERIMENT_LOG.md`.
+the tail of `docs/LIMITY_Z.md` (currently **§31**; package v25 is measured there),
+`docs/HD_ROADMAP.md`, the latest font entries in `docs/FONT_RESEARCH.md`, and
+the latest entries of `docs/EXPERIMENT_LOG.md`. For translator instructions also
+read `build/plik_dla_tlumacza/README.md`.
 
 ## Scope and independence
 
-- All SRW Z work stays under `srw-z-translation/`. Never mix SRW OE paths,
-  hashes, packages or status notes into this project (and vice versa).
+- **SRW Z is the active project (2026-12-29).** Do not treat SRW Y as the
+  current work target; SRW Y and SRW OE are separate projects. All SRW Z work
+  stays under `srw-z-translation/`. Never mix another title's paths, hashes,
+  packages or status notes into this project (and vice versa).
+- There are two current tracks: the JP→PL translator package and the HD texture
+  pipeline. Keep their validation claims separate.
 - The only planned cross-project input is shared SRW terminology: import it
-  later as a deliberate, documented glossary export — never reach silently
-  into `srw-oe-translation/` internals.
+  later as a deliberate, documented glossary export — never reach silently into
+  `srw-oe-translation/` internals.
 
-## Game data handling (OE model, owner decision 2026-10-24)
+## Game data handling (owner decision, updated 2026-12-29)
 
-- The owner's `SLPS-25887` ISO (~3.7 GB) stays on the owner's PC. **Never**
-  ask for it, never download it to the sandbox, never commit the ISO or any
-  extracted game file, save, screenshot or derived build.
-- **The unpacked ISO is already on Drive** — `SRW/SRWZ/rozpakowane ISO/`
-  (folder id `1ujHDKXOlj_OtgY-A9i53JhS7Fuw14D1g`, parent folder `SRWZ` =
-  `1HnENcLdKxc_2j3k5CBewUhyvYrXFhKl0`). Contents, measured 2026-12-29:
+- The owner's `SLPS-25887` ISO (~3.7 GB) stays on the owner's PC. **Never ask
+  for it, download it to the sandbox, or commit it.** The full unpacked ISO is
+  already on Drive — `SRW/SRWZ/rozpakowane ISO/` (folder id
+  `1ujHDKXOlj_OtgY-A9i53JhS7Fuw14D1g`, parent folder `SRWZ` =
+  `1HnENcLdKxc_2j3k5CBewUhyvYrXFhKl0`). **Check this location before saying
+  that game files are missing.**
+- Contents measured 2026-12-29:
 
   | file | size | md5 |
   |---|---|---|
@@ -31,49 +39,69 @@ workflow, multi-title rules), then this file, `README.md`, `docs/STATUS.md`,
   `MODULES`, `btl`.
 
   Fetch with the `google_drive` connector: `list_files` with
-  `q="'<folder id>' in parents"`, then `download_file`. The file lands in
-  `<workspace>/google_drive/`, which is git-ignored (root `.gitignore`).
-  **A session that says "no game files in the sandbox" without checking this
-  folder first is wrong** (owner complaint, 2026-12-29). Record Drive ID,
-  size and SHA-256 in `docs/EXPERIMENT_LOG.md` or a receipt before use.
-- Work on individual extracted files rather than the whole ISO; download what
-  a step needs and no more.
+  `q="'<folder id>' in parents"`, then `download_file`. Downloads land in
+  `<workspace>/google_drive/` or the project's ignored `local/`; neither is
+  committed. Record Drive ID, size and SHA-256 (or MD5 where the receipt uses
+  it) in `docs/EXPERIMENT_LOG.md` or a receipt before use. Work on individual
+  extracted files rather than the whole ISO and download only what a step needs.
+- **Git boundary:** proprietary game binaries (ISO/EDAT/CPK/BIN/DAT/PBP, game
+  containers, saves, screenshots and derived builds) stay out of Git. Extracted
+  game **text** and non-binary indices are allowed and expected when they are
+  needed for translation or reproducible tooling, following the root owner
+  decision. Proprietary game data belongs only in ignored storage/Drive, never
+  in GitHub; a Drive upload is not a substitute for committing repository-
+  eligible code and documentation.
 - Deliverables that touch the real image are owner-side kits (`PATCH.bat` +
-  tools + translation package). The kit must write a **new** image and
-  never modify the owner's original in place; it should print/keep logs and
-  hashes the owner can send back.
+  tools + translation package). The kit must write a **new** image and never
+  modify the owner's original in place; it should print/keep logs and hashes the
+  owner can send back.
 - Runtime claims require owner evidence (PCSX2 screenshots/logs). Label
-  everything else confirmed / hypothesis / unknown.
+  everything else confirmed / hypothesis / unknown. Owner-reported evidence is
+  not the same as an independent sandbox runtime test.
 
 ## Upstream (retro-trans) rules
 
 - `vendor/retro-trans/` is pinned at commit
   `fed4c8b910028e964c5c6de87b2d58b3b92628b9` (MIT; see its `LICENSE` and
   `PROVENANCE.md`). **Do not edit vendored files in place.** Put our
-  wrappers/adapters in `tools/`; if a vendored file ever must change,
-  record the patch and reason in `PROVENANCE.md` in the same commit.
-- Only an audited core was imported (script pipeline + docs). Import further
-  upstream tools only when a step needs them, after the same audit
-  (dependency closure; no personal absolute paths; no embedded translated
-  text we would end up reusing). `analysis/` ( incl. the English script) is
+  wrappers/adapters in `tools/`; if a vendored file ever must change, record the
+  patch and reason in `PROVENANCE.md` in the same commit.
+- Import further upstream tools only when a step needs them, after the same
+  audit (dependency closure; no personal absolute paths; no embedded translated
+  text we would end up reusing). `analysis/` (including the English script) is
   fetched pinned only when building translator views, with hashes recorded.
-- The Polish translation is written fresh from Japanese. The retro-trans
-  English text is a translator *reference column* (owner-approved), never a
-  translation source to copy phrasing from.
+- The Polish translation is written fresh from Japanese. The current translator
+  package is **JP→PL only**: the owner removed the English retro-trans reference
+  column in package v7. Do not reintroduce an EN column or use English translated
+  phrasing as a source unless the owner explicitly requests it. Prior-art format
+  knowledge is allowed; copied translated text is not.
 
-## Technical gates
+## Current technical gates
 
-- No translation production until the phase-1 proof passes: extract →
-  apply-unchanged → byte-identical extent + pointer verification, first in
-  the sandbox on the extracted `DATA/stage.bin` (sparse virtual image at
-  LBA 1651029 × 2048), then owner-side on the real ISO via the bat.
-- The upstream tools rewrite the script extent **in place, same size**
-  (3,910,128 B). Any future step that would grow a file beyond its ISO
-  extent or use disc slack is a separate design decision — document it
-  before building it.
-- Font work happens on a copy of the extracted `SLPS_258.87`. Both routes
-  (fullwidth remap; half-width/VWF GS injection per vendored
-  `CUSTOM_FONT.md`/`VWF.md`) stay open until the owner sees a prototype in
-  PCSX2. Polish coverage must include ą ć ę ł ń ó ś ź ż and capitals.
-- Until a committed translation-package policy exists for this title, full
-  extracted Japanese script dumps stay in `local/`/Drive, not in Git.
+- The translator package is already **v25**, not a phase-1 prototype. Preserve
+  its numbering, Japanese source text and per-element `limit:` rules. The
+  `widoki.zip/00_narracje_prologu.md` member must retain all 28 identified
+  `MtV_ProS.BIN` `rawt` fields as 19 JP/PL narrative elements. Scene
+  limits are display budgets with relocation for longer Polish lines; battle
+  quotes retain their byte budgets and the measured 42-column/maximum-3-line
+  rule. The quote measurements remain in §29; the complete ProS/v25 receipt is
+  in `docs/LIMITY_Z.md` §31.
+- The scene importer and relocation were sandbox-tested, but a full translated
+  ISO is not runtime-validated. View support is partial: `apply_pl_robots.py`
+  handles mech names through the COMPDATA pool; other view surfaces still need
+  their own apply path, including a dedicated `MtV_ProS.BIN` importer. Do not
+  claim that all views are writable yet.
+- The Polish font kit v5 was **owner-confirmed in PCSX2 on 2026-12-28** for the
+  dialogue path, including the Ó/Ą clipping fix. The menu/bold path remains
+  unscreenshotted; keep that distinction. Font work is done on a copy of the
+  extracted `SLPS_258.87`, never the original.
+- For HD textures, **D = Real-ESRGAN Anime 6B ONNX x4** is selected for mechs
+  and portraits. Do not generate new candidates or contact sheets. The target
+  is the Korean mech list plus separately verified portraits (about 4–5 thousand
+  bitmaps), not all 10,112 detected pictures. Preserve
+  `complete=false` and `runtime_validated=false` until the corresponding real
+  evidence exists; the owner's reported game test is recorded separately.
+- No translation production gate from the 2026-10-24 phase-1 plan is still
+  outstanding in the same form: the package exists. Remaining gates are the
+  specific unvalidated surfaces and runtime checks listed above, not a request
+  to repeat the old prototype work.

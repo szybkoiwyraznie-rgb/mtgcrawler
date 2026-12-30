@@ -52,20 +52,9 @@ OUT_DEFAULT = Path('build/spirit_table.json')
 
 def collect(raw: bytes) -> list[dict]:
     """Spirit commands from the record table + pilot abilities from the block."""
-    commands = btp.load_spirit_table(raw)
-    used = {c['name'] for c in commands} | {c['text'] for c in commands}
-    abilities = []
-    for row in btp._scan_spirit_block(raw):
-        if row['name'] in used or row['text'] in used:
-            continue
-        if not row['text'].rstrip().endswith('。'):   # alias entry, not a desc
-            continue
-        used.add(row['name'])
-        abilities.append(dict(row, kind='ability'))
-    rows = commands + abilities
-    for i, row in enumerate(rows):
-        row['index'] = i
-    return rows
+    # Keep the standalone extractor and the full package builder on exactly
+    # the same ELF parsing path (including alias and duplicate filtering).
+    return btp.spirit_rows_from_elf(raw)
 
 
 def build_payload(path: Path, raw: bytes, rows: list[dict]) -> dict:

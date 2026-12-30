@@ -38,14 +38,18 @@ and invokes the fixed-D `srwz_final.py` entry point. See `../kit/README_HD.txt`
 and `../kit/WHEELS.md`. The HD kit is local extraction/scaling, not runtime
 validation or a claim of complete texture coverage.
 
-Still to come: the production patch kit (full translation package, all
-text surfaces) once phases 1–2 close — see `../docs/STATUS.md`.
+The translator package is now **v25** (JP→PL only), including the complete
+identified `MtV_ProS.BIN` narration; see
+`../build/plik_dla_tlumacza/README.md` and `../docs/LIMITY_Z.md` §31. A full
+all-surface production patch kit and complete runtime validation remain open —
+see `../docs/STATUS.md`. The selected HD pipeline is D; xBRZ is historical
+reference only.
 
 ## Translator package
 
 | Tool | Job |
 |---|---|
-| `build_translator_package.py` | Builds the whole translator package (`build/plik_dla_tlumacza.zip`: `README.md` + `sceny.zip` + `widoki.zip`, `VERSION` at the top of the file). Needs the owner's extracted game files in the ignored `local/inputs/data/`. |
+| `build_translator_package.py` | Builds the whole translator package (`build/plik_dla_tlumacza.zip`: `README.md` + `sceny.zip` + `widoki.zip`, `VERSION` at the top of the file). Extracts every `rawt` field from `MtV_ProS.BIN`; needs the owner's extracted game files in the ignored `local/inputs/data/`. |
 | `repack_translator_package.py` | Mechanical correction of an already built package with the current rules (token lines, measured name limits, README), for when the game inputs are not on disk. Idempotent; `--write` rewrites the zips. |
 | `apply_pl_translation.py` | Importer: validates a returned `PL:` file and writes it into the game files (relocation for longer stage lines). |
 | `compdata_pool.py` | COMPDATA string-pool repack: lays the pool out again on the 8-byte grid, rewrites every absolute pointer, carries over the real "stray" pointers (padding = empty string, mid-string = shortened label) and verifies by reading back. Refuses instead of guessing. |

@@ -1,5 +1,14 @@
 # Limity tekstu w SRW Z — co zmierzono, a czego nie
 
+> **Aktualny odczyt (2026-12-29):** sekcje 1–8 opisują stan pakietu v4 i są
+> historią pomiarów. Aktualny pakiet to **v25 (§31)**, a §30 zapisuje
+> synchronizację README v24; późniejsze sekcje §12 i §23–§29 zastępują
+> wcześniejsze otwarte punkty dotyczące relokacji, pól nazw, tokenów i cytatów. Czcionka: właściciel potwierdził ścieżkę dialogową
+> w PCSX2 28.12.2026 (§5 jest historyczne — patrz `FONT_RESEARCH.md`, kit v5).
+> Kolumna EN została usunięta od v7; importer widoków jest częściowy, a nie
+> brakujący dla wszystkich powierzchni. Nie czytaj wcześniejszych „otwartych”
+> list jako aktualnego stanu bez tego odczytu.
+
 Odpowiedź na pytanie „ile można napisać w każdym elemencie” dla SRW Z.
 Dokument zastępuje liczby, które pakiet dla tłumacza (v3) podawał bez
 podstaw: `do 270 znaków` dla scen i cytatów bitewnych (stałe przepisane
@@ -1482,3 +1491,64 @@ się o dokładnie 12 px (jedna kolumna — zaokrąglenie przy odejmowaniu
   `83dc6617fb25fde489f8ceb15d0f3ffc` (zgodny z lokalnym):
   https://drive.google.com/file/d/1B_JW5F8F8_MuuUW9JwecMGTQcimGPCCh/view?usp=drivesdk
 - To pomiar na danych gry i testy narzędziowe, nie PCSX2.
+
+## 30. Synchronizacja dokumentacji README (2026-12-29)
+
+Po scaleniu raportów o czcionce i pipeline’u HD zsynchronizowano instrukcję
+`build/plik_dla_tlumacza/README.md` z aktualnym stanem: potwierdzenie czcionki
+dotyczy ścieżki dialogowej, a widoki mają częściowy importer, nie całkowity
+brak narzędzia. `tools/build_translator_package.py` został zaktualizowany, więc
+kolejny build nie przywróci dawnych zdań. Przepakowano wyłącznie README w
+istniejącej paczce; `sceny.zip` i `widoki.zip` pozostały bajtowo identyczne, a
+liczba pól `PL:` nadal wynosi **97 785**.
+
+- Lokalna paczka dokumentacyjna v24: **3 553 549 B**, SHA-256
+  `0f7177c1fb59090174935eb484d567fc44e212eacc77c4eabfa49b33d076dd0b`,
+  md5 `6bf09f2ffac900971faae08de1505bdc`.
+- `sceny.zip`: 2 562 823 B, SHA-256
+  `03625e7aaf021ff03db56dc5cbc3e2f3ff06bbdced61723884456267d3361359`;
+  `widoki.zip`: 982 236 B, SHA-256
+  `955ddff9ef74dd0a60d1241bfa76c8a3fb3697b7dd45aafec04f6d49a07c1a4e`.
+- Oryginalne wgranie v24 na Drive (`1B_JW5F8F8_MuuUW9JwecMGTQcimGPCCh`,
+  3 553 253 B, md5 `83dc6617fb25fde489f8ceb15d0f3ffc`) pozostaje receipt z §29.
+  **Nie wykonano ponownego wgrania po tej synchronizacji dokumentacji**; jeśli
+  paczka ma trafić do tłumacza, należy jawnie wydać nowy artefakt i zapisać jego
+  identyfikator.
+- To wyłącznie synchronizacja dokumentacji i testy narzędziowe, nie test
+  PCSX2 ani nowa walidacja tłumaczenia.
+
+## 31. Kompletny zidentyfikowany prolog z `MtV_ProS.BIN` — pakiet v25 (2026-12-29)
+
+Naprawiono pominięcie narracji prologu w pakiecie dla tłumacza. Źródłem jest
+`MtV_ProS.BIN` z Drive, id `1GPwalTnBR8bJ-TpTFeQMT1UwEMG4k1UF`, 9 056 B, SHA-256
+`47999cb2994d9775a68ecca49ebe3e5f73c0118b92168a6ba577f836886e1b5a`.
+Plik zawiera 14 rekordów BanLZ. Ekstraktor czyta wszystkie 28 pól `rawt`:
+`rawt` + 4-bajtowa długość little-endian + payload CP932. Pola znajdują się w
+rekordach 1–12; rekordy 13–14 nie zawierają `rawt`. Kontynuacje zdań w tym
+samym rekordzie są łączone bez zmiany kolejności i tekstu JP, co daje **19
+elementów narracji**. Każdy element ma osobne pola `JP:` i `PL:`.
+
+Nowy członek `widoki.zip/00_narracje_prologu.md` ma 13 411 B i 19 par JP/PL.
+Finalny pakiet v25 został złożony z bajtowo zachowanych członków v24 oraz tego
+nowego pliku; diagnostyczna pełna przebudowa, która zmieniała inne widoki, nie
+została użyta jako finalny artefakt. `sceny.zip` jest bajtowo identyczny z v24.
+Wszystkie 12 dotychczasowych członków `widoki.zip` również zachowuje identyczne
+bajty; dodano wyłącznie `00_narracje_prologu.md`.
+
+- Pola `PL:` w finalnym pakiecie: **68 220 (sceny) + 29 584 (widoki) = 97 804**.
+- `plik_dla_tlumacza.zip`: **3 558 730 B**, SHA-256
+  `3be4b3a36de7ead4b6783a0cbcbe3d55a3f0abfb8ca8310bb3d911ec116d7e20`,
+  md5 `0bde22f26cc0c7d05f17648e2acbb740`.
+- `widoki.zip`: **987 276 B**, SHA-256
+  `9b2ed10abd52da065d84bb7d1b4af684e1a0bab70f55733243c6676f11171e8d`.
+- `sceny.zip`: **2 562 823 B**, SHA-256
+  `03625e7aaf021ff03db56dc5cbc3e2f3ff06bbdced61723884456267d3361359`.
+- Drive `SRWZ`: `plik_dla_tlumacza_v25.zip`, id
+  `1hWS9OnGB3-IjFhNw324dKwYbTG-n7jzZ`; pobrany plik jest bajtowo identyczny z
+  lokalnym, a CRC wszystkich archiwów przeszedł.
+
+Testy: rzeczywiste `MtV_ProS.BIN` → 28 pól → 19 elementów → identyczny plik w
+ZIP; pełny `unittest discover`: **161 testów OK, 1 pominięty**. To pomiar i
+testy narzędziowe. Nie zaimplementowano jeszcze importera zapisu dla
+`MtV_ProS.BIN`, nie wykonano testu PCSX2 dla nowej narracji ani nie twierdzimy,
+że zdekodowano kompletność całego ISO.

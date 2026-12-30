@@ -1,6 +1,11 @@
 # SRW Z — HD texture pack / PCSX2
 
-## Zakres (decyzja właściciela, 2026-12-28)
+> **Dokument historyczny dla wcześniejszego skanu xBRZ.** Aktualny, wiążący
+> stan i zakres to [`HD_ROADMAP.md`](HD_ROADMAP.md): wybrany wariant **D =
+> Real-ESRGAN Anime 6B ONNX x4**, bez generowania kolejnych kandydatów. Poniższe
+> opisy kandydatów i limity skanu nie są aktualną roadmapą ani dowodem runtime.
+
+## Zakres historycznego skanu xBRZ (decyzja właściciela, 2026-12-28)
 
 Wznowienie SRW Z dotyczy wyłącznie tekstur: wyodrębnienie bitmap z plików
 gry, dekodowanie i przygotowanie lokalnego pipeline'u skalowania xBRZ do 4K
@@ -21,7 +26,7 @@ praca nad SRW Y.
   zapisujemy osobno w [`TEXTURE_EXPERIMENTS.md`](TEXTURE_EXPERIMENTS.md) oraz
   [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md), łącznie z negatywnymi wynikami.
 
-## Aktualny stan (2026-12-28)
+## Historyczny stan skanu xBRZ (2026-12-28)
 
 Dodano lokalny, testowany pipeline `tools/srwz_pipeline.py`, moduł
 `tools/srwz_texture.py` i prawdziwy wrapper xBRZ. Testy syntetyczne przechodzą
@@ -51,7 +56,11 @@ jako arkusz, manifest, README, ZIP i receipt. Wstępnie pogarsza kontrole
 V02/V03/V05 i nie jest przyjmowany jako ogólny dekoder; właściciel ma
 potwierdzić werdykt. Szczegóły: [`GS_BLOCK_REVIEW_2026-12-28.md`](GS_BLOCK_REVIEW_2026-12-28.md).
 
-## Kolejne kroki
+## Historyczne kroki skanu xBRZ — nieaktualna roadmapa
+
+Aktualny następny etap jest wyłącznie w [`HD_ROADMAP.md`](HD_ROADMAP.md).
+Poniższa lista zachowuje historię eksperymentów xBRZ; nie generuje nowych
+kandydatów.
 
 1. Syntetyczne testy obejmują PSMT4HL/PSMT4HH (w tym PSM 36), PSMT8H,
    kolory bezpośrednie i częściowe bloki. Nie jest to walidacja rzeczywistych

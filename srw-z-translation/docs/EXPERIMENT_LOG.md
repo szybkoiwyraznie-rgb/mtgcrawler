@@ -900,3 +900,96 @@ Rozpoczęty diagnostyczny skan wszystkich plików został zatrzymany po tej
 korekcie; nie uznano go za wynik pełnego dekodowania ani upscalingu. Wcześniejszy
 raport `inventory-d` pozostaje `--dry-run` z 10 112 picture i 0 przetworzonych.
 Szczegóły zakresu zapisano w [`HD_ROADMAP.md`](HD_ROADMAP.md).
+
+## 2026-12-29 — pakiet v24, potwierdzenie czcionki i synchronizacja dokumentacji
+
+**Potwierdzone (dowód właściciela):** kit polskiej czcionki v5 został
+przetestowany przez właściciela w PCSX2 28.12.2026. Pangram na trasie Rand
+wyświetlił wszystkie 18 polskich liter, a przycinanie Ó/Ą zostało naprawione.
+Potwierdzona jest ścieżka dialogowa; ścieżka menu/bold nie ma osobnego zrzutu.
+Szczegóły i hashe: [`FONT_RESEARCH.md`](FONT_RESEARCH.md).
+
+**Potwierdzone (dane gry i testy narzędziowe):** aktualny pakiet tłumacza to
+**v24**, JP→PL, 204 sceny / 99 199 linii i **97 785 pól `PL:`**
+(68 220 + 29 565). Pomiar cytatów i dostawa v24: `LIMITY_Z.md` §29; testy
+narzędziowe z tego raportu: 91/91 OK, 1 pominięty. Oryginalne wgranie na Drive
+to `plik_dla_tlumacza_v24.zip`, id `1B_JW5F8F8_MuuUW9JwecMGTQcimGPCCh`.
+
+**Potwierdzone (dokumentacja):** zsynchronizowano `README.md` i `AGENTS.md`
+projektu oraz instrukcję pakietu z aktualnym stanem. Builder paczki został
+zaktualizowany, więc kolejna kompilacja nie przywróci starych zdań o oczekiwaniu
+na test czcionki ani o całkowitym braku importerów widoków. Po synchronizacji
+README lokalna paczka v24 ma 3 553 549 B, SHA-256
+`0f7177c1fb59090174935eb484d567fc44e212eacc77c4eabfa49b33d076dd0b`,
+md5 `6bf09f2ffac900971faae08de1505bdc`; `sceny.zip` i `widoki.zip` są bez zmian.
+Nie wykonano ponownego wgrania na Drive. Szczegóły: `LIMITY_Z.md` §30.
+
+**Granice walidacji:** nie jest to test pełnego przetłumaczonego ISO ani
+niezależny test PCSX2 w sandboxie. Dla pipeline’u HD nadal obowiązuje wybrany
+wariant D, brak nowych kandydatów oraz `complete=false` i
+`runtime_validated=false`; raport właściciela o teście gry pozostaje osobnym
+dowodem. Aktualny stan: [`STATUS.md`](STATUS.md) i
+[`HD_ROADMAP.md`](HD_ROADMAP.md).
+
+**Kontrola po synchronizacji (2026-12-29):** `py_compile` buildera i narzędzia
+przepakowującego przeszedł; CRC wszystkich trzech archiwów ZIP przeszły, a
+README w `plik_dla_tlumacza.zip` jest identyczny z plikiem w `build/`.
+Zestaw bez modułów graficznych: **103 testy OK, 6 pominiętych**. Pełny
+`unittest discover` wykonał 108 testów, ale 5 modułów tekstur nie zaimportowało
+się z powodu braku `numpy` w środowisku; nie jest to wynik testu PCSX2 ani
+walidacja pipeline’u HD.
+
+## 2026-12-29 — naprawa brakującej narracji prologu, pakiet v25
+
+**Potwierdzone (źródło i ekstrakcja):** właściciel zgłosił, że narracji nie ma
+w plikach dla tłumacza. Pobrany plik `MtV_ProS.BIN` z Drive, id
+`1GPwalTnBR8bJ-TpTFeQMT1UwEMG4k1UF`, 9 056 B, SHA-256
+`47999cb2994d9775a68ecca49ebe3e5f73c0118b92168a6ba577f836886e1b5a`, zawiera 14
+rekordów BanLZ i **28 pól `rawt`** w rekordach 1–12. Format pola: `rawt` + 4 B
+little-endian + CP932. Rekordy 13–14 nie zawierają `rawt`. Po połączeniu
+kontynuacji zdań powstało **19 elementów**, każdy z polami `JP:` i `PL:`.
+
+**Potwierdzone (dostarczony pakiet):** nowy członek `widoki.zip` to
+`00_narracje_prologu.md` (13 411 B, 19 JP/PL). Finalny `plik_dla_tlumacza.zip`
+v25 ma **3 558 730 B**, SHA-256
+`3be4b3a36de7ead4b6783a0cbcbe3d55a3f0abfb8ca8310bb3d911ec116d7e20`, md5
+`0bde22f26cc0c7d05f17648e2acbb740`. Liczba pól `PL:` wynosi **97 804**
+(68 220 sceny + 29 584 widoki). `sceny.zip` oraz wszystkie 12 dotychczasowych
+członków `widoki.zip` zachowują bajty z v24; dodano tylko nowy plik narracji.
+Diagnostyczna pełna przebudowa, która zmieniała inne widoki, nie została użyta
+jako finalny artefakt.
+
+**Potwierdzone (Drive):** wgrano `plik_dla_tlumacza_v25.zip`, id
+`1hWS9OnGB3-IjFhNw324dKwYbTG-n7jzZ`, do folderu `SRWZ`. Pobrany artefakt jest
+bajtowo identyczny z lokalnym; CRC ZIP przeszedł. Szczegóły pomiaru: `LIMITY_Z.md`
+§31.
+
+**Testy:** test rzeczywistego źródła porównuje renderer z 28 pól z dostarczonym
+plikiem; pełny `unittest discover`: **161 testów OK, 1 pominięty**.
+
+**Granice walidacji:** nie ma jeszcze importera zapisu dla `MtV_ProS.BIN`, nie
+wykonano testu PCSX2 dla nowej narracji i nie deklarujemy kompletności dekodowania
+całego ISO. Pliki źródłowe i pobrany ZIP pozostają w ignorowanym `google_drive/`;
+kod, test i pakiet tekstowy są przeznaczone do repozytorium.
+
+## 2026-12-29 — reprodukcja historycznego łańcucha v20–v24
+
+**Potwierdzone (diagnostyka bajtowa):** z archiwalnego `widoki.zip` v20 oraz
+historycznych wersji `add_spirits_to_package.py` i repacka odtworzono kolejno
+v21, v22, v23 i v24. Każde odtworzone archiwum ZIP jest bajtowo identyczne z
+archiwalnym; dla v24 SHA-256 wynosi
+`955ddff9ef74dd0a60d1241bfa76c8a3fb3697b7dd45aafec04f6d49a07c1a4e`.
+Jest to replay inkrementalnej ścieżki wydań, nie dowód reprodukcji surowego
+buildera z ISO.
+
+**Potwierdzone (rozdzielenie przyczyn):** po historycznym repacku v23 z tabelą
+`spirit_table.json` pliki `04`, `07` i `11` są bajtowo zgodne z v24.
+W `02` wszystkie 24 035 elementów i slotów `PL:` są zgodne; różni się nagłówek.
+Jego cztery dodatkowe linie odtworzono sekwencją przejść korekty `M → M → S`
+dla wariantu notatki z rzeczywistymi znakami nowej linii, a następnie kanonicznej
+notatki. `05` i `06` pozostają różne po repacku, ponieważ wydania używały
+inkrementalnych kroków aktualizacji spiritów, a nie samego surowego buildera.
+
+Szczegóły, hashe wszystkich kroków i granice replayu:
+[`V24_REPRODUCTION.md`](V24_REPRODUCTION.md). Nie zmieniono pakietów v24/v25,
+nie wykonano uploadu Drive, importera ProS ani testu PCSX2.

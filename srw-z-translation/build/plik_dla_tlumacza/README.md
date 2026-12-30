@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 24
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 25
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -9,10 +9,12 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **204 scen**, **99199 linii**
    dialogu i narracji, w kolejności rozgrywki (chronologii gry —
    legenda tras w `spis-scen.md`). Do wpisania: **68220 linii `PL:`**.
-2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
-   umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
-   Do wpisania: **29565 linii `PL:`** (razem w całym pakiecie
-   **97785**).
+2. Rozpakowujesz **`widoki.zip`** — narracja prologu z `MtV_ProS.BIN`,
+   nazwy, biosy, cytaty bitewne, roboty, bronie, umiejętności, spirity,
+   przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
+   Do wpisania: **29584 linii `PL:`** (razem w całym pakiecie
+   **97804**). Wszystkie pola narracji prologu są w
+   `00_narracje_prologu.md`, z polami `JP:` i `PL:`.
 3. Każdy element ma tę samą budowę: krótkie linie kontekstu nad `limit:`
    (tylko do czytania), potem `JP:` (tekst do przetłumaczenia) i `PL:`
    (**polski wpisujesz po `PL:`**).
@@ -188,12 +190,15 @@ tekstu**. Limity są zmierzone na plikach gry (dokumentacja projektu
 
 `ą ć ę ł ń ó ś ź ż Ą Ć Ę Ł Ń Ó Ś Ź Ż` są przygotowane w polskiej czcionce
 projektu (glify w ELF gry, kodowanie jednym bajtem na znak w dialogach).
-Stanowczo: **oczekujemy na potwierdzenie w emulatorze PCSX2** — test na
-prawdziwej grze jeszcze nie wrócił, więc jeśli po patchu zobaczysz krzaczki
-albo brak znaków, zgłoś to ze screenami zamiast zgadywać. Poza polskimi
-literami nie używaj znaków spoza zwykłego ASCII i japońskiej interpunkcji.
-Zamiast myślnika `—` pisz `-`. Nawiasy `「」` i `（）` dopisuje narzędzie —
-nie wpisuj ich po `PL:`.
+**Czcionka została potwierdzona przez właściciela w PCSX2 28 grudnia 2026**
+(kit v5): pangram wyświetlił się na trasie Rand, wszystkie 18 polskich liter
+działało, a przycinanie Ó/Ą zostało naprawione. Potwierdzona jest ścieżka
+dialogowa; ścieżka menu/bold nie została osobno zrzutowana. To nie jest
+potwierdzenie całego przetłumaczonego ISO ani każdego pola tekstowego. Jeśli
+po patchu zobaczysz krzaczki albo brak znaków, zgłoś to ze screenami zamiast
+zgadywać. Poza polskimi literami nie używaj znaków spoza zwykłego ASCII i
+japońskiej interpunkcji. Zamiast myślnika `—` pisz `-`. Nawiasy `「」` i `（）`
+dopisuje narzędzie — nie wpisuj ich po `PL:`.
 
 ## 5. Pliki w pakiecie
 
@@ -201,14 +206,14 @@ nie wpisuj ich po `PL:`.
 |------|-------|
 | `README.md` | Te instrukcje |
 | `sceny.zip` | Fabuła w kolejności rozgrywki: prologi Setsuko i Rand, wspólna fabuła, rozgałęzienia (Pacyfik/Gallia, ścieżki A/B, ZEUTH/ZAFT) |
-| `widoki.zip` | 12 plików: postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
+| `widoki.zip` | 13 plików: narracja prologu z `MtV_ProS.BIN`, postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
 | `spis-scen.md` | Spis wszystkich scen (w `sceny.zip`) |
 
 ## 6. Mechanizm patchowania
 
 Po wypełnieniu wszystkich `PL:` zwróć pliki MD z `sceny.zip` **i** z `widoki.zip`.
 
-**a) Dialogi (`stage.bin`) — działa**
+**a) Dialogi (`stage.bin`) — importer i testowana ścieżka dialogowa**
 
     python3 tools/apply_pl_translation.py --md-dir <folder_z_md> --iso <moje.iso>
 
@@ -220,12 +225,16 @@ długości oryginału — liczy się tylko okno ekranu (pkt 3). Przed zapisem
 odrzuca wyłącznie teksty, które nie mieszczą się w oknie (raport podpowie,
 które i dlaczego); na końcu weryfikuje strukturę wskaźników.
 
-**b) Widoki (nazwy/opisy/UI/cytaty) — zwrot zbieramy, wgrywanie w budowie**
+**b) Widoki (nazwy/opisy/UI/cytaty) — importer częściowy**
 
-Nie ma jeszcze narzędzia MD→gra dla widoków (pula COMPDATA, ELF, SRVC, ZKN,
-MAPNAME mają osobne mechanizmy i własne limity z pkt 3). Wypełnione
-pliki `widoki` przechowujemy i wgramy, gdy narzędzia powstaną — dlatego limity
-w widokach są konserwatywne (zapas po stronie oryginału JP).
+Nie ma jeszcze jednego narzędzia MD→gra dla wszystkich widoków (pula COMPDATA,
+ELF, SRVC, ZKN i MAPNAME mają osobne mechanizmy i własne limity z pkt 3).
+Istnieje już importer nazw robotów `tools/apply_pl_robots.py`, który przepakowuje
+pulę COMPDATA i sprawdza odczyt; pozostałe powierzchnie widoków wymagają osobnych
+ścieżek zapisu. Wypełnione pliki `widoki` przechowujemy i wgramy etapami — nie
+zakładaj, że cały pakiet widoków jest już obsługiwany. Limity w widokach są
+konserwatywne (zapas po stronie oryginału JP), a pełne wgrywanie wymaga osobnej
+walidacji.
 
 **c) Samodzielny bat**
 
@@ -244,8 +253,14 @@ PCSX2 właściciela).
 - `mapname.bin` — nazwy map
 - `SLPS_258.87` — boot ELF: umiejętności, spirity, teksty UI
 - `MtVZknKW.bin` / `MtVZknPt.bin` / `MtVZknRt.bin` — encyklopedia (zukan)
+- `MtV_ProS.BIN` — wszystkie pola `rawt` narracji prologu; pełny tekst jest
+  w `widoki.zip/00_narracje_prologu.md` (pola `JP:` i `PL:`)
 
 ## 8. Wersja
+
+Poniższa lista jest historią wersji; każdy wpis opisuje stan w momencie
+odpowiedniej wersji, a nie aktualne ograniczenia. Aktualny stan i pomiary:
+`docs/LIMITY_Z.md` (pomiar: §29; synchronizacja README: §30).
 
 Wersja 24: pełny pakiet z wszystkimi tekstami z plików gry; limity
 per element zmierzone na plikach gry (koniec z jedną liczbą 270 dla wszystkiego).
@@ -339,3 +354,7 @@ znaki** (najszersza linia, jaką rysuje sama gra: 23 699 z 23 703 cytatów
 mieści się w 42 kolumnach; cztery japońskie oryginały mają 44–51), a linii
 jest tyle, ile w oryginale — najwyżej 3. Pomiar: `LIMITY_Z.md` §29.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
+W v25: naprawiono pominięcie narracji prologu. Do `widoki.zip` dodano
+`00_narracje_prologu.md` z wszystkimi polami `rawt` z `MtV_ProS.BIN`;
+fragmenty zdań są połączone w pełne elementy, a każdy element ma osobne
+pola `JP:` i `PL:`.

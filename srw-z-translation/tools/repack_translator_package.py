@@ -105,7 +105,60 @@ def split_header(lines: list[str]) -> tuple[list[str], int]:
     return lines, len(lines)
 
 
+def _canonical_quote_header(header: list[str]) -> list[str]:
+    """Return one clean copy of the three quote-header paragraphs.
+
+    Older repack runs replaced ``\\n`` in the note with physical newlines.
+    ``add_header_note`` then removed only the first physical line, leaving
+    backtick fragments behind.  Some archives also joined the ``Limity`` and
+    ``Format`` paragraphs.  Rebuild those known paragraphs instead of trying
+    to make another in-place edit on top of the damage.
+    """
+    count_at = next((i for i, line in enumerate(header)
+                     if line[:1].isdigit() and 'unikalnych' in line), None)
+    if count_at is None:
+        return header
+    prefix = header[:count_at + 1]
+    body = header[count_at + 1:]
+    trailing_blanks = []
+    while body and body[-1] == '':
+        trailing_blanks.insert(0, body.pop())
+    note = btp.QUOTES_HEADER_NOTE
+    limity = None
+    format_line = None
+    others = []
+    for line in body:
+        if line.startswith('Limity cytatów'):
+            if 'Format elementu:' in line:
+                left, _marker, right = line.partition('Format elementu:')
+                # The builder's Limity paragraph has one trailing space;
+                # retain that exact layout when splitting a merged archive.
+                limity = left.rstrip() + ' '
+                format_line = 'Format elementu:' + right
+            else:
+                limity = line
+        elif line.startswith('Format elementu:'):
+            format_line = line
+        elif (line.startswith('Podział linii:') or line.startswith('`') or
+              (line.strip() and len(line.strip()) >= 20 and
+               line.strip() in note)):
+            # Canonical note and fragments of its old physical-line variant.
+            continue
+        else:
+            others.append(line)
+    out = prefix + [note]
+    if limity is not None:
+        out.append(limity)
+    out.extend(others)
+    if format_line is not None:
+        out.append(format_line)
+    out.extend(trailing_blanks)
+    return out
+
+
 def add_header_note(name: str, header: list[str]) -> list[str]:
+    if name == '02_cytaty_bitewne.md':
+        return _canonical_quote_header(header)
     note = HEADER_NOTES.get(name)
     stale = STALE_NOTES.get(name, ())
     header = [line for line in header
@@ -197,6 +250,20 @@ def is_split_name(block: list[str], next_block: list[str] | None) -> bool:
     return len(jp) <= 10 and jp[-1] not in '、，,。…' 
 
 
+def _skill_byte_text(jp: str, next_block: list[str] | None) -> str:
+    """Recover the original first line when Markdown normalized its spaces.
+
+    A split row keeps the unnormalized first line in the following
+    ``umiejętność:`` context.  Use it for the CP932 byte budget only when it
+    denotes the same rendered text; otherwise retain the JP from this block.
+    """
+    if next_block:
+        context = _context_value(next_block, 'umiejętność')
+        if context and btp.present(context) == btp.present(jp):
+            return context
+    return jp
+
+
 def fix_element(name: str, block: list[str],
                 next_block: list[str] | None = None) -> list[str]:
     """Recompute tokeny:/limit: of one element block."""
@@ -241,7 +308,8 @@ def fix_element(name: str, block: list[str],
     elif (label == 'Umiejętność' and 'nazwa umiejętności' in
           ' '.join(head) and not is_split_name(block, next_block)):
         # was labelled a name by the old shape test only -> back to bytes
-        new_limit = btp.view_limit('skills', jp)
+        new_limit = btp.view_limit(
+            'skills', _skill_byte_text(jp, next_block))
     if new_limit:
         head = [('   limit: ' + new_limit
                  if ln.startswith('   limit: ') else ln) for ln in head]
