@@ -49,6 +49,7 @@ import iso_pack  # noqa: E402
 
 import apply_pl_translation as stage_apply  # noqa: E402
 import compdata_surface  # noqa: E402
+import srvc_surface  # noqa: E402
 
 # ISO member paths (owner tree, upper-case identifiers in the image).
 STAGE_MEMBER = 'DATA/STAGE.BIN'
@@ -192,6 +193,44 @@ def run(args):
             patch[COMPDATA_MEMBER] = comp_new
             log(f'  COMPDATA.BN patched: {len(comp_blob)} -> '
                 f'{len(comp_new)} B')
+
+    # --- SRVC.BIN + SRVC.SEG (battle quotes) --------------------------------
+    log('\n[surface] BTL/SRVC.BIN — battle quotes')
+    md_02 = md_dir / '02_cytaty_bitewne.md'
+    srvc_entries = srvc_surface.parse_quote_entries(md_02) if md_02.exists() else []
+    log(f'  {len(srvc_entries)} SRVC quote entries (with blok:)')
+    # pool quotes from the same file (no blok:) go through COMPDATA
+    if md_02.exists():
+        pool_quotes = compdata_surface.collect_pool_quotes(md_02)
+        if pool_quotes:
+            comp_blob2 = patch.get(COMPDATA_MEMBER) or \
+                iso_pack.read_member(iso, COMPDATA_MEMBER)
+            comp_new2, comp_info2 = compdata_surface.apply_compdata(
+                comp_blob2, pool_quotes, log=log)
+            if comp_new2 is not None:
+                patch[COMPDATA_MEMBER] = comp_new2
+                log(f'  COMPDATA.BN: +{comp_info2.get("applied", 0)} pool quote(s)')
+    try:
+        srvc_blob = iso_pack.read_member(iso, SRVC_MEMBER)
+        seg_blob = iso_pack.read_member(iso, SRVC_SEG_MEMBER)
+    except ValueError as exc:
+        log(f'  SRVC not in ISO: {exc}')
+        report['surfaces']['SRVC.BIN'] = {'applied': False, 'error': str(exc)}
+    else:
+        srvc_new, seg_new, srvc_info = srvc_surface.apply_srvc(
+            srvc_blob, seg_blob, srvc_entries, log=log)
+        report['refused'].extend(
+            {'file': src, 'jp': jp[:80], 'reason': why}
+            for jp, src, why in srvc_info['skipped'])
+        report['surfaces']['SRVC.BIN'] = {
+            'applied': srvc_new is not None,
+            'written': srvc_info.get('applied', 0),
+            'skipped': len(srvc_info['skipped']),
+            'new_size': srvc_info.get('new_size')}
+        if srvc_new is not None:
+            patch[SRVC_MEMBER] = srvc_new
+            patch[SRVC_SEG_MEMBER] = seg_new
+            log(f'  SRVC.BIN patched: {len(srvc_blob)} -> {len(srvc_new)} B')
 
     if args.dry_run:
         log('\n--dry-run: skipping ISO write.')

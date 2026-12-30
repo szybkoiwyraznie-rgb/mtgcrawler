@@ -76,6 +76,15 @@ def collect_entries(md_paths):
     return out
 
 
+def collect_pool_quotes(md_path: Path):
+    """Filled ``PL:`` entries from 02_cytaty_bitewne.md that carry NO
+    ``blok:`` line — the COMPDATA pool battle quotes."""
+    import srvc_surface
+    entries = srvc_surface.parse_quote_entries_raw(md_path)
+    return [(jp, pl, md_path.name) for jp, pl, blok, src in entries
+            if not blok]
+
+
 def load_record_bytes(blob: bytes) -> bytes:
     items = list(banlz.decompress_all(blob))
     if not items:
