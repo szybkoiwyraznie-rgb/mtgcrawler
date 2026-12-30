@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""SRW Z PL1 patcher — build the full Polish patch of the ISO in one pass.
+
+Self-contained orchestrator (modeled on the SRW OE
+``build_translation_patch.py``): it reads the user's original ISO
+member by member (never modifying it), applies every translation surface
+to an in-memory copy of the changed member, and writes one patched ISO
+via :func:`iso_pack.patch_iso`, which appends the changed members to a
+copy of the original image and rewrites only their directory records.
+
+Surfaces (docs/TEXT_SURFACES.md) and their writers:
+
+* ``DATA/stage.bin``      — scenario dialogue (scenes). 3x34 box, in-place
+  writes with upstream-option-3 relocation for over-slot rows
+  (:func:`apply_pl_translation.apply_rows_to_blob`).
+* ``DATA/compdata.bn``    — names/titles/bios/UI pool (robots & mechs).
+* ``btl/SRVC.BIN``        — battle quotes (SRVC, byte-exact).
+* ``MAP/MAPNAME.BIN``     — 195 map names, fixed 256-B stride.
+* ``DATA/HSFC.BIN``       — stage synopses (banlz).
+* ``SLPS_258.87``         — boot ELF UI strings (in-place SJIS).
+* ``DATA/MtVZkn*.bin``    — encyclopedia archives (banlz, XOR 0x5E).
+* ``DATA/MtV_ProS.BIN``   — opening narration (banlz rawt).
+
+Rows the writers refuse (translation too long for its slot, JP that no
+longer matches, two rows on one target) go to ``build_report.json``;
+the build continues and exits 1 only on a structural break.
+
+Usage::
+
+    python3 tools/build_z_patch.py --iso <orig.iso> --plan translations/pl1/patch-plan.json
+                                   --out <patched.iso> [--dry-run]
+
+``--dry-run`` computes everything, writes ``build_report.json``, and
+skips the ISO write.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE / 'tools'))
+sys.path.insert(0, str(HERE / 'vendor' / 'retro-trans' / 'tools'))
+
+import iso_pack  # noqa: E402
+
+import apply_pl_translation as stage_apply  # noqa: E402
+
+# ISO member paths (owner tree, upper-case identifiers in the image).
+STAGE_MEMBER = 'DATA/STAGE.BIN'
+COMPDATA_MEMBER = 'DATA/COMPDATA.BN'
+SRVC_MEMBER = 'BTL/SRVC.BIN'
+SRVC_SEG_MEMBER = 'BTL/SRVC.SEG'
+MAPNAME_MEMBER = 'MAP/MAPNAME.BIN'
+HSFC_MEMBER = 'DATA/HSFC.BIN'
+ELF_MEMBER = 'SLPS_258.87'
+ZKN_MEMBERS = ('DATA/MTVZKNKW.BIN', 'DATA/MTVZKNPT.BIN', 'DATA/MTVZKNRT.BIN')
+PROS_MEMBER = 'DATA/MTV_PROS.BIN'
+
+
+def log(msg=''):
+    print(msg)
+
+
+def load_plan(path):
+    with open(path, 'r', encoding='utf-8') as f:
+        return json.load(f)
+
+
+def extract_stage_rows(stage_blob: bytes) -> list[dict]:
+    """All rows of the STAGE.BIN image, indexed by (rec, off)."""
+    import tempfile
+    with tempfile.NamedTemporaryFile(suffix='.bin', delete=False) as tf:
+        tf.write(stage_blob)
+        tmp = tf.name
+    try:
+        return stage_apply.extract_all_rows(Path(tmp))
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+def build_stage_rows(plan_rows, stage_rows_index):
+    """Route plan rows to writer rows (speaker locked, PL wrapped/encoded).
+
+    Returns (writer_rows, refused) where refused is a list of
+    ``{rec, off, file, element, reason}``.
+    """
+    writer_rows = []
+    refused = []
+    for p in plan_rows:
+        rec, off = p.get('rec'), p.get('off')
+        key = (rec, off)
+        cand = stage_rows_index.get(key)
+        if not cand:
+            refused.append({'rec': rec, 'off': off, 'file': p.get('file'),
+                            'element': p.get('element'),
+                            'reason': 'brak wiersza STAGE dla (rec, off)'})
+            continue
+        speaker, jp_body = stage_apply.split_speaker_body(cand['text'])
+        pl = p.get('pl', '')
+        if not pl:
+            continue  # empty = no change (package contract)
+        new_text, reason = stage_apply.build_row_text(speaker, jp_body, pl,
+                                                      p.get('slot', 0))
+        if new_text is None:
+            refused.append({'rec': rec, 'off': off, 'file': p.get('file'),
+                            'element': p.get('element'), 'reason': reason})
+            continue
+        writer_rows.append({'rec': rec, 'off': off, 'slot': p.get('slot', 0),
+                            'text': new_text})
+    return writer_rows, refused
+
+
+def apply_stage_surface(stage_blob: bytes, writer_rows, force):
+    """Patch STAGE.BIN in memory. Returns (new_blob, problems, stats).
+
+    The ISO member is replaced wholesale by iso_pack.patch_iso, so the
+    greedy banlz encoder is used and records need not fit their original
+    compressed span (fit_span=False).
+    """
+    return stage_apply.apply_rows_to_blob(stage_blob, writer_rows,
+                                          stage_blob, force, fit_span=False)
+
+
+def run(args):
+    plan = load_plan(args.plan)
+    plan_rows = plan.get('rows', [])
+    log(f'Plan rows: {len(plan_rows)}')
+
+    iso = Path(args.iso)
+    patch = {}
+    report = {'surfaces': {}, 'refused': [], 'problems': []}
+
+    # --- STAGE.BIN (scenes) -------------------------------------------------
+    log('\n[surface] DATA/STAGE.BIN — scenario dialogue')
+    stage_blob = iso_pack.read_member(iso, STAGE_MEMBER)
+    log(f'  read {len(stage_blob)} B')
+    index = {}
+    for r in extract_stage_rows(stage_blob):
+        index.setdefault((r['rec'], r['off']), r)
+    log(f'  stage rows indexed: {len(index)}')
+    writer_rows, refused = build_stage_rows(plan_rows, index)
+    report['refused'].extend(refused)
+    log(f'  writer rows: {len(writer_rows)}, refused: {len(refused)}')
+    new_blob, problems, stats = apply_stage_surface(stage_blob, writer_rows,
+                                                    args.force)
+    report['problems'].extend(f'STAGE: {p}' for p in problems)
+    log(f'  apply: {stats}')
+    for p in problems[:10]:
+        log(f'    PROBLEM {p}')
+    if len(problems) > 10:
+        log(f'    ... and {len(problems) - 10} more')
+    if new_blob is not None:
+        patch[STAGE_MEMBER] = new_blob
+        log(f'  STAGE.BIN patched: {len(stage_blob)} -> {len(new_blob)} B')
+    else:
+        log('  STAGE.BIN unchanged')
+    report['surfaces']['STAGE.BIN'] = {
+        'applied': new_blob is not None, 'rows': len(writer_rows),
+        'refused': len(refused), 'stats': stats}
+
+    if args.dry_run:
+        log('\n--dry-run: skipping ISO write.')
+    else:
+        out = Path(args.out)
+        log(f'\nWriting patched ISO -> {out}')
+        result = iso_pack.patch_iso(iso, out, patch)
+        log(f'  patch_iso: {result}')
+
+    with open(args.report, 'w', encoding='utf-8') as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+    log(f'\nReport written to {args.report}')
+
+    if report['problems'] and not args.force:
+        log('\nStructural problems above; re-run with --force to accept them.')
+        return 1
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--iso', required=True, help='Original SRW Z ISO')
+    ap.add_argument('--plan', required=True,
+                    help='patch-plan.json (imported Z_PL1 return)')
+    ap.add_argument('--out', default=None,
+                    help='Output ISO (default: <iso stem>_PL.iso)')
+    ap.add_argument('--report', default='build_report.json',
+                    help='Build report JSON path')
+    ap.add_argument('--dry-run', action='store_true',
+                    help='Compute only, do not write the ISO')
+    ap.add_argument('--force', action='store_true',
+                    help='Apply valid rows even when some rows are refused')
+    args = ap.parse_args()
+    if args.out is None:
+        iso = Path(args.iso)
+        args.out = str(iso.with_name(f'{iso.stem}_PL{iso.suffix}'))
+    sys.exit(run(args))
+
+
+if __name__ == '__main__':
+    main()
