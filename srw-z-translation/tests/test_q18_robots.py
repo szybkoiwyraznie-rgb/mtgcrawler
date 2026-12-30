@@ -220,7 +220,10 @@ class RealRecordTests(unittest.TestCase):
         new, plan = cpool.repack(rec, {})
         self.assertEqual(len(new), len(rec))
         self.assertGreater(plan['free'], 0)
-        self.assertGreaterEqual(plan['free'], 22000)
+        # The Drive compdata.bn measures 8,848 B of free reserve after the
+        # pool end (pool 0x61680-0x7ff00, end 0x7dc70, slack 116,208).  The
+        # repack must preserve that real reserve exactly — see LIMITY_Z.md.
+        self.assertEqual(plan['free'], 8848)
 
 
 if __name__ == '__main__':
