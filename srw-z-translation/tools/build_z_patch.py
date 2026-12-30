@@ -51,6 +51,7 @@ import apply_pl_translation as stage_apply  # noqa: E402
 import compdata_surface  # noqa: E402
 import srvc_surface  # noqa: E402
 import mapname_surface  # noqa: E402
+import hsfc_surface  # noqa: E402
 
 # ISO member paths (owner tree, upper-case identifiers in the image).
 STAGE_MEMBER = 'DATA/STAGE.BIN'
@@ -261,6 +262,36 @@ def run(args):
         if map_new is not None:
             patch[MAPNAME_MEMBER] = map_new
             log(f'  MAPNAME.BIN patched: {len(map_blob)} -> {len(map_new)} B')
+
+    # --- HSFC.BIN (stage synopses) -----------------------------------------
+    log('\n[surface] DATA/HSFC.BIN — stage synopses')
+    md_10 = md_dir / '10_synopsy.md'
+    hsfc_entries = ([(e['jp_body'].strip(), e['pl'].strip(), md_10.name)
+                     for e in stage_apply.parse_md_pl(
+                         md_10.read_text(encoding='utf-8'))
+                     if e.get('pl')]
+                    if md_10.exists() else [])
+    log(f'  {len(hsfc_entries)} filled PL synopsis lines')
+    try:
+        hsfc_blob = iso_pack.read_member(iso, HSFC_MEMBER)
+    except ValueError as exc:
+        log(f'  HSFC.BIN not in ISO: {exc}')
+        report['surfaces']['HSFC.BIN'] = {'applied': False,
+                                          'error': str(exc)}
+    else:
+        hsfc_new, hsfc_info = hsfc_surface.apply_hsfc(
+            hsfc_blob, hsfc_entries, log=log)
+        report['refused'].extend(
+            {'file': src, 'jp': jp[:80], 'reason': why}
+            for jp, src, why in hsfc_info['skipped'])
+        report['surfaces']['HSFC.BIN'] = {
+            'applied': hsfc_new is not None,
+            'written': hsfc_info.get('applied', 0),
+            'skipped': len(hsfc_info['skipped']),
+            'new_size': hsfc_info.get('new_size')}
+        if hsfc_new is not None:
+            patch[HSFC_MEMBER] = hsfc_new
+            log(f'  HSFC.BIN patched: {len(hsfc_blob)} -> {len(hsfc_new)} B')
 
     if args.dry_run:
         log('\n--dry-run: skipping ISO write.')
