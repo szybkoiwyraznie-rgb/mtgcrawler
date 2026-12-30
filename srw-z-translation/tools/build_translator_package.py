@@ -439,35 +439,88 @@ def _scan_spirit_block(raw: bytes) -> list[dict]:
     return rows
 
 
-def load_spirits(path: Path) -> tuple[list[dict], list[dict]]:
-    """Load spirit/ability names and descriptions from SLPS_258.87.
+def spirit_rows_from_elf(raw: bytes) -> list[dict]:
+    """Return the complete, de-duplicated spirit/ability table.
 
-    Source of truth is the record table (0x3FA290), which upstream measured;
-    the string-block scan is only a fallback.  Every row carries `kind`:
-    `spirit` = a spirit command (one full-width band cell), `ability` = a
-    pilot ability.
+    The record table is authoritative for spirit commands.  Pilot abilities
+    are the remaining name/description pairs in the string block.  Alias rows
+    are not abilities: a description must end in a sentence full stop.  The
+    ``used`` set is updated while scanning so duplicate aliases cannot enter
+    through a second path.
+
+    Keep this function in the builder as the single source used both by the
+    standalone extractor and by the package builder.  Otherwise the two tools
+    silently disagree about which ELF rows belong in the package.
     """
-    with open(path, 'rb') as f:
-        raw = f.read()
-
     commands = load_spirit_table(raw)
-    # Pilot abilities are NOT in the record table - they are the remaining
-    # name+description pairs of the string block, minus everything the table
-    # already covers (same name or same description).
-    scanned = _scan_spirit_block(raw)
     used = {r['name'] for r in commands} | {r['text'] for r in commands}
-    abilities = [dict(r, kind='ability') for r in scanned
-                 if r['name'] not in used and r['text'] not in used]
-    if len(commands) < 10:                     # table unreadable -> fallback
-        print(f'  spirit table at {SPIRIT_TABLE_VA:#x}: only '
-              f'{len(commands)} rows, falling back to the string-block scan')
-        spirits = scanned
-    else:
-        spirits = commands + abilities
-        print(f'  spirit table: {len(commands)} spirit commands, '
-              f'{len(abilities)} pilot abilities from the string block')
+    abilities = []
+    for row in _scan_spirit_block(raw):
+        if row['name'] in used or row['text'] in used:
+            continue
+        if not row['text'].rstrip().endswith('。'):
+            continue
+        used.add(row['name'])
+        abilities.append(dict(row, kind='ability'))
+    rows = commands + abilities
+    for index, row in enumerate(rows):
+        row['index'] = index
+    return rows
 
-    # Also get spirit descriptions from the ELF text segments
+
+def _legacy_spirit_seed(path: Path) -> list[dict]:
+    """Return the old block-pairing seed used to preserve element numbers.
+
+    This is deliberately only a compatibility seed for the initial 05/06
+    rendering.  It is not the source of the final spirit list: the final pass
+    below merges ``spirit_rows_from_elf()`` and retires duplicate 05 rows.
+    Keeping the seed order avoids renumbering elements that translators have
+    already worked on since v20.
+    """
+    raw = path.read_bytes()
+    start, end = 0x335e80, 0x337600
+    strings = []
+    pos = start
+    while pos < end:
+        str_end = raw.find(b'\x00', pos, end)
+        if str_end == -1:
+            break
+        if str_end > pos:
+            try:
+                strings.append((pos, raw[pos:str_end].decode('cp932')))
+            except UnicodeDecodeError:
+                pass
+        pos = str_end + 1
+
+    spirits = []
+    for i in range(len(strings) - 2):
+        _, s1 = strings[i]
+        _, s2 = strings[i + 1]
+        _, s3 = strings[i + 2]
+        if not (len(s1) <= 8 and JP.search(s1) and '\n' not in s1):
+            continue
+        if any(c in s1 for c in ['（', '）', '「', '」', '、', '。', '，']):
+            continue
+        if len(s1) == 1 and i > 0:
+            prev = strings[i - 1][1]
+            if len(prev) >= 2 and JP.search(prev) and '\n' not in prev:
+                continue
+        desc = s3 if len(s2) == 1 else s2
+        if len(desc) > 10 and '\n' in desc:
+            spirits.append({'name': s1, 'off': strings[i][0], 'text': desc})
+    return spirits
+
+
+def load_spirits(path: Path) -> tuple[list[dict], list[dict]]:
+    """Load the complete spirit/ability table and UI descriptions from ELF."""
+    raw = path.read_bytes()
+    spirits = spirit_rows_from_elf(raw)
+    commands = sum(row.get('kind') == 'spirit' for row in spirits)
+    abilities = sum(row.get('kind') == 'ability' for row in spirits)
+    print(f'  spirit table: {commands} spirit commands, '
+          f'{abilities} pilot abilities from the string block')
+
+    # Also get spirit descriptions from the ELF text segments.
     elf_rows = extract_elf_text_rows(path)
     spirit_descs = []
     for row in elf_rows:
@@ -1501,6 +1554,21 @@ def view_limit(cats: str, text: str, pool: bool = False) -> str:
     return f'do {n} znaków (długość oryginału JP w bajtach)'
 
 
+def skill_first_limit(first: str, strip: bool,
+                      ability_names: set[str], cat: str = 'skills') -> str:
+    """Limit for the first piece of a split skill row.
+
+    ``first`` is still the original CP932-decoded text here, before
+    ``present()`` normalizes full-width spaces.  Only actual ELF ability names
+    receive the flat grid budget; prose fragments retain their byte budget.
+    """
+    if strip:
+        return SPIRIT_STRIP_LIMIT
+    if first in ability_names:
+        return ABILITY_NAME_LIMIT_TEXT
+    return view_limit(cat, first)
+
+
 def render_view_element(index: int, row: dict, cats: str, seen: dict) -> list[str]:
     label_map = {
         'names_short': 'Imię',
@@ -2029,7 +2097,15 @@ def render_weapon_element(index: int, weapon_row: dict, seen: dict) -> list[str]
 
 def build_view_files(rows: list[dict], zkn_all: list[dict],
                      spirits: list[dict], spirit_descs: list[dict],
-                     speakers: list[str]) -> dict[str, str]:
+                     speakers: list[str],
+                     ability_names: set[str] | None = None) -> dict[str, str]:
+    if ability_names is None:
+        ability_names = {
+            s['name'] for s in spirits
+            if s.get('kind') == 'ability' or
+            (s.get('kind') is None and s['name'] not in SPIRIT_COMMAND_NAMES)
+        }
+
     # Robots/weapons first: their name sets exclude pool duplicates below.
     robots_data, weapons_data, series_list, exclude_names = \
         build_index_based_robots_weapons(D / 'compdata.bn', zkn_all)
@@ -2226,22 +2302,17 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
             continue
 
         if cat == 'skills':
-            # Name and description are separate elements, each with its
-            # own limit. A multi-line entry is split only when the
-            # first line really looks like a name; wrapped sentences
-            # and stat-effect lines stay whole descriptions.
+            # Keep the original rows here.  The final spirit merge retires
+            # descriptions which are already represented in 06_spirity.md;
+            # dropping them at render time would change existing element
+            # numbers and leave the package without its audit trail.
             #
-            # A spirit/ability string that 06_spirity.md already carries is
-            # NOT repeated here: the leftover ELF walk used to leave every
-            # description it could not pair as a stray ability row, so the
-            # translator saw the same sentence twice (once in 05, once in 06)
-            # and could apply it to the wrong place.
-            used = {s['text'].strip() for s in spirits}
-            used |= {s['name'].strip() for s in spirits}
-            skill_rows = [r for r in all_cats.get(cat, [])
-                          if r['text'].strip() not in used]
+            # A multi-line entry is split only when its first line has the
+            # shape of a name.  Spirit-band strings are split too, but their
+            # pieces must say "leave empty" instead of receiving a name or
+            # prose budget.
             lines = [f'# {title} — SRW Z', '',
-                     f'{len(skill_rows)} wpisów. Nazwa '
+                     f'{len(all_cats.get(cat, []))} wpisów. Nazwa '
                      f'i opis umiejętności to osobne elementy z własnymi '
                      f'limitami — nie mieszaj ich.',
                      SKILLS_HEADER_NOTE,
@@ -2249,7 +2320,7 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                      'pole w grze.', '']
             seen = {}
             index = 0
-            for row in skill_rows:
+            for row in all_cats.get(cat, []):
                 text = row['text']
                 first, _, rest = text.partition('\n')
                 _no_split_end = (
@@ -2257,14 +2328,19 @@ def build_view_files(rows: list[dict], zkn_all: list[dict],
                     or first.endswith(('から', 'まで', 'より', 'する',
                                        'される', 'なる', 'ます', 'です')))
                 strip = is_spirit_strip(text)
-                if (rest and not strip and len(first) <= 30
+                if (rest and len(first) <= 30
                         and '。' not in first
                         and not _sentence_like(first)
                         and not _desc_like(first)
                         and not _no_split_end):
                     index += 1
-                    lines += _piece_lines(index, 'Umiejętność', first,
-                                          ABILITY_NAME_LIMIT_TEXT, seen)
+                    # Only a real ability name gets the flat grid budget.
+                    # A sentence fragment keeps the CP932 byte budget of the
+                    # original first line, before present() normalizes spaces.
+                    first_limit = skill_first_limit(
+                        first, strip, ability_names, cat)
+                    lines += _piece_lines(
+                        index, 'Umiejętność', first, first_limit, seen)
                     lines.append('')
                     index += 1
                     lines += _piece_lines(
@@ -2785,6 +2861,66 @@ pola `JP:` i `PL:`.
 """
 
 
+# The v21 evidence pass established the order of these nine newly recovered
+# commands.  Keep that order when merging so existing translator element
+# numbers remain stable.  The rows themselves always come from the ELF table,
+# never from a hand-written copy of their Japanese descriptions.
+SPIRIT_EVIDENCE_ORDER = (
+    '熱血', '魂', 'ひらめき', '不屈', '鉄壁', '狙撃', '幸運', '努力', 'かく乱',
+)
+
+
+def finalize_view_package(view_files: dict[str, str],
+                          spirit_rows: list[dict]) -> dict[str, str]:
+    """Merge the complete ELF spirit table and apply the canonical repack.
+
+    The initial render uses the compatibility seed described by
+    ``_legacy_spirit_seed``.  This pass then performs the two historical
+    additions in memory (evidence rows, then the complete table), retires
+    duplicate 05 descriptions, and runs the same correction function exposed
+    by ``repack_translator_package.py``.  Thus a fresh build does not depend on
+    a previously shipped ZIP or on manual post-processing.
+    """
+    import add_spirits_to_package as add
+    import repack_translator_package as rtp
+
+    by_name = {row['name']: row for row in spirit_rows}
+    ability_names = {row['name'] for row in spirit_rows
+                     if row.get('kind') == 'ability'}
+    previous_ability_names = rtp._ABILITY_NAMES
+    if spirit_rows:
+        # repack's name classifier must use this build's table, not a stale
+        # JSON file left by an earlier package version.
+        rtp._ABILITY_NAMES = ability_names
+
+    def merge(rows: list[dict]) -> None:
+        nonlocal view_files
+        text = view_files[add.TARGET]
+        added, _skipped, report = add.spirit_elements(rows, text)
+        new_text, _count = add.update_count_line(text, report['added_rows'])
+        if added:
+            new_text = (new_text.rstrip('\n') + '\n\n' +
+                        '\n'.join(added).rstrip('\n') + '\n')
+        skills, retired = add.retire_skills_rows(
+            view_files[add.SKILLS], new_text)
+        if retired or 'element zbędny' in skills:
+            skills = add.add_retire_note(skills)
+        view_files = dict(view_files)
+        view_files[add.TARGET] = new_text
+        view_files[add.SKILLS] = skills
+
+    try:
+        if spirit_rows:
+            merge([by_name[name] for name in SPIRIT_EVIDENCE_ORDER
+                   if name in by_name])
+            merge(spirit_rows)
+
+        return {name: rtp.fix_file(name, text)[0]
+                for name, text in view_files.items()}
+    finally:
+        rtp._ABILITY_NAMES = previous_ability_names
+
+
 def main():
     scenes = load_scenes()
     import compdata_index as cdi
@@ -2810,11 +2946,22 @@ def main():
     scene_files['spis-scen.md'] = render_index(scenes, zkn_all)
     print(f'Scene files: {len(scene_files)}')
 
-    # Spirits
+    # Spirits.  The complete ELF table is authoritative; the legacy seed is
+    # used only to keep the initial element numbering compatible with v20+.
     spirits, spirit_descs = [], []
+    render_spirits = []
+    ability_names = set()
     slps_path = D / 'SLPS_258.87'
     if slps_path.is_file():
         spirits, spirit_descs = load_spirits(slps_path)
+        seed = _legacy_spirit_seed(slps_path)
+        by_name = {row['name']: row for row in spirits}
+        # Use the seed only for ordering; its text and kind always come from
+        # the authoritative table, never from a stale legacy pairing.
+        render_spirits = [by_name[row['name']] for row in seed
+                          if row['name'] in by_name] or spirits
+        ability_names = {row['name'] for row in spirits
+                         if row.get('kind') == 'ability'}
     print(f'Spirits: {len(spirits)}, spirit descriptions: {len(spirit_descs)}')
 
     # View rows.  MTV_PROS is a separate text surface: its rawt objects
@@ -2835,12 +2982,14 @@ def main():
         for p in sc.get('participants', []):
             if p not in speakers:
                 speakers.append(p)
-    view_files = build_view_files(all_view_rows, zkn_all, spirits,
-                                  spirit_descs, speakers)
+    view_files = build_view_files(all_view_rows, zkn_all, render_spirits,
+                                  spirit_descs, speakers,
+                                  ability_names=ability_names)
     view_files = {
         PROS_NARRATION_FILE: build_pros_narration_file(pros_rows),
         **view_files,
     }
+    view_files = finalize_view_package(view_files, spirits)
     print(f'View files: {len(view_files)}')
 
     scene_elements, scene_slots = count_slots(scene_files)
