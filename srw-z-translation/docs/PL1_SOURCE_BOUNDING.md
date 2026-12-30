@@ -59,7 +59,8 @@ plikach gry i zwróconym Markdown; nie są dowodem uruchomienia gry.
   `provisional_artifacts_distributed` oznacza włączenie do tego handoffu, a
   `provisional_artifacts_accepted` pozostaje `false`.
 - Decyzja właściciela z 2026-12-30: JSON, Markdown i prowizoryczne artefakty handoffu
-  mogą być w repozytorium; wykluczone są binaria ISO i ignorowane pliki lokalne.
+  mogą być w repozytorium; binaria ISO są wykluczone. Istniejące reguły `.gitignore`
+  nadal wykluczają proprietary game files i lokalne środowiska pracy.
 - Nie wykonano patcha obrazu ani testu PCSX2. Nie ma twierdzenia
   `runtime_tested=true` ani `owner_reported_game_test=true` dla tej ścieżki PL1.
   Stary ZIP jest jedynie prowizorycznym handoffem, nie zatwierdzoną czytanką.
