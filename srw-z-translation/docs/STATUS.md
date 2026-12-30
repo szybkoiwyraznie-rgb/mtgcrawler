@@ -80,6 +80,16 @@ them and never commit proprietary game binaries. Extracted text and non-binary
 indices may be committed under the root policy. Record Drive IDs, sizes and
 hashes before processing.
 
+**Test suite, 2026-12-30 re-run** (local venv `.venv-test`, Python 3.11.2,
+numpy/pillow/xxhash installed): 189 tests, 188 pass, 1 failure. The single
+failure is `test_q18_robots.RealRecordTests.test_pool_can_be_repacked_without_changes`
+(`AssertionError: 8848 not greater than or equal to 22000`), which is stale:
+it asserts a pre-measurement pool reserve (22000 B) against the actual Drive
+`compdata.bn`, whose measured free reserve is 8848 B with 3,435 pool entries
+(pool `0x61680–0x7ff00`, end `0x7dc70`, slack 116,208). The test was skipped
+when the file was absent, so the stale expectation only surfaced once the real
+file was fetched. Reported to the user; not yet changed.
+
 ## Source documents
 
 - Project instructions: `../AGENTS.md` and `../README.md`.
