@@ -39,6 +39,10 @@ GROUP_TITLES = {
     "03-prolog-rand.md": "Prolog — trasa Rand",
     "04-wspolna-odc-10-15.md": "Wspólna fabuła — odcinki 10–15",
     "05-pacyfik-odc-16-19.md": "Pacyfik — odcinki 16–19",
+    "06-gallia-odc-16-19.md": "Gallia — odcinki 16–19",
+    "07-wspolna-odc-20-25.md": "Wspólna fabuła — odcinki 20–25",
+    "08-sciezka-a-odc-26-32.md": "Ścieżka A — odcinki 26–32",
+    "09-sciezka-a-odc-33-40.md": "Ścieżka A — odcinki 33–40",
 }
 UNKNOWN = "???"
 SOURCE_RETURN_SHA256 = "615adfabcefcdb7d521a6a671b964d1dcac4663f5d1b3f819439fe88b1e9df0a"
@@ -60,6 +64,25 @@ def read_series(path: Path) -> dict[str, str]:
             if jp and pl:
                 result[jp] = pl
     return result
+
+
+def _load_validated_links(path: Path) -> dict[int, dict[int, list[tuple[int, int]]]]:
+    """Load a validated STAGE command-stream link file.
+
+    File format: JSON object keyed by ``"rec:off"``; each value is a list of
+    candidate links ``[pointer, type, a, b, speaker_id]``.  Returns the
+    ``StageRows.validated_links`` shape ``{rec: {off: [(pointer, speaker_id)]}}``.
+    """
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    links: dict[int, dict[int, list[tuple[int, int]]]] = {}
+    for key, entries in raw.items():
+        rec_str, off_str = key.split(':', 1)
+        rec, off = int(rec_str), int(off_str)
+        for entry in entries:
+            pointer, speaker_id = entry[0], entry[-1]
+            links.setdefault(rec, {}).setdefault(off, []).append(
+                (pointer, speaker_id))
+    return links
 
 
 def clean_text(text: str) -> str:
@@ -135,20 +158,33 @@ def build(return_dir: Path, output_dir: Path, *,
           stage_path: Path | None = None, compdata_path: Path | None = None,
           zkn_char_path: Path | None = None, chronology_path: Path | None = None,
           stage: StageRows | None = None, speaker_resolver: SpeakerResolver | None = None,
-          plan_path: Path | None = None) -> dict:
+          plan_path: Path | None = None,
+          title_map: dict | None = None, source_return_sha256: str | None = None,
+          return_label: str = "PL1",
+          links_path: Path | None = None) -> dict:
     """Build a strict local reading edition and its audit receipt.
 
     Binary inputs are explicit: there is no participant-list or filename
     fallback.  Tests and owner-side builds may inject an already-loaded
-    ``stage`` and ``speaker_resolver``.
+    ``stage`` and ``speaker_resolver``.  ``links_path`` points at a
+    validated STAGE command-stream link file (``rec:off -> [[ptr, …, id]]``)
+    that turns the otherwise-unvalidated pointer scan into speaker ownership.
     """
     return_dir = Path(return_dir)
     output_dir = Path(output_dir)
+    if title_map is None:
+        title_map = GROUP_TITLES
+    if source_return_sha256 is None:
+        source_return_sha256 = SOURCE_RETURN_SHA256
     chronology_path = Path(chronology_path) if chronology_path else PROJECT / "docs" / "CHRONOLOGIA_Z.md"
     if stage is None:
         if stage_path is None:
             raise ValueError("strict reading build requires --stage")
-        stage = StageRows(stage_path, with_links=True)
+        validated_links = None
+        if links_path is not None:
+            validated_links = _load_validated_links(Path(links_path))
+        stage = StageRows(stage_path, with_links=True,
+                          validated_links=validated_links)
     if speaker_resolver is None:
         if compdata_path is None or zkn_char_path is None:
             raise ValueError("strict reading build requires --compdata and --zkn-char")
@@ -326,12 +362,12 @@ def build(return_dir: Path, output_dir: Path, *,
             deployment_sections.extend(["", "---", ""])
 
         if group_scenes:
-            title = GROUP_TITLES.get(markdown.name, markdown.stem)
+            title = title_map.get(markdown.name, markdown.stem)
             number = markdown.name[:2]
             path = output_dir / f"srwz_episode_{number}_PL.md"
             header = [
                 f"# Super Robot Wars Z — {title}", "",
-                "*Polska fabuła do czytania · pierwsza zwrotka PL1*", "",
+                f"*Polska fabuła do czytania · zwrotka {return_label}*", "",
                 "**Uwaga dla czytelnika:** Pominięto wpisy bez dostępnego polskiego tłumaczenia w zwrotce. "
                 "Kolejność scen i wypowiedzi pochodzi z pakietu tłumacza; warianty tras nie są łączone w jedną chronologię. "
                 "Nierozstrzygnięte etykiety są oznaczone `???`; token `$n` nie jest zgadywany. "
@@ -365,10 +401,10 @@ def build(return_dir: Path, output_dir: Path, *,
     output_files.append(deployment_path)
 
     readme = output_dir / "README.md"
-    readme.write_text(f'''# Czytanki SRW Z — pierwsza zwrotka PL1
+    readme.write_text(f'''# Czytanki SRW Z — zwrotka {return_label}
 
-Wydanie częściowe z istniejących polskich wpisów zwrotki `Z_PL1.zip`.
-Fabuła jest w plikach `srwz_episode_00_PL.md`–`srwz_episode_05_PL.md`;
+Wydanie częściowe z istniejących polskich wpisów zwrotki `Z_PL{return_label}.zip`.
+Fabuła jest w plikach `srwz_episode_*_PL.md`;
 rozmieszczenie/obsada jest osobno w `srwz_mission_deployments.md`.
 
 - Wypełnione wpisy scen: **{stats['filled']}**; dziedziczone powtórzenia: **{stats['inherited']}**.
@@ -400,8 +436,8 @@ i nie stanowi akceptacji tłumaczenia.
     receipt = {
         "format": 1,
         "project": "SRW Z",
-        "return": "PL1",
-        "source_return_sha256": SOURCE_RETURN_SHA256,
+        "return": return_label,
+        "source_return_sha256": source_return_sha256,
         "source_stage_sha256": sha256(stage.stage_path),
         "source_compdata_sha256": sha256(compdata_path) if compdata_path else None,
         "source_zkn_char_sha256": sha256(zkn_char_path) if zkn_char_path else None,
@@ -440,17 +476,23 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--return-dir", type=Path, default=PROJECT / "translations" / "pl1" / "PL")
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--return-label", default="PL1")
+    parser.add_argument("--source-sha", default=SOURCE_RETURN_SHA256)
     data = PROJECT / "local" / "inputs" / "data"
     parser.add_argument("--stage", type=Path, default=data / "stage.bin")
     parser.add_argument("--compdata", type=Path, default=data / "compdata.bn")
     parser.add_argument("--zkn-char", type=Path, default=data / "MtVZknPt.bin")
     parser.add_argument("--chronology", type=Path, default=PROJECT / "docs" / "CHRONOLOGIA_Z.md")
+    parser.add_argument("--links", type=Path,
+                        help="validated STAGE command-stream link file (rec:off -> [[ptr,…,id]])")
     parser.add_argument("--plan", type=Path, help="optional patch plan to cross-check every rendered row")
     args = parser.parse_args()
     result = build(
         args.return_dir, args.output_dir, stage_path=args.stage,
         compdata_path=args.compdata, zkn_char_path=args.zkn_char,
         chronology_path=args.chronology, plan_path=args.plan,
+        return_label=args.return_label, source_return_sha256=args.source_sha,
+        links_path=args.links,
     )
     print(json.dumps(result["stats"], ensure_ascii=False, sort_keys=True))
     print(f"local reading edition: {args.output_dir} (no ZIP created)")

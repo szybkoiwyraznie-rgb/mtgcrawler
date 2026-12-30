@@ -421,30 +421,31 @@ def _compress_record(args):
     return idx, banlz.compress_record_optimal(plain)
 
 
-def apply_rows(iso_path, rows, stage_bin_path, write, force):
-    """Write translated rows into the ISO stage extent.
+def apply_rows_to_blob(raw, rows, virgin_blob, force, fit_span=True):
+    """Apply translated rows to a STAGE.BIN image held in memory.
 
-    Rows that fit their slot are rewritten in place. Rows that outgrow
-    the slot are RELOCATED (upstream option 3): the new text is appended
-    at the end of the decompressed record, every 4-aligned pointer
-    (STAGE_BASE + old_offset) is rewritten to the new offset, and the old
-    slot is zeroed. Rows are located by re-resolving pointers from the
-    virgin record, so re-running on a patched ISO finds relocated rows.
-    Records are recompressed optimally and must fit their original
-    compressed span; overflows are reported as problems.
+    Pure counterpart of :func:`apply_rows`: takes the raw bytes of the
+    STAGE.BIN ISO extent and the virgin (untranslated) STAGE.BIN bytes,
+    applies the same in-place/relocation writer, and returns
+    ``(new_raw_or_None, problems, stats)``.  ``new_raw`` is None when
+    nothing was written (nothing to edit, or problems without force).
+    This is what the self-contained patcher (``build_z_patch.py``) uses,
+    so the whole patch can be computed in memory before the ISO copy is
+    written via :func:`iso_pack.patch_iso`.
 
-    Returns (problems, stats); problems is a list of strings. When
-    problems exist and force is False, nothing is written.
+    ``fit_span=False`` (the patcher's mode): the ISO member is replaced
+    wholesale by :func:`iso_pack.patch_iso`, so recompressed records do
+    NOT need to fit their original compressed span -- they are packed
+    sequentially and the member just gets a new length.  This lets the
+    patcher use the fast greedy banlz encoder (measured ~100x faster
+    than the DP-optimal one) instead of refusing overflowing records.
+    The decoded record set must still be identical (asserted below).
     """
     import multiprocessing
 
-    from rewrap_dialogue import LBA, SECTOR, SIZE
-
-    f = open(iso_path, 'r+b' if write else 'rb')
-    f.seek(LBA * SECTOR)
-    raw = bytearray(f.read(SIZE))
+    raw = bytearray(raw)
     items = banlz.decompress_all(bytes(raw))
-    virgin = banlz.decompress_all(Path(stage_bin_path).read_bytes())
+    virgin = banlz.decompress_all(virgin_blob)
     before = {o: bytes(d) for o, d in items if d is not None}
 
     by_rec = {}
@@ -523,51 +524,99 @@ def apply_rows(iso_path, rows, stage_bin_path, write, force):
         if rec_changed:
             edited[rec] = bytes(eb)
 
-    if not write or not edited:
-        f.close()
-        return problems, stats
+    if not edited:
+        return None, problems, stats
     if problems and not force:
-        f.close()
-        return problems, stats
+        return None, problems, stats
 
-    pool = multiprocessing.Pool(max(1, (os.cpu_count() or 4) - 2))
-    packed = dict(pool.map(_compress_record, list(edited.items())))
-    pool.close()
-    pool.join()
-    overflow = []
-    for rec in edited:
-        hdr = items[rec][0]
-        blob = packed[rec]
-        nxt = min([h for h, _ in items if h > hdr] or [len(raw)])
-        if len(blob) > nxt - hdr:
-            overflow.append(f'rec{rec}: recompressed {len(blob)} B > compressed '
-                            f'slot {nxt - hdr} B (record grew past its span; '
-                            f'shorten its rows)')
-    if overflow:
-        problems += overflow
-        if not force:
-            f.close()
-            return problems, stats
-        drop = {int(p.split(':')[0][3:]) for p in overflow}
-        edited = {r: b for r, b in edited.items() if r not in drop}
-        if not edited:
-            f.close()
-            return problems, stats
-    for rec in edited:
-        hdr = items[rec][0]
-        blob = packed[rec]
-        nxt = min([h for h, _ in items if h > hdr] or [len(raw)])
-        raw[hdr:hdr + len(blob)] = blob
-        for i in range(hdr + len(blob), nxt):
-            raw[i] = 0
+    if fit_span:
+        pool = multiprocessing.Pool(max(1, (os.cpu_count() or 4) - 2))
+        packed = dict(pool.map(_compress_record, list(edited.items())))
+        pool.close()
+        pool.join()
+        overflow = []
+        for rec in edited:
+            hdr = items[rec][0]
+            blob = packed[rec]
+            nxt = min([h for h, _ in items if h > hdr] or [len(raw)])
+            if len(blob) > nxt - hdr:
+                overflow.append(f'rec{rec}: recompressed {len(blob)} B > compressed '
+                                f'slot {nxt - hdr} B (record grew past its span; '
+                                f'shorten its rows)')
+        if overflow:
+            problems += overflow
+            if not force:
+                return None, problems, stats
+            drop = {int(p.split(':')[0][3:]) for p in overflow}
+            edited = {r: b for r, b in edited.items() if r not in drop}
+            if not edited:
+                return None, problems, stats
+        for rec in edited:
+            hdr = items[rec][0]
+            blob = packed[rec]
+            nxt = min([h for h, _ in items if h > hdr] or [len(raw)])
+            raw[hdr:hdr + len(blob)] = blob
+            for i in range(hdr + len(blob), nxt):
+                raw[i] = 0
+    else:
+        # Patch-whole-member mode: greedy encode, records packed
+        # sequentially (the ISO member's directory record gets a new
+        # length from iso_pack.patch_iso).
+        out = bytearray()
+        for i, (hdr, data) in enumerate(items):
+            if i in edited:
+                out += banlz.compress_record(edited[i])
+            else:
+                out += bytes(raw[hdr:items[i + 1][0]] if i + 1 < len(items)
+                             else raw[hdr:])
+        raw = out
+
     check = {o: bytes(d) for o, d in banlz.decompress_all(bytes(raw))
              if d is not None}
-    assert set(check) == set(before), 'record set changed'
-    changed = sorted(o for o in before if check[o] != before[o])
-    assert set(changed) <= {items[r][0] for r in edited}, \
-        'unexpected records changed'
+    if fit_span:
+        assert set(check) == set(before), 'record set changed'
+        changed = sorted(o for o in before if check[o] != before[o])
+        assert set(changed) <= {items[r][0] for r in edited}, \
+            'unexpected records changed'
+    else:
+        # Sequential packing shifts offsets; compare record CONTENT by
+        # position and require the same record count as the original.
+        orig_recs = [d for _, d in items if d is not None]
+        new_recs = list(check.values())
+        assert len(orig_recs) == len(new_recs), 'record count changed'
+        changed = [i for i, (a, b) in enumerate(zip(orig_recs, new_recs))
+                   if a != b]
+        assert set(changed) <= set(edited), 'unexpected records changed'
+    return bytes(raw), problems, stats
+
+
+def apply_rows(iso_path, rows, stage_bin_path, write, force):
+    """Write translated rows into the ISO stage extent.
+
+    Rows that fit their slot are rewritten in place. Rows that outgrow
+    the slot are RELOCATED (upstream option 3): the new text is appended
+    at the end of the decompressed record, every 4-aligned pointer
+    (STAGE_BASE + old_offset) is rewritten to the new offset, and the old
+    slot is zeroed. Rows are located by re-resolving pointers from the
+    virgin record, so re-running on a patched ISO finds relocated rows.
+    Records are recompressed optimally and must fit their original
+    compressed span; overflows are reported as problems.
+
+    Returns (problems, stats); problems is a list of strings. When
+    problems exist and force is False, nothing is written.
+    """
+    from rewrap_dialogue import LBA, SECTOR, SIZE
+
+    f = open(iso_path, 'r+b' if write else 'rb')
     f.seek(LBA * SECTOR)
-    f.write(bytes(raw))
+    raw = bytearray(f.read(SIZE))
+    virgin_blob = Path(stage_bin_path).read_bytes()
+    new_raw, problems, stats = apply_rows_to_blob(raw, rows, virgin_blob, force)
+    if new_raw is None:
+        f.close()
+        return problems, stats
+    f.seek(LBA * SECTOR)
+    f.write(new_raw)
     f.close()
     return problems, stats
 

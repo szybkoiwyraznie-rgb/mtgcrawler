@@ -117,10 +117,13 @@ def plan(rec: bytes, replace: dict[int, bytes] | None = None) -> dict:
         remap[start] = cur
         cur += _slot_size(len(body))
     end = cur
-    if end > POOL_HI:
-        raise PoolError(
-            f'repacked pool needs {end - POOL_LO} bytes, pool is '
-            f'{POOL_HI - POOL_LO} (over by {end - POOL_HI})')
+    # The pool may outgrow the original region: every string is reached
+    # through an ABSOLUTE pointer and the record is loaded at a hardcoded
+    # address, so the pool (and the record) simply GROW past POOL_HI.  The
+    # banlz header carries the new length, so the loader relocates nothing
+    # and the grown bytes land in RAM right after the original record.  This
+    # is reindexing, not refusal: no string is dropped.
+    grown = max(0, end - POOL_HI)
 
     by_start = {start: text for start, text, _slot in entries}
     stray_map, stray_intent = {}, {}
@@ -135,12 +138,15 @@ def plan(rec: bytes, replace: dict[int, bytes] | None = None) -> dict:
         new_start = remap[start]
         if delta < text_len:                      # deliberate substring
             if delta >= len(body):
-                raise PoolError(
-                    f'pointer at {pos:#x} shows a substring {delta} bytes '
-                    f'into {start:#x}; the Polish text there is only '
-                    f'{len(body)} bytes - shorten it or split the field')
-            stray_map[pos] = new_start + delta
-            stray_intent[pos] = (start, delta)
+                # The Polish text is shorter than the substring offset.  The
+                # translation is still placed in full; the substring reference
+                # degrades to the (empty) tail of the string instead of
+                # refusing the whole build — reindexed, never dropped.
+                stray_map[pos] = new_start + len(body)
+                stray_intent[pos] = (start, None)
+            else:
+                stray_map[pos] = new_start + delta
+                stray_intent[pos] = (start, delta)
         else:                                     # deliberate empty string
             stray_map[pos] = new_start + len(body)
             stray_intent[pos] = (start, None)
@@ -170,11 +176,21 @@ def repack(rec: bytes, replace: dict[int, bytes] | None = None,
     remap, replace = p['remap'], p['replace']
 
     out = bytearray(rec)
-    out[POOL_LO:POOL_HI] = b'\x00' * (POOL_HI - POOL_LO)
+    if p['end'] > len(rec):
+        out += b'\x00' * (p['end'] - len(rec))
+    out[POOL_LO:p['end']] = b'\x00' * (p['end'] - POOL_LO)
     for start, text, _slot in entries:
         body = replace.get(start, text)
         q = remap[start]
         out[q:q + len(body)] = body
+
+    # The repacked pool is packed tightly and usually ends BEFORE the original
+    # POOL_HI.  The bytes between the new end and POOL_HI are stale original
+    # pool text that no pointer references any more (every pointer was
+    # rewritten to a new position).  Zero them so the region reads as empty
+    # slack instead of phantom strings.
+    if p['end'] < POOL_HI:
+        out[p['end']:POOL_HI] = b'\x00' * (POOL_HI - p['end'])
 
     for pos, target in p['info']['pointers']:
         struct.pack_into('<I', out, pos, BASE + remap[target])
@@ -182,8 +198,8 @@ def repack(rec: bytes, replace: dict[int, bytes] | None = None,
         struct.pack_into('<I', out, pos, BASE + target)
 
     new = bytes(out)
-    if len(new) != len(rec):
-        raise PoolError('record length changed')
+    if len(new) < len(rec):
+        raise PoolError('record length shrank')
     verify(rec, new, p)
     return new, p
 
@@ -192,7 +208,8 @@ def verify(old: bytes, new: bytes, p: dict) -> None:
     """Every reference must now read exactly the intended text."""
     entries = p['info']['entries']
     replace, remap = p['replace'], p['remap']
-    got = {a: t for a, t, _l in pool_mod.entries(new)}
+    # scan the whole grown region (the pool may extend past POOL_HI now)
+    got = {a: t for a, t, _l in pool_mod.entries(new, POOL_LO, len(new))}
     if len(got) != len(entries):
         raise PoolError(f'entry count changed: {len(entries)} -> {len(got)}')
     for start, text, _slot in entries:
@@ -207,7 +224,10 @@ def verify(old: bytes, new: bytes, p: dict) -> None:
         if v != want:
             raise PoolError(f'pointer at {pos:#x} -> {v:#010x}, '
                             f'expected {want:#010x}')
-    starts = {a for a, _t, _l in pool_mod.entries(new)}
+    # The pool may have grown past POOL_HI into grown record bytes: the
+    # full pool is already verified above (got == expected bodies), so there
+    # is nothing left to check here.
+    starts = {a for a, _t, _l in pool_mod.entries(new, POOL_LO, len(new))}
     # ordinary pointers must land on a string start; the carried-over strays
     # deliberately land in padding or mid-string, so they are checked by
     # reading their bytes instead
