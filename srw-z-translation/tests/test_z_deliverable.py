@@ -39,15 +39,18 @@ class DeliverableTests(unittest.TestCase):
     def test_package_is_self_contained_and_lists_all_surfaces(self):
         root = deliverable.build_package(self.out)
         # launcher + manifest + README
-        for name in ('PATCHER.bat', 'PATCHER.ps1', 'MANIFEST.txt', 'README.md'):
+        for name in ('PATCHER.bat', 'MANIFEST.txt', 'README.md'):
             self.assertTrue((root / name).exists(), name)
         # plan + all view MDs
         self.assertTrue((root / 'plan' / 'patch-plan.json').exists())
         self.assertEqual(len(list((root / 'widoki').glob('*.md'))), 13)
         # toolkit (stdlib only) + the one data file apply_pl_robots needs
         self.assertTrue((root / 'narzedzia/tools/build_z_patch.py').exists())
+        self.assertTrue((root / 'narzedzia/tools/pick_path.py').exists())
         self.assertTrue((root / 'narzedzia/tools/pl_font_codes.json').exists())
         self.assertTrue((root / 'narzedzia/vendor/retro-trans/tools/iso_pack.py').exists())
+        # no PowerShell launcher - the .bat opens the ISO chooser itself
+        self.assertFalse((root / 'PATCHER.ps1').exists())
 
     def test_manifest_covers_every_file_with_correct_hashes(self):
         root = deliverable.build_package(self.out)

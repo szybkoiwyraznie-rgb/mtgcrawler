@@ -136,6 +136,65 @@ def apply_stage_surface(stage_blob: bytes, writer_rows, force):
                                           stage_blob, force, fit_span=False)
 
 
+def _compdata_location_set(comp_blob: bytes) -> set:
+    """Normalized JP strings present in the COMPDATA pool (whole + lines).
+
+    Used to route an entry to COMPDATA only when its JP actually lives
+    there — UI/ability text is split between the ELF and the COMPDATA
+    pool, and the split is per-string, not per-file.
+    """
+    import banlz
+    import compdata_pool as cpool
+    rec = compdata_surface.load_record_bytes(comp_blob)
+    pool_entries = cpool.pool_mod.entries(rec)
+    norm = compdata_surface._norm
+    found = set()
+    for _off, text, _slot in pool_entries:
+        try:
+            key = text.decode('cp932')
+        except UnicodeDecodeError:
+            continue
+        found.add(norm(key))
+        for line in key.split('\n'):
+            found.add(norm(line))
+    return found
+
+
+def _in_elf_field(elf_blob: bytes, jp: str) -> bool:
+    """True if ``jp`` is a standalone NUL-terminated field in the ELF."""
+    try:
+        jb = jp.encode('cp932')
+    except UnicodeEncodeError:
+        return False
+    for off in elf_surface._find_all(elf_blob, jb):
+        end = off + len(jb)
+        if end < len(elf_blob) and elf_blob[end] == 0:
+            return True
+    return False
+
+
+def route_pool_elf(elf_blob: bytes, comp_blob: bytes, entries):
+    """Split ``(jp, pl, source)`` entries into ELF and COMPDATA by location.
+
+    An entry whose JP is a standalone ELF field goes to the ELF surface;
+    an entry whose JP is in the COMPDATA pool goes to COMPDATA.  An entry
+    found in both is written to both.  Returns ``(elf_entries, comp_entries)``
+    where ``elf_entries`` are ``{'n','jp','pl'}`` dicts and ``comp_entries``
+    are ``(jp, pl, source)`` tuples.
+    """
+    comp_norm = _compdata_location_set(comp_blob)
+    norm = compdata_surface._norm
+    elf_entries, comp_entries = [], []
+    for n, (jp, pl, src) in enumerate(entries, 1):
+        in_elf = _in_elf_field(elf_blob, jp)
+        in_comp = norm(jp) in comp_norm
+        if in_elf:
+            elf_entries.append({'n': n, 'jp': jp, 'pl': pl})
+        if in_comp:
+            comp_entries.append((jp, pl, src))
+    return elf_entries, comp_entries
+
+
 def run(args):
     plan = load_plan(args.plan)
     plan_rows = plan.get('rows', [])
@@ -173,21 +232,56 @@ def run(args):
         'applied': new_blob is not None, 'rows': len(writer_rows),
         'refused': len(refused), 'stats': stats}
 
-    # --- COMPDATA.BN (names/titles/bios/UI pool) ---------------------------
+    # --- COMPDATA.BN + ELF routing (names, titles, UI pool) ---------------
     log('\n[surface] DATA/COMPDATA.BN — names, titles, descriptions')
     md_dir = Path(args.md_dir)
-    comp_files = [md_dir / n for n in
-                  ('03_roboty.md', '04_bronie.md', '05_umiejetnosci.md',
-                   '07_przedmioty.md', '08_interfejs.md')]
-    comp_entries = compdata_surface.collect_entries(comp_files)
-    log(f'  {len(comp_entries)} filled PL entries from COMPDATA views')
+    # Read the virgin COMPDATA + ELF blobs once: routing is per-string, so
+    # an entry goes to the surface that actually holds its JP.
     try:
         comp_blob = iso_pack.read_member(iso, COMPDATA_MEMBER)
     except ValueError as exc:
+        comp_blob = None
         log(f'  COMPDATA.BN not in ISO: {exc}')
         report['surfaces']['COMPDATA.BN'] = {'applied': False,
                                              'error': str(exc)}
-    else:
+    elf_blob = None
+    try:
+        elf_blob = iso_pack.read_member(iso, ELF_MEMBER)
+    except ValueError:
+        pass
+
+    # 03_roboty.md: [Seria] lives in the ZKN PRDC chunk, [Robot] in the
+    # COMPDATA pool.  Routing [Seria] to COMPDATA is a parser bug — the
+    # series name is nowhere in the pool.
+    series_entries: list = []
+    robot_entries: list = []
+    roboty = md_dir / '03_roboty.md'
+    if roboty.exists():
+        series_entries, robot_entries = zkn_surface.parse_roboty_md(
+            roboty.read_text(encoding='utf-8'))
+    log(f'  {len(robot_entries)} robot name(s) -> COMPDATA, '
+        f'{len(series_entries)} series name(s) -> ZKN PRDC')
+
+    # 04_bronie.md: weapon names — COMPDATA pool.
+    bronie_entries = compdata_surface.collect_entries([md_dir / '04_bronie.md'])
+
+    # 05/07/08: UI / ability / item text is split between the ELF and the
+    # COMPDATA pool per-string.  Route each entry to where its JP lives.
+    route_files = [md_dir / n for n in
+                   ('05_umiejetnosci.md', '07_przedmioty.md',
+                    '08_interfejs.md')]
+    route_entries = compdata_surface.collect_entries(route_files)
+    elf_entries: list = []
+    elf_comp_entries: list = []
+    if comp_blob is not None and elf_blob is not None and route_entries:
+        elf_entries, elf_comp_entries = route_pool_elf(
+            elf_blob, comp_blob, route_entries)
+    log(f'  routed: {len(elf_entries)} entry(s) -> ELF, '
+        f'{len(elf_comp_entries)} -> COMPDATA')
+
+    comp_entries = robot_entries + bronie_entries + elf_comp_entries
+    log(f'  {len(comp_entries)} COMPDATA entries (robots + bronie + routed)')
+    if comp_blob is not None:
         comp_new, comp_info = compdata_surface.apply_compdata(
             comp_blob, comp_entries, log=log)
         report['refused'].extend(
@@ -315,7 +409,8 @@ def run(args):
                                                   'error': str(exc)}
         else:
             zkn_new, zkn_info = zkn_surface.apply_zkn(
-                zkn_blob, postac_entries, alias_entries, log=log)
+                zkn_blob, postac_entries, alias_entries,
+                series_entries, log=log)
             report['refused'].extend(
                 {'file': '00_postacie.md', 'jp': jp[:80], 'tag': tag,
                  'reason': why}
@@ -324,6 +419,7 @@ def run(args):
                 'applied': zkn_new is not None,
                 'chfn': zkn_info.get('chfn', 0),
                 'chnn': zkn_info.get('chnn', 0),
+                'prdc': zkn_info.get('prdc', 0),
                 'skipped': len(zkn_info['skipped']),
                 'new_size': zkn_info.get('new_size')}
             if zkn_new is not None:
@@ -403,36 +499,29 @@ def run(args):
 
     # --- SLPS_258.87 (boot ELF UI strings, in-place SJIS) ------------------
     log('\n[surface] SLPS_258.87 — boot ELF UI strings')
-    md_08 = md_dir / '08_interfejs.md'
-    if md_08.exists():
-        elf_entries = elf_surface.parse_interfejs_md(
-            md_08.read_text(encoding='utf-8'))
-        log(f'  {len(elf_entries)} filled UI entries')
-        try:
-            elf_blob = iso_pack.read_member(iso, ELF_MEMBER)
-        except ValueError as exc:
-            log(f'  SLPS_258.87 not in ISO: {exc}')
-            report['surfaces']['SLPS_258.87'] = {'applied': False,
-                                                 'error': str(exc)}
-        else:
-            elf_new, elf_info = elf_surface.apply_elf(
-                elf_blob, elf_entries, log=log)
-            report['refused'].extend(
-                {'file': '08_interfejs.md', 'element': n, 'jp': jp,
-                 'reason': why}
-                for n, jp, why in elf_info['skipped'])
-            report['surfaces']['SLPS_258.87'] = {
-                'applied': elf_new is not None,
-                'written': elf_info.get('applied', 0),
-                'skipped': len(elf_info['skipped']),
-                'new_size': elf_info.get('new_size')}
-            if elf_new is not None:
-                patch[ELF_MEMBER] = elf_new
-                log(f'  SLPS_258.87 patched: {len(elf_blob)} -> {len(elf_new)} B')
+    # elf_entries were routed here from 05/07/08 by location (JP is a
+    # standalone field in the ELF).  The ELF writer grows into NUL slack
+    # and raises a parser error on anything it cannot place.
+    if elf_blob is not None and elf_entries:
+        elf_new, elf_info = elf_surface.apply_elf(
+            elf_blob, elf_entries, log=log)
+        report['refused'].extend(
+            {'file': 'routed', 'element': n, 'jp': jp,
+             'reason': why}
+            for n, jp, why in elf_info['skipped'])
+        report['surfaces']['SLPS_258.87'] = {
+            'applied': elf_new is not None,
+            'written': elf_info.get('applied', 0),
+            'skipped': len(elf_info['skipped']),
+            'new_size': elf_info.get('new_size')}
+        if elf_new is not None:
+            patch[ELF_MEMBER] = elf_new
+            log(f'  SLPS_258.87 patched: {len(elf_blob)} -> {len(elf_new)} B')
     else:
-        log('  08_interfejs.md not found — skipping ELF surface')
+        reason = 'no routed ELF entries' if not elf_entries else 'ELF not in ISO'
+        log(f'  {reason} — skipping ELF surface')
         report['surfaces']['SLPS_258.87'] = {'applied': False,
-                                             'error': 'no 08_interfejs.md'}
+                                             'error': reason}
 
     if args.dry_run:
         log('\n--dry-run: skipping ISO write.')

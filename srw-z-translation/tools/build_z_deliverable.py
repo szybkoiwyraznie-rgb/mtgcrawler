@@ -11,8 +11,7 @@ under ``narzedzia/`` and the patcher uses only the standard library (no
 Structure (mirrors the SRW Y / OE patcher conventions):
 
     SRW_Z_PATCHER/
-      PATCHER.bat          double-click entry; launches PATCHER.ps1
-      PATCHER.ps1          locates the ISO, runs the patcher, logs to Desktop
+      PATCHER.bat          double-click; opens a native ISO chooser (no typed path)
       README.md            how to use, what each surface does
       MANIFEST.txt         SHA-256 of every file in the package (integrity)
       plan/patch-plan.json the Z_PL2 translation plan (24,863 rows)
@@ -47,8 +46,6 @@ PLAN = TRANS / 'patch-plan.json'
 WIDOKI = TRANS / 'widoki'
 BUILD = HERE / 'build' / 'patcher'
 
-GAME_DEFAULT = r'D:\Games\SUPER ROBOT WARS Z'
-
 # The local Python modules the patcher closure needs (computed from the
 # import graph of build_z_patch.py; see tests for the exact list).
 TOOLS_MODULES = (
@@ -56,7 +53,7 @@ TOOLS_MODULES = (
     'compdata_surface.py', 'compdata_pool.py', 'srvc_surface.py',
     'mapname_surface.py', 'hsfc_surface.py', 'zkn_surface.py',
     'elf_surface.py', 'kw_surface.py', 'pros_surface.py',
-    'compdata_index.py', 'iso9660.py',
+    'compdata_index.py', 'iso9660.py', 'pick_path.py',
 )
 #: non-Python data the patcher closure loads at import time
 TOOLS_DATA = (
@@ -71,214 +68,96 @@ BAT = r'''@echo off
 setlocal
 cd /d "%~dp0" || goto fail
 title SUPER ROBOT WARS Z - polska wersja
-if not exist "%~dp0PATCHER.ps1" (
-  echo BLAD: brak pliku PATCHER.ps1 obok tego skryptu.
-  echo Rozpakuj caly folder, nie kopiuj samego PATCHER.bat.
-  echo.
-  pause
-  exit /b 1
-)
-set "TRYB=@@TRYB@@"
-set "ISO=%~1"
-if /i "%~1"=="sprawdz" (
-  set "TRYB=sprawdz"
-  set "ISO="
-)
-if /i "%~1"=="cofnij" (
-  set "TRYB=cofnij"
-  set "ISO="
-)
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -LiteralPath '%~dp0' -Recurse -File | Unblock-File -ErrorAction SilentlyContinue"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0PATCHER.ps1" -Tryb "%TRYB%" -Iso "%ISO%"
-set "KOD=%ERRORLEVEL%"
-if not "%KOD%"=="0" (
-  echo.
-  echo Patcher zakonczyl sie kodem %KOD%. Szczegoly: RAPORT_PATCHERA.txt na Pulpicie.
-)
+if not defined SRW_KEEP_WINDOW set "SRW_KEEP_WINDOW=1" & cmd /c "%~f0" %* & exit /b
+
+echo  ============================================
+echo   Super Robot Wars Z - Polish Translation
+echo   One-Click Patcher
+echo  ============================================
 echo.
-pause
-exit /b %KOD%
+echo  The original ISO is never modified. A new, patched
+echo  ISO ( SLPS_258.87_PL.iso ) is written into output\.
+echo.
+
+rem ===== Python =====
+set "PY="
+py -3 -c "import sys; assert sys.version_info >= (3,10)" >nul 2>&1
+if not errorlevel 1 set "PY=py -3"
+if not defined PY (
+  python -c "import sys; assert sys.version_info >= (3,10)" >nul 2>&1
+  if not errorlevel 1 set "PY=python"
+)
+if not defined PY (
+  echo  [X] No Python 3.10+. Install from https://www.python.org/downloads/
+  echo      and check "Add python.exe to PATH", then run this file again.
+  goto finish
+)
+echo  [OK] Python found.
+
+if not exist "narzedzia\tools\build_z_patch.py" (
+  echo  [X] Missing narzedzia\tools\build_z_patch.py - unpack the whole folder.
+  goto finish
+)
+if not exist "plan\patch-plan.json" (
+  echo  [X] Missing plan\patch-plan.json - unpack the whole folder.
+  goto finish
+)
+
+rem ===== ISO picker (native chooser window, no typed path) =====
+echo.
+echo  Select your game ISO (SUPER ROBOT WARS Z, SLPS_258.87.iso)...
+echo  The file is only READ; it is never changed.
+%PY% "narzedzia\tools\pick_path.py" iso --out "chosen_iso.txt" --title "Wybierz swoje ISO SUPER ROBOT WARS Z - plik jest tylko czytany"
+if not exist "chosen_iso.txt" (
+  echo  [X] No ISO selected.
+  goto finish
+)
+set "ISOFILE="
+set /p "ISOFILE=" < "chosen_iso.txt"
+del "chosen_iso.txt" >nul 2>&1
+if not defined ISOFILE (
+  echo  [X] No ISO selected.
+  goto finish
+)
+echo  [OK] ISO: %ISOFILE%
+
+rem ===== Build =====
+if not exist "output" mkdir "output"
+echo.
+echo  ============================================
+echo   Building Polish patch...
+echo  ============================================
+echo.
+%PY% "narzedzia\tools\build_z_patch.py" --iso "%ISOFILE%" --plan "plan\patch-plan.json" --md-dir "widoki" --out "output\SLPS_258.87_PL.iso" --report "output\RAPORT_BUDOWANIA.json"
+if errorlevel 1 (
+  echo.
+  echo  [X] Build FAILED. See output\RAPORT_BUDOWANIA.json.
+  goto finish
+)
+
+rem ===== Done =====
+echo.
+echo  ============================================
+echo   BUILD COMPLETE!
+echo  ============================================
+echo.
+if exist "output\SLPS_258.87_PL.iso"    echo  - SLPS_258.87_PL.iso     (load in PPSSPP / PCSX2)
+if exist "output\RAPORT_BUDOWANIA.json" echo  - RAPORT_BUDOWANIA.json
+echo.
+echo  Rows the patcher refused (too long for the slot, JP not in the
+echo  game, unreadable) stay in Japanese on purpose - nothing is guessed.
+
+:finish
+echo.
+echo  Press any key to close.
+pause >nul
+exit /b 0
 :fail
-echo BLAD: wystapil problem z uruchomieniem patchera.
-pause
+echo  [X] Could not start.
+pause >nul
 exit /b 1
 '''
 
-PS1 = r'''# PATCHER do SUPER ROBOT WARS Z — przeksztalca oryginalny ISO na polski ISO.
-# Uruchamiaj przez PATCHER.bat (instalacja) albo PATCHER.bat sprawdz (tylko audyt).
-# Patcher nigdy nie zmienia oryginalnego ISO — zawsze pisze osobny, nowy plik.
-param(
-    [string]$Tryb = 'instaluj',
-    [string]$Iso = ''
-)
-$ErrorActionPreference = 'Stop'
-
-$here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$manifestPath = Join-Path $here 'MANIFEST.txt'
-$logPath = Join-Path ([Environment]::GetFolderPath('Desktop')) 'RAPORT_PATCHERA.txt'
-$pathFile = Join-Path $here 'sciezka.txt'
-$planPath = Join-Path $here 'plan\patch-plan.json'
-$mdDir = Join-Path $here 'widoki'
-$patcher = Join-Path $here 'narzedzia\tools\build_z_patch.py'
-$defaultGame = '@@GAME@@'
-
-function Write-Log {
-    param([string]$Text)
-    Write-Host $Text
-    Add-Content -Path $logPath -Value $Text -Encoding UTF8
-}
-
-function Read-Manifest {
-    if (-not (Test-Path -LiteralPath $manifestPath)) {
-        throw ('Brak pliku MANIFEST.txt w ' + $here)
-    }
-    $rows = @()
-    foreach ($line in (Get-Content -LiteralPath $manifestPath -Encoding UTF8)) {
-        $t = $line.Trim()
-        if ($t -eq '' -or $t.StartsWith('#')) { continue }
-        $parts = $t.Split('|')
-        if ($parts.Count -ne 2) { throw ('MANIFEST.txt: zly wiersz: ' + $t) }
-        $rows += [pscustomobject]@{ Name = $parts[0]; Sha = $parts[1] }
-    }
-    if ($rows.Count -eq 0) { throw 'MANIFEST.txt jest pusty' }
-    return $rows
-}
-
-function Verify-Package {
-    param($Rows)
-    $bad = 0
-    foreach ($row in $Rows) {
-        $rel = $row.Name
-        $full = Join-Path $here $rel
-        if (-not (Test-Path -LiteralPath $full)) {
-            Write-Log ('PAKIE: brak pliku ' + $rel)
-            $bad++
-            continue
-        }
-        $cur = (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash.ToLower()
-        if ($cur -ne $row.Sha) {
-            Write-Log ('PAKIE: zla suma kontrolna ' + $rel)
-            $bad++
-        }
-    }
-    if ($bad -gt 0) { throw ('Pakiet jest uszkodzony: ' + $bad + ' plik(ow) złych. Rozpakuj ponownie.') }
-    Write-Log ('Pakiet sprawdzony: ' + $Rows.Count + ' plik(ow), sumy kontrolne OK.')
-}
-
-function Find-Python {
-    if (Test-Path -LiteralPath (Join-Path $here 'narzedzia\.venv\Scripts\python.exe')) {
-        return (Join-Path $here 'narzedzia\.venv\Scripts\python.exe')
-    }
-    $cands = @('py -3', 'python')
-    foreach ($c in $cands) {
-        $ok = & $c -c "import sys; assert sys.version_info >= (3,10)" 2>$null
-        if ($LASTEXITCODE -eq 0) { return ($c -split ' ')[0] }
-    }
-    return ''
-}
-
-function Find-Iso {
-    param([string]$Hint)
-    $candidates = @()
-    if ($Hint -ne '') {
-        if (Test-Path -LiteralPath $Hint) {
-            if ((Get-Item -LiteralPath $Hint).PSIsContainer) {
-                $candidates += (Join-Path $Hint 'SLPS_258.87.iso')
-                $candidates += (Join-Path $Hint 'SLPS_258.87')
-                $candidates += (Join-Path $Hint '*.iso')
-            } else {
-                $candidates += $Hint
-            }
-        }
-    }
-    if (Test-Path -LiteralPath $pathFile) {
-        $saved = (Get-Content -LiteralPath $pathFile -TotalCount 1)
-        if ($saved) { $candidates += $saved.Trim() }
-    }
-    foreach ($root in @($defaultGame, 'Games\SUPER ROBOT WARS Z')) {
-        $candidates += (Join-Path $root 'SLPS_258.87.iso')
-        $candidates += (Join-Path $root '*.iso')
-    }
-    foreach ($candidate in $candidates) {
-        foreach ($found in @(Get-ChildItem -LiteralPath $candidate -ErrorAction SilentlyContinue)) {
-            if (-not $found.PSIsContainer) { return $found.FullName }
-        }
-    }
-    return ''
-}
-
-function Ask-Iso {
-    Write-Host ''
-    Write-Host 'Nie znalazlem oryginalnego ISO gry. Wpisz cala sciezke do pliku'
-    Write-Host 'SLPS_258.87.iso (albo przeciagnij ten plik na PATCHER.bat).'
-    for ($i = 0; $i -lt 3; $i++) {
-        $answer = Read-Host 'Sciezka'
-        if (-not $answer) { continue }
-        $answer = $answer.Trim().Trim('"')
-        if (Test-Path -LiteralPath $answer) { return $answer }
-        Write-Host 'To nie jest plik ISO — sprawdz sciezke.'
-    }
-    return ''
-}
-
-function Invoke-Patcher {
-    param([string]$Python, [string]$IsoPath, [switch]$DryRun)
-    $out = [System.IO.Path]::ChangeExtension($IsoPath, $null) + '_PL.iso'
-    $out = $out + '.iso'
-    $report = Join-Path $here 'RAPORT_BUDOWANIA.json'
-    $pyArgs = @($patcher, '--iso', $IsoPath, '--plan', $planPath, '--md-dir', $mdDir,
-                '--out', $out, '--report', $report)
-    if ($DryRun) { $pyArgs += '--dry-run' }
-    Write-Log ('Uruchamianie patchera: ' + ($pyArgs -join ' '))
-    & $Python @pyArgs
-    return $LASTEXITCODE
-}
-
-# --- main ----------------------------------------------------------------
-$rows = Read-Manifest
-Verify-Package $rows
-
-$py = Find-Python
-if (-not $py) {
-    Write-Log 'BLAD: potrzebny Python 3.10 lub nowszy z https://www.python.org/downloads/'
-    Write-Log 'Zainstaluj Pythona i uruchom ten plik ponownie.'
-    exit 1
-}
-
-if ($Tryb -eq 'cofnij') {
-    Write-Log 'Tryb cofnij: oryginalne ISO nie bylo zmieniane przez patchera.'
-    Write-Log 'Usun wygenerowany plik *_PL.iso, aby powroci do oryginalnej gry.'
-    exit 0
-}
-
-if (-not (Test-Path -LiteralPath $planPath)) {
-    Write-Log ('BLAD: brak planu ' + $planPath)
-    exit 1
-}
-if (-not (Test-Path -LiteralPath $patcher)) {
-    Write-Log ('BLAD: brak patchera ' + $patcher)
-    exit 1
-}
-
-$iso = Find-Iso $Iso
-if (-not $iso) { $iso = Ask-Iso }
-if (-not $iso) {
-    Write-Log 'BLAD: nie znaleziono oryginalnego ISO.'
-    exit 1
-}
-Write-Log ('Ustanowiono oryginalne ISO: ' + $iso)
-# remember the ISO for next time
-$iso | Out-File -LiteralPath $pathFile -Encoding UTF8
-
-$dry = [bool]($Tryb -eq 'sprawdz')
-$code = Invoke-Patcher -Python $py -IsoPath $iso -DryRun:$dry
-if ($code -eq 0) {
-    Write-Log 'Patcher zakończył się sukcesem.'
-} else {
-    Write-Log ('Patcher zakończył się kodem ' + $code + '. Sprawdź RAPORT_BUDOWANIA.json.')
-}
-exit $code
-'''
 
 README = r'''# SUPER ROBOT WARS Z — samowystarczalny polski patcher
 
@@ -295,20 +174,13 @@ oryginalnego pliku — zawsze pisze nowy, osobny ISO.
 ## Uruchomienie
 
 1. Rozpakuj folder `SRW_Z_PATCHER` na dysk.
-2. Zlokalizowaj oryginalne ISO. Możesz:
-   * przeciągnąć plik `SLPS_258.87.iso` na `PATCHER.bat`, albo
-   * uruchomić `PATCHER.bat` i wpisać pełną ścieżkę do ISO, albo
-   * umieścić ISO w `D:\Games\SUPER ROBOT WARS Z` (lub w folderze
-     zdefiniowanym w `PATCHER.ps1`).
-3. `PATCHER.bat` znajdzie ISO, uruchamia patchera i pisze
-   `SLPS_258.87_PL.iso` obok oryginału.
+2. Klikaj dwukrotnie `PATCHER.bat`. Otworzy się **okno wyboru pliku**
+   (jak w patcherze SRW OE) — wybierz swoje oryginalne `SLPS_258.87.iso`.
+   Nie musisz wpisywać ścieżki z palca.
+3. Patcher zapisuje polską wersję jako `output\SLPS_258.87_PL.iso`.
 
-## Tryby
-
-* `PATCHER.bat` — pełna instalacja (pisze patched ISO).
-* `PATCHER.bat sprawdz` — tylko audyt (`--dry-run`): oblicza wszystko,
-  ale nie pisze ISO. Sprawdź `RAPORT_BUDOWANIA.json`.
-* `PATCHER.bat cofnij` — patrz poniżej.
+> Oryginalne ISO jest **tylko czytane**, nigdy nie zmieniane. Patcher pisze
+> nowy, osobny plik.
 
 ## Co robi patcher (powierzchnie tekstu)
 
@@ -327,32 +199,31 @@ gry — tylko dane tekstowe:
 | `DATA/MTVZKNKW.BIN`      | terminy i źródła (encyklopedia) |
 | `DATA/MTV_PROS.BIN`      | narrator prologu               |
 
-Wszystkie zapisy są bezpieczne dla budżetu bajtów: zbyt długie tłumaczenia
-są odrzucane (nie przepisywane), a wiersze, które nie pasują do oryginalnej
-japońskiej, trafiają do `RAPORT_BUDOWANIA.json`. Patcher nie przypuszcza
-tekstu, żeby zapakować zapas — brak polskiego dla danego miejsca pozostaje
-puste.
+Wszystkie zapisy są bezpieczne dla budżetu bajtów: polski tekst, który
+nie zmieści się w polu (zbyt dłuższy o kilka bajtów), albo którego
+japońskie źródło nie jest w grze, jest **odrzucany** (nie przepisywany).
+Nie zgaduje się tekstu, nie przepakowuje się struktury gry. Wiersze, które
+patcher odrzucił, trafiają do `RAPORT_BUDOWANIA.json` — tam widnieją
+japońskie, również w grze.
 
 ## Weryfikacja
 
 * Każda zmiana jest odczytywana z powrotem (readback) po zapisaniu.
-* `MANIFEST.txt` przechowuje SHA-256 każdego pliku w pakiecie; patcher
-  sprawdza sumy przed startem.
-* Pełny raport: `RAPORT_BUDOWANIA.json` (w folderze patchera) oraz
-  `RAPORT_PATCHERA.txt` (na pulpicie).
+* `MANIFEST.txt` przechowuje SHA-256 każdego pliku w pakiecie.
+* Pełny raport: `output\RAPORT_BUDOWANIA.json` (w folderze patchera).
 
 ## Powrót do oryginału
 
 Oryginalne ISO **nigdy** nie jest zmieniane. Aby cofnąć, po prostu
-usuń wygenerowany plik `*_PL.iso`. `PATCHER.bat cofnij` poinformuje o tym
-i nie niczego nie usuwa.
+usuń wygenerowany plik `output\SLPS_258.87_PL.iso`.
 
 ## Pliki w pakiecie
 
-* `PATCHER.bat` / `PATCHER.ps1` — wykonanie (double-click).
+* `PATCHER.bat` — wykonanie (double-click, okno wyboru ISO).
 * `plan/patch-plan.json` — plan przetłumaczenia (24 863 wierszy).
 * `widoki/*.md` — polskie teksty zwrócenie tłumacza.
-* `narzedzia/tools/` — `build_z_patch.py` + pisarze powierzchni.
+* `narzedzia/tools/` — `build_z_patch.py`, `pick_path.py` + pisarze
+  powierzchni.
 * `narzedzia/vendor/` — wzięte z siebie narzędzia Retro-trans
   (czytelnicy i repaktoryzator ISO).
 * `MANIFEST.txt` — SHA-256 każdego pliku.
@@ -400,13 +271,9 @@ def build_package(out_dir: Path) -> Path:
     for md in sorted(WIDOKI.glob('*.md')):
         shutil.copy2(md, root / 'widoki' / md.name)
 
-    # 3. launchers
+    # 3. launcher (double-click; opens a native ISO chooser, no typed path)
     (root / 'PATCHER.bat').write_text(
-        BAT.replace('@@TRYB@@', 'instaluj').replace('@@GAME@@', GAME_DEFAULT),
-        encoding='utf-8', newline='\r\n')
-    (root / 'PATCHER.ps1').write_text(
-        PS1.replace('@@GAME@@', GAME_DEFAULT),
-        encoding='utf-8-sig', newline='\r\n')  # BOM for PowerShell 5.1
+        BAT, encoding='utf-8', newline='\r\n')
     (root / 'README.md').write_text(README, encoding='utf-8', newline='\n')
 
     # 4. manifest over every file in the package

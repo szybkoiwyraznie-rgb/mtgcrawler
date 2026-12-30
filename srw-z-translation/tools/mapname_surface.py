@@ -54,33 +54,43 @@ def apply_mapname(mapname_blob: bytes, entries, log=print):
             continue
         by_name.setdefault(_norm(name), i)
 
-    applied, skipped = 0, []
+    applied = 0
+    errors: list[tuple] = []
     for jp, pl, src in entries:
         idx = by_name.get(_norm(jp))
         if idx is None:
-            skipped.append((jp, src, 'nazwa JP nie w MAPNAME.BIN'))
+            errors.append((jp, src, 'nazwa JP nie w MAPNAME.BIN'))
             continue
         try:
             body = encode_menu(pl)
         except ValueError as exc:
-            skipped.append((jp, src, f'niekodowalne menu: {exc}'))
+            errors.append((jp, src, f'niekodowalne menu: {exc}'))
             continue
         # The record is 256 B with the name at the start — the field is
         # far larger than the JP string, so the byte budget is the record.
         if len(body) > STRIDE - 1:
-            skipped.append((jp, src,
-                            f'PL dłuższy o {len(body) - (STRIDE - 1)} bajtów '
-                            f'niż rekordu ({STRIDE - 1} B) - skróć'))
+            errors.append((jp, src,
+                           f'PL dłuższy o {len(body) - (STRIDE - 1)} bajtów '
+                           f'niż rekordu ({STRIDE - 1} B)'))
             continue
         out[idx * STRIDE:idx * STRIDE + len(body)] = body
         applied += 1
 
+    # No silent refusal: a missing JP, an unencodeable PL, or a PL that
+    # does not fit the 256 B record is a parser error — raised hard.
+    if errors:
+        for jp, src, why in errors[:20]:
+            log(f'  ERROR [{src}] {jp[:40]!r}: {why}')
+        raise SystemExit(f'MAPNAME: {len(errors)} parser error(s) — '
+                         f'żadna linijka nie została odrzucona, '
+                         f'budowa zatrzymana')
+
     if not applied:
         log(f'MAPNAME: nothing to change ({len(entries)} entries checked)')
-        return None, {'applied': 0, 'skipped': skipped}
+        return None, {'applied': 0, 'skipped': []}
     log(f'MAPNAME: {applied} map name(s) written in place, '
         f'size unchanged ({len(out)} B)')
-    info = {'applied': applied, 'skipped': skipped}
+    info = {'applied': applied, 'skipped': []}
     return bytes(out), info
 
 

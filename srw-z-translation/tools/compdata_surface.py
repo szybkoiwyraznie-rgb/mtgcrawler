@@ -92,17 +92,22 @@ def load_record_bytes(blob: bytes) -> bytes:
     return bytes(items[0][1])
 
 
-def _apply_to_pool_string(text: str, pl_lines: dict[int, str]) -> str:
-    """Rebuild one pool string with the given lines replaced.
+def _apply_to_pool_string(raw: bytes, pl_lines: dict[int, str]) -> bytes:
+    """Rebuild one pool string (CP932 bytes) with the given lines replaced.
 
-    ``pl_lines`` maps line index -> Polish replacement.  Lines not
-    listed stay verbatim.
+    ``pl_lines`` maps line index -> Polish replacement (str).  Each PL
+    line is menu-encoded to bytes (the pool string is a menu string, so
+    Polish letters use the private atlas codes, not raw CP932).  Lines not
+    listed stay verbatim.  Returns the rebuilt CP932 byte string.
     """
-    lines = text.split('\n')
+    lines = raw.split(b'\n')
     out = []
     for i, line in enumerate(lines):
-        out.append(pl_lines.get(i, line))
-    return '\n'.join(out)
+        if i in pl_lines:
+            out.append(encode_menu(pl_lines[i]))
+        else:
+            out.append(line)
+    return b'\n'.join(out)
 
 
 def apply_compdata(compdata_blob: bytes, entries, log=print):
@@ -143,8 +148,12 @@ def apply_compdata(compdata_blob: bytes, entries, log=print):
     for jp, pl, src in entries:
         jp_lines = jp.split('\n')
         if len(jp_lines) == 1:
-            # whole-string shape first; if the single line is a line of
-            # multi-line strings, fall through to line-wise matching.
+            # A single-line JP is first matched as a whole pool string.  If
+            # it is not a whole string, it is a line of one or more
+            # multi-line pool strings; the same PL is written to every
+            # string that contains the line (identical JP line = identical
+            # PL by contract).  A line already written with a DIFFERENT PL
+            # is a genuine conflict and is reported as a parser error.
             offsets = by_text.get(_norm(jp))
             if offsets:
                 try:
@@ -157,10 +166,10 @@ def apply_compdata(compdata_blob: bytes, entries, log=print):
                         replace[off] = body
                         applied += 1
                 continue
-            if _norm(jp) not in by_line:
+            targets = by_line.get(_norm(jp))
+            if not targets:
                 skipped.append((jp, src, 'tekst JP nie w poolu COMPDATA'))
                 continue
-            targets = by_line[_norm(jp)]
             try:
                 body = encode_menu(pl)
             except ValueError as exc:
@@ -215,19 +224,31 @@ def apply_compdata(compdata_blob: bytes, entries, log=print):
 
     # rebuild every touched pool string
     for off, lr in line_repl.items():
-        text = by_off[off].decode('cp932')
-        new_text = _apply_to_pool_string(text, lr)
         try:
-            body = new_text.encode('cp932')
-        except UnicodeEncodeError:
-            skipped.append((text[:40], 'line-wise',
-                            'zestawienie linii niekodowalne cp932'))
+            body = _apply_to_pool_string(by_off[off], lr)
+        except ValueError as exc:
+            # A PL line that cannot be menu-encoded is a build error, not a
+            # refusal — it is raised hard below.
+            skipped.append((by_off[off][:40].decode('cp932', errors='replace'),
+                            'line-wise', f'niekodowalne menu: {exc}'))
             continue
         replace[off] = body
 
+    # No silent refusal: a JP not in the pool, an unencodeable PL, or a
+    # conflict is a parser error (the JP text in the MD comes from the
+    # game, so it must be present; routing already sends each entry to the
+    # surface that holds its JP).  Anything left here is a genuine
+    # mismatch — raise hard, never drop.
+    if skipped:
+        for jp, src, why in skipped[:20]:
+            log(f'  ERROR [{src}] {jp[:40]!r}: {why}')
+        raise SystemExit(f'COMPDATA: {len(skipped)} parser error(s) — '
+                         f'żadna linijka nie została odrzucona, '
+                         f'budowa zatrzymana')
+
     if not replace:
         log(f'COMPDATA: nothing to change ({len(entries)} entries checked)')
-        return None, {'applied': 0, 'skipped': skipped}
+        return None, {'applied': 0, 'skipped': []}
 
     new_rec, plan = cpool.repack(rec, replace)
     grown = sum(len(b) - len(by_off[off])
@@ -242,7 +263,7 @@ def apply_compdata(compdata_blob: bytes, entries, log=print):
         raise SystemExit('COMPDATA readback failed after recompress')
     log(f'COMPDATA: recompressed {len(compdata_blob)} -> {len(blob)} B '
         f'(greedy), readback OK')
-    info = {'applied': applied, 'skipped': skipped,
+    info = {'applied': applied, 'skipped': [],
             'grown': grown, 'free': plan['free'],
             'new_size': len(blob)}
     return blob, info

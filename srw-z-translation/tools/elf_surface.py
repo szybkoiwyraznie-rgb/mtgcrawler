@@ -3,19 +3,25 @@
 """ELF surface — write Polish UI strings into the boot ELF (SLPS_258.87).
 
 The boot ELF carries UI / system strings as plain CP932 (SJIS) fields in
-place.  Each field's byte budget is the exact byte length of the original
-JP string: the game reads a fixed-size field and there are no pointers to
-rewrite, so a replacement must never exceed the original byte length
-(this is the byte-budget-safe in-place pattern of the vendored
-``patch.py`` ``Patcher.replace``).  The ELF member is replaced wholesale
-by :func:`iso_pack.patch_iso`, but since every write is in-place at the
-same length, the image size never changes.
+place.  Each field is the JP bytes followed by a NUL, then a run of NUL
+slack before the next non-NUL byte.  The game reads the field in place and
+there are no per-string pointers to rewrite, so a replacement may not
+cross the next non-NUL byte — but it MAY GROW into the NUL slack that
+follows the field.  The available budget for a field is therefore
+``len(jp_bytes) + slack``: a Polish string longer than the JP but no
+longer than the field+slack is written in full (relocated into the slack);
+a string that does not even fit the slack is a PARSER ERROR (an inline
+field has no pointer to repoint), raised hard.  A JP string not found in
+the ELF, an unencodeable PL, or a JP mapping to several PL texts are also
+parser errors — nothing is silently dropped.  The ELF member is replaced
+wholesale by :func:`iso_pack.patch_iso`; writes never cross a field
+boundary so the image size never changes.
 
 The translation source is ``08_interfejs.md``.  Only the entries whose JP
 text is actually present in the ELF are written here; the UI entries that
 live in the COMPDATA pool or in STAGE are routed to their own surfaces.
 Strings are menu-encoded (:func:`apply_pl_robots.encode_menu`) and
-NUL-padded to the JP byte length.
+NUL-padded.
 
 A JP string may occur many times in the ELF — both as a standalone
 NUL-terminated field and as a substring inside a longer string.  Only
@@ -90,52 +96,74 @@ def apply_elf(elf_blob: bytes, entries, log=print):
     for e in entries:
         by_jp.setdefault(e['jp'].encode('cp932'), []).append(e)
 
-    # Resolve every JP group to (pl, enc, budget) or a skip, and find all
+    # Resolve every JP group to (pl, enc) or an error, and find all
     # standalone field offsets on the ORIGINAL data — before any write, so
     # a written PL can never create a spurious match for a later group.
-    writes: list[tuple[int, bytes, int]] = []  # (off, enc, budget)
-    skipped: list[tuple] = []
+    #
+    # Each standalone field is the JP bytes followed by a NUL, then a run of
+    # NUL slack before the next non-NUL byte. The field may GROW into that
+    # slack: the write region is [off, next_non_nul), so the available
+    # budget is len(jp_bytes) + slack. A Polish string longer than the JP
+    # but no longer than the field+slack is written in full (relocated into
+    # the slack); a string that does not even fit the slack is a parser
+    # error (the inline field has no pointer to repoint), raised hard.
+    writes: list[tuple[int, bytes, int]] = []  # (off, enc, avail)
+    errors: list[tuple] = []
     for jp_bytes, es in by_jp.items():
         pls = [e['pl'] for e in es]
         if len(set(pls)) > 1:
-            skipped.append((es[0]['n'], es[0]['jp'][:40],
-                            'konflikt: różne PL dla tego samego JP'))
+            errors.append((es[0]['n'], es[0]['jp'][:40],
+                           'konflikt: różne PL dla tego samego JP'))
             continue
         pl = pls[0]
         try:
             enc = encode_menu(pl)
         except ValueError as exc:
-            skipped.append((es[0]['n'], es[0]['jp'][:40],
-                            f'niekodowalne menu: {exc}'))
-            continue
-        budget = len(jp_bytes)
-        if len(enc) > budget:
-            skipped.append((es[0]['n'], es[0]['jp'][:40],
-                            f'za długie: {len(enc)} > {budget} B'))
+            errors.append((es[0]['n'], es[0]['jp'][:40],
+                           f'niekodowalne menu: {exc}'))
             continue
         for off in _find_all(elf_blob, jp_bytes):
-            end = off + budget
+            end = off + len(jp_bytes)
             # standalone field = JP bytes followed by a NUL boundary
             if end >= len(elf_blob) or elf_blob[end] != 0:
                 continue
-            writes.append((off, enc, budget))
+            # measure the NUL slack after the field, up to the next non-NUL
+            slack = 0
+            k = end + 1
+            while k < len(elf_blob) and elf_blob[k] == 0:
+                slack += 1
+                k += 1
+            avail = len(jp_bytes) + slack  # PL must fit (PL+NUL within field+slack)
+            if len(enc) > avail:
+                errors.append((es[0]['n'], es[0]['jp'][:40],
+                               f'za długie: {len(enc)} > {avail} B (field+slack)'))
+                continue
+            writes.append((off, enc, avail))
+
+    # No silent refusal: a JP/PL that cannot be placed is a parser error.
+    if errors:
+        for n, jp, why in errors[:20]:
+            log(f'  ERROR [{n}] {jp!r}: {why}')
+        raise SystemExit(f'ELF: {len(errors)} parser error(s) — '
+                         f'żadna linijka nie została odrzucona, '
+                         f'budowa zatrzymana')
 
     applied = len(writes)
-    for off, enc, budget in writes:
-        data[off:off + budget] = enc + b'\x00' * (budget - len(enc))
+    for off, enc, avail in writes:
+        data[off:off + avail] = enc + b'\x00' * (avail - len(enc))
 
     if applied == 0:
         log(f'ELF: nothing to change ({len(entries)} UI entries checked)')
-        return None, {'applied': 0, 'skipped': skipped}
+        return None, {'applied': 0, 'skipped': []}
 
     new_blob = bytes(data)
     # readback: every applied PL string must be at its offset
-    for off, enc, budget in writes:
+    for off, enc, avail in writes:
         if new_blob[off:off + len(enc)] != enc:
             raise SystemExit(f'ELF readback failed at offset {off}')
-    log(f'ELF: {applied} UI string(s) written in place, '
+    log(f'ELF: {applied} UI string(s) written (in-place/slack-grown), '
         f'{len(entries)} entries checked, readback OK')
-    info = {'applied': applied, 'skipped': skipped,
+    info = {'applied': applied, 'skipped': [],
             'new_size': len(new_blob)}
     return new_blob, info
 

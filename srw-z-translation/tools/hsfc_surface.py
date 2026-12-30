@@ -78,28 +78,39 @@ def apply_hsfc(hsfc_blob: bytes, entries, log=print):
         by_norm.setdefault(_norm(txt), []).append(i)
 
     repl: dict[int, bytes] = {}
-    applied, skipped = 0, []
+    applied = 0
+    errors: list[tuple] = []
     for jp, pl, src in entries:
         targets = by_norm.get(_norm(jp))
         if not targets:
-            skipped.append((jp, src, 'linia JP nie w HSFC.BIN'))
+            errors.append((jp, src, 'linia JP nie w HSFC.BIN'))
             continue
         try:
             body = encode_menu(pl)
         except ValueError as exc:
-            skipped.append((jp, src, f'niekodowalne menu: {exc}'))
+            errors.append((jp, src, f'niekodowalne menu: {exc}'))
             continue
         for i in targets:
             if i in repl and repl[i] != body:
-                skipped.append((jp, src,
-                                f'konflikt: linia {i} nadpisana innym PL'))
+                errors.append((jp, src,
+                               f'konflikt: linia {i} nadpisana innym PL'))
                 continue
             repl[i] = body
             applied += 1
 
+    # No silent refusal: a missing JP, an unencodeable PL, or a conflict
+    # is a parser error — raised hard. (HSFC already relocates longer
+    # text: the record is rebuilt and recompressed, no byte budget.)
+    if errors:
+        for jp, src, why in errors[:20]:
+            log(f'  ERROR [{src}] {jp[:40]!r}: {why}')
+        raise SystemExit(f'HSFC: {len(errors)} parser error(s) — '
+                         f'żadna linijka nie została odrzucona, '
+                         f'budowa zatrzymana')
+
     if not repl:
         log(f'HSFC: nothing to change ({len(entries)} entries checked)')
-        return None, {'applied': 0, 'skipped': skipped}
+        return None, {'applied': 0, 'skipped': []}
 
     new_lines = []
     for i, line in enumerate(lines):
@@ -130,7 +141,7 @@ def apply_hsfc(hsfc_blob: bytes, entries, log=print):
         raise SystemExit('HSFC readback failed after recompress')
     log(f'HSFC: {applied} synopsis line(s) written, region '
         f'{len(region)} -> {len(new_region)} B, readback OK')
-    info = {'applied': applied, 'skipped': skipped,
+    info = {'applied': applied, 'skipped': [],
             'new_size': len(out)}
     return bytes(out), info
 

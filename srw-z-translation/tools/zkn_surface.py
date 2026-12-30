@@ -128,21 +128,23 @@ def _build_payload(header: bytes, data_chunks, tail: bytes) -> bytes:
 
 
 def _rebuild_record(rec: bytes, chfn_idx: dict, chnn_idx: dict,
-                    skip_acc: list) -> tuple[bytes, dict]:
-    """Rebuild one CHAR record with Polish CHFN/CHNN.
+                    prdc_idx: dict, skip_acc: list) -> tuple[bytes, dict]:
+    """Rebuild one CHAR record with Polish CHFN/CHNN/PRDC.
 
-    ``chfn_idx`` / ``chnn_idx`` map normalized JP -> list of PL texts.
-    CHFN (character name): the same JP in several records is the same
-    character, so its PL is reused for every record.  CHNN (alias):
-    distinct PL values are consumed in record order; when they run out
-    the record is left JP and reported.
+    ``chfn_idx`` / ``chnn_idx`` / ``prdc_idx`` map normalized JP -> list of
+    PL texts.  CHFN (character name): the same JP in several records is the
+    same character, so its PL is reused for every record.  CHNN (alias):
+    distinct PL values are consumed in record order; when they run out the
+    record is left JP and reported.  PRDC (series name): the same JP series
+    in several records reuses the single PL (a series name is a dictionary
+    spelling, identical PL by contract).
     """
     size = struct.unpack_from('<I', rec, SZ_OFF)[0]
     payload = rec[REC_HEADER:REC_HEADER + size]
     plain = zkn.deobf(payload)
     header, data_chunks, tail = _parse_chunks(plain)
 
-    info = {'chfn': 0, 'chnn': 0}
+    info = {'chfn': 0, 'chnn': 0, 'prdc': 0}
     new_chunks: list[tuple[str, bytes]] = []
     chfn_jp = chnn_jp = None
     for tag, data in data_chunks:
@@ -150,9 +152,9 @@ def _rebuild_record(rec: bytes, chfn_idx: dict, chnn_idx: dict,
             chfn_jp = _norm(_decode(data))
         elif tag == 'CHNN':
             chnn_jp = _norm(_decode(data))
-        if tag in ('CHFN', 'CHNN'):
+        if tag in ('CHFN', 'CHNN', 'PRDC'):
             jp = _norm(_decode(data))
-            idx = chfn_idx if tag == 'CHFN' else chnn_idx
+            idx = {'CHFN': chfn_idx, 'CHNN': chnn_idx, 'PRDC': prdc_idx}[tag]
             pls = idx.get(jp)
             if not pls:
                 new_chunks.append((tag, data))
@@ -163,6 +165,15 @@ def _rebuild_record(rec: bytes, chfn_idx: dict, chnn_idx: dict,
                 try:
                     new_chunks.append((tag, encode_menu(pl)))
                     info['chfn'] += 1
+                except ValueError as exc:
+                    skip_acc.append((jp, tag, f'niekodowalne menu: {exc}'))
+                    new_chunks.append((tag, data))
+            elif tag == 'PRDC':
+                # series name: dictionary spelling, single PL reused
+                pl = pls[0]
+                try:
+                    new_chunks.append((tag, encode_menu(pl)))
+                    info['prdc'] += 1
                 except ValueError as exc:
                     skip_acc.append((jp, tag, f'niekodowalne menu: {exc}'))
                     new_chunks.append((tag, data))
@@ -201,13 +212,18 @@ def _rebuild_record(rec: bytes, chfn_idx: dict, chnn_idx: dict,
     return bytes(new_rec), info
 
 
-def apply_zkn(zkn_blob: bytes, postac_entries, alias_entries, log=print):
+def apply_zkn(zkn_blob: bytes, postac_entries, alias_entries,
+              series_entries=None, log=print):
     """Patch a ZKN (MtVZknPt.bin) blob in memory.
 
     ``postac_entries`` / ``alias_entries`` are lists of
-    ``(jp_text, pl_text, source)``.  Returns ``(new_blob, info)``;
+    ``(jp_text, pl_text, source)`` for the CHFN / CHNN chunks.
+    ``series_entries`` (optional) is the same shape for the PRDC chunk —
+    the series name of each character record.  Returns ``(new_blob, info)``;
     ``new_blob`` is None when nothing changed.
     """
+    series_entries = series_entries or []
+
     def _index(entries):
         idx: dict[str, list[str]] = {}
         for jp, pl, _src in entries:
@@ -216,6 +232,7 @@ def apply_zkn(zkn_blob: bytes, postac_entries, alias_entries, log=print):
 
     chfn_idx = _index(postac_entries)
     chnn_idx = _index(alias_entries)
+    prdc_idx = _index(series_entries)
     _chnn_cursor.clear()
     _chnn_assigned.clear()
 
@@ -226,22 +243,26 @@ def apply_zkn(zkn_blob: bytes, postac_entries, alias_entries, log=print):
             raise SystemExit('ZKN: corrupt banlz record in archive')
         recs.append(bytes(data))
 
-    total_chfn = total_chnn = 0
+    total_chfn = total_chnn = total_prdc = 0
     all_skip: list[tuple] = []
     changed = False
     new_recs = []
     for rec in recs:
-        new_rec, info = _rebuild_record(rec, chfn_idx, chnn_idx, all_skip)
+        new_rec, info = _rebuild_record(
+            rec, chfn_idx, chnn_idx, prdc_idx, all_skip)
         total_chfn += info['chfn']
         total_chnn += info['chnn']
-        if info['chfn'] or info['chnn']:
+        total_prdc += info['prdc']
+        if info['chfn'] or info['chnn'] or info['prdc']:
             changed = True
         new_recs.append(new_rec)
 
     if not changed:
         log(f'ZKN: nothing to change ({len(postac_entries)} postać, '
-            f'{len(alias_entries)} alias checked)')
-        return None, {'applied': 0, 'chfn': 0, 'chnn': 0, 'skipped': all_skip}
+            f'{len(alias_entries)} alias, {len(series_entries)} series '
+            f'checked)')
+        return None, {'applied': 0, 'chfn': 0, 'chnn': 0, 'prdc': 0,
+                      'skipped': all_skip}
 
     # rebuild the archive: recompress every record (greedy; the member is
     # replaced wholesale by patch_iso, so records need not fit their
@@ -257,10 +278,11 @@ def apply_zkn(zkn_blob: bytes, postac_entries, alias_entries, log=print):
     for i, (_hdr, data) in enumerate(chk):
         if bytes(data) != new_recs[i]:
             raise SystemExit(f'ZKN readback failed at record {i}')
-    log(f'ZKN: {total_chfn} CHFN + {total_chnn} CHNN name(s) written, '
-        f'{len(recs)} records, readback OK')
-    info = {'applied': total_chfn + total_chnn, 'chfn': total_chfn,
-            'chnn': total_chnn, 'skipped': all_skip, 'new_size': len(out)}
+    log(f'ZKN: {total_chfn} CHFN + {total_chnn} CHNN + {total_prdc} PRDC '
+        f'name(s) written, {len(recs)} records, readback OK')
+    info = {'applied': total_chfn + total_chnn + total_prdc,
+            'chfn': total_chfn, 'chnn': total_chnn, 'prdc': total_prdc,
+            'skipped': all_skip, 'new_size': len(out)}
     return bytes(out), info
 
 
@@ -290,6 +312,38 @@ def parse_postacie_md(md_text: str):
                     alias.append((cur['jp'].strip(), pl, '00_postacie.md'))
             cur = None
     return postac, alias
+
+
+def parse_roboty_md(md_text: str):
+    """Parse 03_roboty.md into (series_entries, robot_entries).
+
+    ``[Seria]`` entries carry the series name — they live in the ZKN
+    PRDC chunk, so they are returned as ``series_entries``.
+    ``[Robot]`` entries carry the robot (mecha) name — they live in the
+    COMPDATA pool, so they are returned as ``robot_entries``.  Each entry
+    is ``(jp, pl, source)`` for filled PL fields.
+    """
+    series, robots = [], []
+    cur = None
+    for line in md_text.splitlines():
+        m = re.match(r'^(\d+)\. \[(Seria|Robot)\]', line)
+        if m:
+            cur = {'kind': m.group(2)}
+            continue
+        m = re.match(r'^   JP: (.+)$', line)
+        if m and cur is not None:
+            cur['jp'] = m.group(1)
+            continue
+        m = re.match(r'^   PL: (.*)$', line)
+        if m and cur is not None:
+            pl = m.group(1).strip()
+            if pl:
+                if cur['kind'] == 'Seria':
+                    series.append((cur['jp'].strip(), pl, '03_roboty.md'))
+                else:
+                    robots.append((cur['jp'].strip(), pl, '03_roboty.md'))
+            cur = None
+    return series, robots
 
 
 if __name__ == '__main__':
