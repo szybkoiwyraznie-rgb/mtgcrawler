@@ -73,7 +73,7 @@ import re as _re
 # (the JP pool text itself carries them, e.g. '％', '＜', '－'); they
 # are encodable as cp932 two-byte sequences and are NOT menu control
 # codes, so Polish text may keep them verbatim.
-_EXTRA_OK = _re.compile(r'[\uFF00-\uFF65\u3001-\u303F\u2018-\u201F\u2014\u2015\u2025-\u2027\u00B7]')
+_EXTRA_OK = _re.compile(r'[\uFF00-\uFF65\u3001-\u303F\u30FB\u2018-\u201F\u2014\u2015\u2025-\u2027\u00B7]')
 
 
 def encode_menu(text: str) -> bytes:

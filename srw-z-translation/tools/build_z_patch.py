@@ -53,6 +53,8 @@ import srvc_surface  # noqa: E402
 import mapname_surface  # noqa: E402
 import hsfc_surface  # noqa: E402
 import zkn_surface  # noqa: E402
+import elf_surface  # noqa: E402
+import kw_surface  # noqa: E402
 
 # ISO member paths (owner tree, upper-case identifiers in the image).
 STAGE_MEMBER = 'DATA/STAGE.BIN'
@@ -62,6 +64,7 @@ SRVC_SEG_MEMBER = 'BTL/SRVC.SEG'
 MAPNAME_MEMBER = 'MAP/MAPNAME.BIN'
 HSFC_MEMBER = 'DATA/HSFC.BIN'
 ZKN_PT_MEMBER = 'DATA/MTVZKNPT.BIN'
+ZKN_KW_MEMBER = 'DATA/MTVZKNKW.BIN'
 ELF_MEMBER = 'SLPS_258.87'
 ZKN_MEMBERS = ('DATA/MTVZKNKW.BIN', 'DATA/MTVZKNPT.BIN', 'DATA/MTVZKNRT.BIN')
 PROS_MEMBER = 'DATA/MTV_PROS.BIN'
@@ -328,6 +331,79 @@ def run(args):
         log('  00_postacie.md not found — skipping ZKN surface')
         report['surfaces']['MTVZKNPT.BIN'] = {'applied': False,
                                              'error': 'no 00_postacie.md'}
+
+    # --- ZKN KW (encyclopedia terms & sources, MtVZknKW.bin) -------------
+    log('\n[surface] DATA/MTVZKNKW.BIN — encyclopedia terms & sources')
+    md_09 = md_dir / '09_encyklopedia.md'
+    md_07 = md_dir / '07_przedmioty.md'
+    kw_word_entries: list = []
+    kw_srce_entries: list = []
+    if md_09.exists():
+        kw_word_entries, kw_srce_entries = kw_surface.parse_encyklopedia_md(
+            md_09.read_text(encoding='utf-8'))
+    if md_07.exists():
+        # supplement WORD from 07 (entries whose JP is a KW WORD); the
+        # KW terms overlap the part-name list in 07_przedmioty.md
+        known_words = {jp for jp, _pl, _s in kw_word_entries}
+        for e in stage_apply.parse_md_pl(md_07.read_text(encoding='utf-8')):
+            if e.get('pl') and e['jp_body'].strip() not in known_words:
+                kw_word_entries.append((e['jp_body'].strip(),
+                                        e['pl'].strip(), '07_przedmioty.md'))
+    log(f'  {len(kw_word_entries)} word, {len(kw_srce_entries)} srce entries')
+    try:
+        kw_blob = iso_pack.read_member(iso, ZKN_KW_MEMBER)
+    except ValueError as exc:
+        log(f'  MTVZKNKW.BIN not in ISO: {exc}')
+        report['surfaces']['MTVZKNKW.BIN'] = {'applied': False,
+                                              'error': str(exc)}
+    else:
+        kw_new, kw_info = kw_surface.apply_kw(
+            kw_blob, kw_word_entries, kw_srce_entries, log=log)
+        report['refused'].extend(
+            {'file': '07/09', 'jp': jp[:80], 'tag': tag, 'reason': why}
+            for jp, tag, why in kw_info['skipped'])
+        report['surfaces']['MTVZKNKW.BIN'] = {
+            'applied': kw_new is not None,
+            'word': kw_info.get('word', 0),
+            'srce': kw_info.get('srce', 0),
+            'skipped': len(kw_info['skipped']),
+            'new_size': kw_info.get('new_size')}
+        if kw_new is not None:
+            patch[ZKN_KW_MEMBER] = kw_new
+            log(f'  MTVZKNKW.BIN patched: {len(kw_blob)} -> {len(kw_new)} B')
+
+    # --- SLPS_258.87 (boot ELF UI strings, in-place SJIS) ------------------
+    log('\n[surface] SLPS_258.87 — boot ELF UI strings')
+    md_08 = md_dir / '08_interfejs.md'
+    if md_08.exists():
+        elf_entries = elf_surface.parse_interfejs_md(
+            md_08.read_text(encoding='utf-8'))
+        log(f'  {len(elf_entries)} filled UI entries')
+        try:
+            elf_blob = iso_pack.read_member(iso, ELF_MEMBER)
+        except ValueError as exc:
+            log(f'  SLPS_258.87 not in ISO: {exc}')
+            report['surfaces']['SLPS_258.87'] = {'applied': False,
+                                                 'error': str(exc)}
+        else:
+            elf_new, elf_info = elf_surface.apply_elf(
+                elf_blob, elf_entries, log=log)
+            report['refused'].extend(
+                {'file': '08_interfejs.md', 'element': n, 'jp': jp,
+                 'reason': why}
+                for n, jp, why in elf_info['skipped'])
+            report['surfaces']['SLPS_258.87'] = {
+                'applied': elf_new is not None,
+                'written': elf_info.get('applied', 0),
+                'skipped': len(elf_info['skipped']),
+                'new_size': elf_info.get('new_size')}
+            if elf_new is not None:
+                patch[ELF_MEMBER] = elf_new
+                log(f'  SLPS_258.87 patched: {len(elf_blob)} -> {len(elf_new)} B')
+    else:
+        log('  08_interfejs.md not found — skipping ELF surface')
+        report['surfaces']['SLPS_258.87'] = {'applied': False,
+                                             'error': 'no 08_interfejs.md'}
 
     if args.dry_run:
         log('\n--dry-run: skipping ISO write.')
