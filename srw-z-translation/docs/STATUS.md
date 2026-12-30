@@ -14,7 +14,8 @@ separate completed translation project.
 - Real-input diagnostics bound 14,212 entries with zero source mismatches and
   matched 13,700 planned rows exactly; one known token-count quarantine remains.
 - Raw pointer/stream candidates are not speaker ownership evidence. Without
-  explicitly validated links, speaker labels remain unresolved.
+  explicitly validated links, speaker labels remain unresolved. Raw diagnostics
+  are preserved under `diagnostics/pl1/` with provisional-only warnings.
 - Provisional `reading/` output, ZIPs, stale patch plans and quarantine files are
   included only as unaccepted handoff artifacts. No PL1 patch, image or PCSX2
   runtime validation is claimed; ISO binaries remain excluded.

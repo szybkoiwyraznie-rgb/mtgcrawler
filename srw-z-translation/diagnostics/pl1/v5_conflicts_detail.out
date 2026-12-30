@@ -1,0 +1,157 @@
+conflicts 31
+
+ 0 0x21c80 entry ('00-system.md', 1, 506) text 'タルホ\n「ったく！\u3000こんな所で中断だなんて\n\u3000やる事がハンパなのよ！」'
+  0x170d0 op/ctx/var/id 6 1 1 656 table {'id': 656, 'given': 'タルホ', 'surname': 'ユーキ', 'alias': 'タルホ', 'char_index': 363, 'other_index': 608} zkn ('タルホ・ユーキ', 'タルホ')
+  0x175b0 op/ctx/var/id 6 1 1 657 table {'id': 657, 'given': 'タルホ', 'surname': 'ユーキ', 'alias': 'タルホ', 'char_index': 364, 'other_index': 608} zkn ('タルホ・ユーキ', 'タルホ')
+
+ 0 0x21d40 entry ('00-system.md', 1, 508) text 'タルホ\n「でもぉ…」'
+  0x171d0 op/ctx/var/id 6 3 1 656 table {'id': 656, 'given': 'タルホ', 'surname': 'ユーキ', 'alias': 'タルホ', 'char_index': 363, 'other_index': 608} zkn ('タルホ・ユーキ', 'タルホ')
+  0x176b0 op/ctx/var/id 6 3 1 657 table {'id': 657, 'given': 'タルホ', 'surname': 'ユーキ', 'alias': 'タルホ', 'char_index': 364, 'other_index': 608} zkn ('タルホ・ユーキ', 'タルホ')
+
+ 0 0x21e30 entry ('00-system.md', 1, 511) text 'タルホ\n「さっすが、リーダー！\n\u3000心とオデコが広い！」'
+  0x17350 op/ctx/var/id 6 4 1 656 table {'id': 656, 'given': 'タルホ', 'surname': 'ユーキ', 'alias': 'タルホ', 'char_index': 363, 'other_index': 608} zkn ('タルホ・ユーキ', 'タルホ')
+  0x17830 op/ctx/var/id 6 4 1 657 table {'id': 657, 'given': 'タルホ', 'surname': 'ユーキ', 'alias': 'タルホ', 'char_index': 364, 'other_index': 608} zkn ('タルホ・ユーキ', 'タルホ')
+
+ 0 0x21eb0 entry ('00-system.md', 1, 513) text 'タルホ\n「プレイヤーのみんな！\n\u3000なるべく早く戻ってきてね」'
+  0x17450 op/ctx/var/id 6 4 1 656 table {'id': 656, 'given': 'タルホ', 'surname': 'ユーキ', 'alias': 'タルホ', 'char_index': 363, 'other_index': 608} zkn ('タルホ・ユーキ', 'タルホ')
+  0x17930 op/ctx/var/id 6 4 1 657 table {'id': 657, 'given': 'タルホ', 'surname': 'ユーキ', 'alias': 'タルホ', 'char_index': 364, 'other_index': 608} zkn ('タルホ・ユーキ', 'タルホ')
+
+ 0 0x21ef0 entry ('00-system.md', 1, 514) text 'タルホ\n「そうしないと、ホランドのオデコが\n\u3000益々広くなっちゃうから！」'
+  0x174d0 op/ctx/var/id 6 4 1 656 table {'id': 656, 'given': 'タルホ', 'surname': 'ユーキ', 'alias': 'タルホ', 'char_index': 363, 'other_index': 608} zkn ('タルホ・ユーキ', 'タルホ')
+  0x179b0 op/ctx/var/id 6 4 1 657 table {'id': 657, 'given': 'タルホ', 'surname': 'ユーキ', 'alias': 'タルホ', 'char_index': 364, 'other_index': 608} zkn ('タルホ・ユーキ', 'タルホ')
+
+ 0 0x22370 entry ('00-system.md', 1, 528) text 'エウレカ\n「ちょっと…ウザイかも…」'
+  0x18170 op/ctx/var/id 6 0 1 645 table {'id': 645, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x184d0 op/ctx/var/id 6 0 1 646 table {'id': 646, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 356, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x18830 op/ctx/var/id 6 0 1 647 table {'id': 647, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 357, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+
+ 0 0x23a50 entry ('00-system.md', 1, 604) text 'エィナ\n「あのぉ、琉菜様…。電源がオフになって\n\u3000いる間はゲームが進行する事はないので\n\u3000そのような心配はなさらなくても…」'
+  0x1b2b0 op/ctx/var/id 6 3 1 567 table {'id': 567, 'given': 'エィナ', 'surname': '', 'alias': 'エィナ', 'char_index': 302, 'other_index': 530} zkn ('エィナ', 'エィナ')
+  0x1b790 op/ctx/var/id 6 3 1 568 table {'id': 568, 'given': 'エィナ', 'surname': '', 'alias': 'エィナ', 'char_index': 303, 'other_index': 531} zkn ('エィナ', 'エィナ')
+
+ 0 0x23c10 entry ('00-system.md', 1, 610) text 'エィナ\n「次回も皆様のプレイを」'
+  0x1b5b0 op/ctx/var/id 6 4 1 567 table {'id': 567, 'given': 'エィナ', 'surname': '', 'alias': 'エィナ', 'char_index': 302, 'other_index': 530} zkn ('エィナ', 'エィナ')
+  0x1ba90 op/ctx/var/id 6 4 1 568 table {'id': 568, 'given': 'エィナ', 'surname': '', 'alias': 'エィナ', 'char_index': 303, 'other_index': 531} zkn ('エィナ', 'エィナ')
+
+ 0 0x23c30 entry ('00-system.md', 1, 611) text 'エィナ\n「お世話しまぁ～す」'
+  0x1b630 op/ctx/var/id 6 4 1 567 table {'id': 567, 'given': 'エィナ', 'surname': '', 'alias': 'エィナ', 'char_index': 302, 'other_index': 530} zkn ('エィナ', 'エィナ')
+  0x1bb10 op/ctx/var/id 6 4 1 568 table {'id': 568, 'given': 'エィナ', 'surname': '', 'alias': 'エィナ', 'char_index': 303, 'other_index': 531} zkn ('エィナ', 'エィナ')
+
+ 0 0x23cb0 entry ('00-system.md', 1, 613) text 'サンドマン\n「いや、それはプレイヤー諸君も\n\u3000わかっていよう。だが、己の\n\u3000大切なもののために中断するその勇気…」'
+  0x1bc70 op/ctx/var/id 6 0 1 572 table {'id': 572, 'given': 'サンドマン', 'surname': 'サンドマン', 'alias': 'クライン', 'char_index': 305, 'other_index': 534} zkn ('クライン・サンドマン', 'サンドマン')
+  0x1bfd0 op/ctx/var/id 6 0 1 573 table {'id': 573, 'given': 'サンドマン', 'surname': 'サンドマン', 'alias': 'クライン', 'char_index': 305, 'other_index': 535} zkn ('クライン・サンドマン', 'サンドマン')
+
+ 0 0x23d20 entry ('00-system.md', 1, 614) text 'サンドマン\n「私はそこに魂の美を見た」'
+  0x1bcf0 op/ctx/var/id 6 4 1 572 table {'id': 572, 'given': 'サンドマン', 'surname': 'サンドマン', 'alias': 'クライン', 'char_index': 305, 'other_index': 534} zkn ('クライン・サンドマン', 'サンドマン')
+  0x1c050 op/ctx/var/id 6 4 1 573 table {'id': 573, 'given': 'サンドマン', 'surname': 'サンドマン', 'alias': 'クライン', 'char_index': 305, 'other_index': 535} zkn ('クライン・サンドマン', 'サンドマン')
+
+ 0 0x23d70 entry ('00-system.md', 1, 616) text 'サンドマン\n「プレイヤーの諸君、私は君達を信じる。\n\u3000電源ＯＦＦによってもたらされた暗黒に\n\u3000君達が再び光をもたらす事を…」'
+  0x1bdf0 op/ctx/var/id 6 0 1 572 table {'id': 572, 'given': 'サンドマン', 'surname': 'サンドマン', 'alias': 'クライン', 'char_index': 305, 'other_index': 534} zkn ('クライン・サンドマン', 'サンドマン')
+  0x1c150 op/ctx/var/id 6 0 1 573 table {'id': 573, 'given': 'サンドマン', 'surname': 'サンドマン', 'alias': 'クライン', 'char_index': 305, 'other_index': 535} zkn ('クライン・サンドマン', 'サンドマン')
+
+ 0 0x23df0 entry ('00-system.md', 1, 617) text 'サンドマン\n「その時まで、儚き堕天使達に\n\u3000しばしの休息を…」'
+  0x1be70 op/ctx/var/id 6 4 1 572 table {'id': 572, 'given': 'サンドマン', 'surname': 'サンドマン', 'alias': 'クライン', 'char_index': 305, 'other_index': 534} zkn ('クライン・サンドマン', 'サンドマン')
+  0x1c1d0 op/ctx/var/id 6 9 1 573 table {'id': 573, 'given': 'サンドマン', 'surname': 'サンドマン', 'alias': 'クライン', 'char_index': 305, 'other_index': 535} zkn ('クライン・サンドマン', 'サンドマン')
+
+ 0 0x23fe0 entry ('00-system.md', 1, 625) text 'エィナ\n「では、皆さんのリクエストにお応えして！\n\u3000斗牙様、次回予告をどうぞ！」'
+  0x1c630 op/ctx/var/id 6 4 1 567 table {'id': 567, 'given': 'エィナ', 'surname': '', 'alias': 'エィナ', 'char_index': 302, 'other_index': 530} zkn ('エィナ', 'エィナ')
+  0x1cd10 op/ctx/var/id 6 4 1 568 table {'id': 568, 'given': 'エィナ', 'surname': '', 'alias': 'エィナ', 'char_index': 303, 'other_index': 531} zkn ('エィナ', 'エィナ')
+
+ 4 0xa2f0 entry ('02-prolog-setsuko.md', 7, 127) text 'レイ\n「了解です」'
+  0x1ac0 op/ctx/var/id 1 0 1 372 table {'id': 372, 'given': 'レイ', 'surname': 'ザ・バレル', 'alias': 'レイ', 'char_index': 212, 'other_index': 351} zkn ('レイ・ザ・バレル', 'レイ')
+  0x6ea0 op/ctx/var/id 0 0 1 371 table {'id': 371, 'given': 'レイ', 'surname': 'ザ・バレル', 'alias': 'レイ', 'char_index': 212, 'other_index': 350} zkn ('レイ・ザ・バレル', 'レイ')
+
+ 7 0xb070 entry ('02-prolog-setsuko.md', 10, 234) text '斗牙\n「………」'
+  0x2090 op/ctx/var/id 1 0 1 557 table {'id': 557, 'given': '斗牙', 'surname': '天空侍', 'alias': '斗牙', 'char_index': 298, 'other_index': 522} zkn ('天空侍斗牙', '斗牙')
+  0x23f0 op/ctx/var/id 1 0 1 557 table {'id': 557, 'given': '斗牙', 'surname': '天空侍', 'alias': '斗牙', 'char_index': 298, 'other_index': 522} zkn ('天空侍斗牙', '斗牙')
+  0x2690 op/ctx/var/id 1 1 1 557 table {'id': 557, 'given': '斗牙', 'surname': '天空侍', 'alias': '斗牙', 'char_index': 298, 'other_index': 522} zkn ('天空侍斗牙', '斗牙')
+  0x2dd0 op/ctx/var/id 1 0 1 557 table {'id': 557, 'given': '斗牙', 'surname': '天空侍', 'alias': '斗牙', 'char_index': 298, 'other_index': 522} zkn ('天空侍斗牙', '斗牙')
+  0x33b0 op/ctx/var/id 1 0 1 557 table {'id': 557, 'given': '斗牙', 'surname': '天空侍', 'alias': '斗牙', 'char_index': 298, 'other_index': 522} zkn ('天空侍斗牙', '斗牙')
+  0x3970 op/ctx/var/id 1 0 1 557 table {'id': 557, 'given': '斗牙', 'surname': '天空侍', 'alias': '斗牙', 'char_index': 298, 'other_index': 522} zkn ('天空侍斗牙', '斗牙')
+  0x5f40 op/ctx/var/id 2 0 1 556 table {'id': 556, 'given': '斗牙', 'surname': '天空侍', 'alias': '斗牙', 'char_index': 298, 'other_index': 521} zkn ('天空侍斗牙', '斗牙')
+
+ 10 0xcee0 entry ('02-prolog-setsuko.md', 13, 242) text 'カミーユ\n「………」'
+  0x2240 op/ctx/var/id 1 1 1 194 table {'id': 194, 'given': 'カミーユ', 'surname': 'ビダン', 'alias': 'カミーユ', 'char_index': 122, 'other_index': 183} zkn ('カミーユ・ビダン', 'カミーユ')
+  0x68f0 op/ctx/var/id 2 0 1 193 table {'id': 193, 'given': 'カミーユ', 'surname': 'ビダン', 'alias': 'カミーユ', 'char_index': 122, 'other_index': 182} zkn ('カミーユ・ビダン', 'カミーユ')
+  0x6a70 op/ctx/var/id 0 0 1 193 table {'id': 193, 'given': 'カミーユ', 'surname': 'ビダン', 'alias': 'カミーユ', 'char_index': 122, 'other_index': 182} zkn ('カミーユ・ビダン', 'カミーユ')
+  0x7010 op/ctx/var/id 2 1 1 193 table {'id': 193, 'given': 'カミーユ', 'surname': 'ビダン', 'alias': 'カミーユ', 'char_index': 122, 'other_index': 182} zkn ('カミーユ・ビダン', 'カミーユ')
+  0x7050 op/ctx/var/id 2 1 1 193 table {'id': 193, 'given': 'カミーユ', 'surname': 'ビダン', 'alias': 'カミーユ', 'char_index': 122, 'other_index': 182} zkn ('カミーユ・ビダン', 'カミーユ')
+  0x72b0 op/ctx/var/id 0 3 1 193 table {'id': 193, 'given': 'カミーユ', 'surname': 'ビダン', 'alias': 'カミーユ', 'char_index': 122, 'other_index': 182} zkn ('カミーユ・ビダン', 'カミーユ')
+
+ 16 0xdd40 entry ('03-prolog-rand.md', 19, 375) text 'ゲイナー\n「………」'
+  0x4970 op/ctx/var/id 0 4 1 478 table {'id': 478, 'given': 'ゲイナー', 'surname': 'サンガ', 'alias': 'ゲイナー', 'char_index': 252, 'other_index': 447} zkn ('ゲイナー・サンガ', 'ゲイナー')
+  0x6470 op/ctx/var/id 0 5 1 479 table {'id': 479, 'given': 'ゲイナー', 'surname': 'サンガ', 'alias': 'ゲイナー', 'char_index': 252, 'other_index': 447} zkn ('ゲイナー・サンガ', 'ゲイナー')
+  0x6730 op/ctx/var/id 0 0 1 479 table {'id': 479, 'given': 'ゲイナー', 'surname': 'サンガ', 'alias': 'ゲイナー', 'char_index': 252, 'other_index': 447} zkn ('ゲイナー・サンガ', 'ゲイナー')
+  0x67b0 op/ctx/var/id 0 0 1 479 table {'id': 479, 'given': 'ゲイナー', 'surname': 'サンガ', 'alias': 'ゲイナー', 'char_index': 252, 'other_index': 447} zkn ('ゲイナー・サンガ', 'ゲイナー')
+  0x69f0 op/ctx/var/id 2 0 1 479 table {'id': 479, 'given': 'ゲイナー', 'surname': 'サンガ', 'alias': 'ゲイナー', 'char_index': 252, 'other_index': 447} zkn ('ゲイナー・サンガ', 'ゲイナー')
+
+ 20 0xbd30 entry ('03-prolog-rand.md', 23, 285) text 'ロラン\n「………」'
+  0x2880 op/ctx/var/id 1 1 1 281 table {'id': 281, 'given': 'ロラン', 'surname': 'セアック', 'alias': 'ロラン', 'char_index': 162, 'other_index': 267} zkn ('ロラン・セアック', 'ロラン')
+  0x4120 op/ctx/var/id 0 0 1 280 table {'id': 280, 'given': 'ロラン', 'surname': 'セアック', 'alias': 'ロラン', 'char_index': 162, 'other_index': 267} zkn ('ロラン・セアック', 'ロラン')
+  0x4640 op/ctx/var/id 2 5 1 280 table {'id': 280, 'given': 'ロラン', 'surname': 'セアック', 'alias': 'ロラン', 'char_index': 162, 'other_index': 267} zkn ('ロラン・セアック', 'ロラン')
+  0x4800 op/ctx/var/id 0 3 1 280 table {'id': 280, 'given': 'ロラン', 'surname': 'セアック', 'alias': 'ロラン', 'char_index': 162, 'other_index': 267} zkn ('ロラン・セアック', 'ロラン')
+  0x7200 op/ctx/var/id 2 5 1 281 table {'id': 281, 'given': 'ロラン', 'surname': 'セアック', 'alias': 'ロラン', 'char_index': 162, 'other_index': 267} zkn ('ロラン・セアック', 'ロラン')
+  0x7480 op/ctx/var/id 2 5 1 281 table {'id': 281, 'given': 'ロラン', 'surname': 'セアック', 'alias': 'ロラン', 'char_index': 162, 'other_index': 267} zkn ('ロラン・セアック', 'ロラン')
+
+ 24 0xbf60 entry ('04-wspolna-odc-10-15.md', 27, 271) text '$n\n「パラダイム社…？」'
+  0xe30 op/ctx/var/id 1 0 1 702 table {'id': 702, 'given': 'セツコ', 'surname': 'オハラ', 'alias': 'セツコ', 'char_index': 397, 'other_index': 653} zkn ('セツコ・オハラ', 'セツコ')
+  0x11b0 op/ctx/var/id 1 0 1 713 table {'id': 713, 'given': 'ランド', 'surname': 'トラビス', 'alias': 'ランド', 'char_index': 400, 'other_index': 661} zkn ('ランド・トラビス', 'ランド')
+
+ 24 0xd3c0 entry ('04-wspolna-odc-10-15.md', 27, 352) text '$n\n「あれは…！？」'
+  0x2270 op/ctx/var/id 1 3 1 703 table {'id': 703, 'given': 'セツコ', 'surname': 'オハラ', 'alias': 'セツコ', 'char_index': 397, 'other_index': 653} zkn ('セツコ・オハラ', 'セツコ')
+  0x27b0 op/ctx/var/id 1 3 1 713 table {'id': 713, 'given': 'ランド', 'surname': 'トラビス', 'alias': 'ランド', 'char_index': 400, 'other_index': 661} zkn ('ランド・トラビス', 'ランド')
+
+ 24 0xfe40 entry ('04-wspolna-odc-10-15.md', 27, 510) text '$n\n「こ、ここは…！？」'
+  0x4680 op/ctx/var/id 0 3 1 702 table {'id': 702, 'given': 'セツコ', 'surname': 'オハラ', 'alias': 'セツコ', 'char_index': 397, 'other_index': 653} zkn ('セツコ・オハラ', 'セツコ')
+  0x5300 op/ctx/var/id 0 3 1 713 table {'id': 713, 'given': 'ランド', 'surname': 'トラビス', 'alias': 'ランド', 'char_index': 400, 'other_index': 661} zkn ('ランド・トラビス', 'ランド')
+
+ 25 0xee40 entry ('04-wspolna-odc-10-15.md', 28, 237) text 'エウレカ\n「………」'
+  0x1970 op/ctx/var/id 1 0 1 644 table {'id': 644, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x2010 op/ctx/var/id 1 0 1 644 table {'id': 644, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x22f0 op/ctx/var/id 1 0 1 644 table {'id': 644, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x2a90 op/ctx/var/id 1 4 1 645 table {'id': 645, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x3ad0 op/ctx/var/id 1 0 1 645 table {'id': 645, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x5900 op/ctx/var/id 2 0 1 645 table {'id': 645, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x8a80 op/ctx/var/id 0 0 1 644 table {'id': 644, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x8b40 op/ctx/var/id 0 0 1 644 table {'id': 644, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x8f00 op/ctx/var/id 0 0 1 644 table {'id': 644, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+
+ 25 0xfe40 entry ('04-wspolna-odc-10-15.md', 28, 301) text 'エウレカ\n「！」'
+  0x2590 op/ctx/var/id 1 3 1 644 table {'id': 644, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x26d0 op/ctx/var/id 1 3 1 644 table {'id': 644, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x3f30 op/ctx/var/id 1 3 1 645 table {'id': 645, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+  0x41f0 op/ctx/var/id 1 3 1 645 table {'id': 645, 'given': 'エウレカ', 'surname': '', 'alias': 'エウレカ', 'char_index': 355, 'other_index': 600} zkn ('エウレカ', 'エウレカ')
+
+ 25 0x15100 entry ('04-wspolna-odc-10-15.md', 28, 578) text '$n\n「最悪の街？」'
+  0x6220 op/ctx/var/id 0 0 1 702 table {'id': 702, 'given': 'セツコ', 'surname': 'オハラ', 'alias': 'セツコ', 'char_index': 397, 'other_index': 653} zkn ('セツコ・オハラ', 'セツコ')
+  0x7500 op/ctx/var/id 0 0 1 713 table {'id': 713, 'given': 'ランド', 'surname': 'トラビス', 'alias': 'ランド', 'char_index': 400, 'other_index': 661} zkn ('ランド・トラビス', 'ランド')
+
+ 25 0x18e70 entry ('04-wspolna-odc-10-15.md', 28, 784) text '$n\n「どういう事です？」'
+  0x8560 op/ctx/var/id 0 0 1 702 table {'id': 702, 'given': 'セツコ', 'surname': 'オハラ', 'alias': 'セツコ', 'char_index': 397, 'other_index': 653} zkn ('セツコ・オハラ', 'セツコ')
+  0x87c0 op/ctx/var/id 0 0 1 713 table {'id': 713, 'given': 'ランド', 'surname': 'トラビス', 'alias': 'ランド', 'char_index': 400, 'other_index': 661} zkn ('ランド・トラビス', 'ランド')
+
+ 26 0x104a0 entry ('04-wspolna-odc-10-15.md', 29, 500) text '$n\n「それは…？」'
+  0x4d10 op/ctx/var/id 2 0 1 702 table {'id': 702, 'given': 'セツコ', 'surname': 'オハラ', 'alias': 'セツコ', 'char_index': 397, 'other_index': 653} zkn ('セツコ・オハラ', 'セツコ')
+  0x6070 op/ctx/var/id 2 0 1 713 table {'id': 713, 'given': 'ランド', 'surname': 'トラビス', 'alias': 'ランド', 'char_index': 400, 'other_index': 661} zkn ('ランド・トラビス', 'ランド')
+
+ 27 0x12be0 entry ('04-wspolna-odc-10-15.md', 30, 583) text 'ポゥ\n「軍曹の部隊は遊撃隊として動いてくれ。\n\u3000戦術は一任する」'
+  0x6970 op/ctx/var/id 2 0 1 311 table {'id': 311, 'given': 'ポゥ', 'surname': 'エイジ', 'alias': 'ポゥ', 'char_index': 182, 'other_index': 295} zkn ('ポゥ・エイジ', 'ポゥ')
+  0x70b0 op/ctx/var/id 2 0 1 312 table {'id': 312, 'given': 'ポゥ', 'surname': 'エイジ', 'alias': 'ポゥ', 'char_index': 182, 'other_index': 296} zkn ('ポゥ・エイジ', 'ポゥ')
+
+ 31 0xcd70 entry ('05-pacyfik-odc-16-19.md', 37, 234) text 'シン\n「………」'
+  0x1c60 op/ctx/var/id 1 0 1 361 table {'id': 361, 'given': 'シン', 'surname': 'アスカ', 'alias': 'シン', 'char_index': 211, 'other_index': 342} zkn ('シン・アスカ', 'シン')
+  0x35e0 op/ctx/var/id 1 2 1 362 table {'id': 362, 'given': 'シン', 'surname': 'アスカ', 'alias': 'シン', 'char_index': 211, 'other_index': 342} zkn ('シン・アスカ', 'シン')
+  0x61b0 op/ctx/var/id 0 5 1 360 table {'id': 360, 'given': 'シン', 'surname': 'アスカ', 'alias': 'シン', 'char_index': 211, 'other_index': 341} zkn ('シン・アスカ', 'シン')
+  0x7e90 op/ctx/var/id 2 5 1 360 table {'id': 360, 'given': 'シン', 'surname': 'アスカ', 'alias': 'シン', 'char_index': 211, 'other_index': 341} zkn ('シン・アスカ', 'シン')
+  0x7ed0 op/ctx/var/id 2 5 1 360 table {'id': 360, 'given': 'シン', 'surname': 'アスカ', 'alias': 'シン', 'char_index': 211, 'other_index': 341} zkn ('シン・アスカ', 'シン')
+  0x80d0 op/ctx/var/id 2 0 1 360 table {'id': 360, 'given': 'シン', 'surname': 'アスカ', 'alias': 'シン', 'char_index': 211, 'other_index': 341} zkn ('シン・アスカ', 'シン')
+  0x8990 op/ctx/var/id 0 0 1 360 table {'id': 360, 'given': 'シン', 'surname': 'アスカ', 'alias': 'シン', 'char_index': 211, 'other_index': 341} zkn ('シン・アスカ', 'シン')
+
+ 31 0xed30 entry ('05-pacyfik-odc-16-19.md', 37, 367) text 'カミーユ\n「シン…」'
+  0x3920 op/ctx/var/id 1 3 1 194 table {'id': 194, 'given': 'カミーユ', 'surname': 'ビダン', 'alias': 'カミーユ', 'char_index': 122, 'other_index': 183} zkn ('カミーユ・ビダン', 'カミーユ')
+  0x3cc0 op/ctx/var/id 1 5 1 194 table {'id': 194, 'given': 'カミーユ', 'surname': 'ビダン', 'alias': 'カミーユ', 'char_index': 122, 'other_index': 183} zkn ('カミーユ・ビダン', 'カミーユ')
+  0x7fd0 op/ctx/var/id 0 4 1 193 table {'id': 193, 'given': 'カミーユ', 'surname': 'ビダン', 'alias': 'カミーユ', 'char_index': 122, 'other_index': 182} zkn ('カミーユ・ビダン', 'カミーユ')
+
+ 185 0x9de0 entry ('01-samouczek.md', 2, 299) text '$n\n「了解です！」'
+  0x3680 op/ctx/var/id 1 0 1 702 table {'id': 702, 'given': 'セツコ', 'surname': 'オハラ', 'alias': 'セツコ', 'char_index': 397, 'other_index': 653} zkn ('セツコ・オハラ', 'セツコ')
+  0x4120 op/ctx/var/id 1 0 1 913 table {'id': 913, 'given': 'セツコ', 'surname': 'オハラ', 'alias': 'セツコ', 'char_index': 65535, 'other_index': 824} zkn None

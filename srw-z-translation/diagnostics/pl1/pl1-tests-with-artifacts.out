@@ -1,0 +1,356 @@
+test_builder_and_standalone_extractor_use_the_same_rows (test_package_repair.ElfTableAgreementTests.test_builder_and_standalone_extractor_use_the_same_rows) ... ok
+test_damage_is_removed_and_second_pass_is_a_no_op (test_package_repair.QuoteHeaderRepairTests.test_damage_is_removed_and_second_pass_is_a_no_op) ... ok
+test_only_real_ability_names_get_the_flat_budget (test_package_repair.SplitLimitTests.test_only_real_ability_names_get_the_flat_budget) ... ok
+test_original_fullwidth_space_keeps_its_byte_budget (test_package_repair.SplitLimitTests.test_original_fullwidth_space_keeps_its_byte_budget) ... ok
+test_repack_recovers_original_space_for_older_raw_markdown (test_package_repair.SplitLimitTests.test_repack_recovers_original_space_for_older_raw_markdown) ... ok
+test_spirit_strip_pieces_leave_the_field_empty (test_package_repair.SplitLimitTests.test_spirit_strip_pieces_leave_the_field_empty) ... ok
+test_narration_exception_does_not_bypass_link_validation (test_pl1_resolver.Pl1SpeakerOwnershipTests.test_narration_exception_does_not_bypass_link_validation) ... ok
+test_raw_aligned_cache_is_not_ownership (test_pl1_resolver.Pl1SpeakerOwnershipTests.test_raw_aligned_cache_is_not_ownership) ... ok
+test_resolver_fails_closed_without_validated_links (test_pl1_resolver.Pl1SpeakerOwnershipTests.test_resolver_fails_closed_without_validated_links) ... ok
+test_shared_aliases_use_the_exact_postać_owner (test_pl1_resolver.Pl1SpeakerOwnershipTests.test_shared_aliases_use_the_exact_postać_owner) ... ok
+test_validated_links_are_explicit_and_row_scoped (test_pl1_resolver.Pl1SpeakerOwnershipTests.test_validated_links_are_explicit_and_row_scoped) ... ok
+test_local_drive_copy_is_unchanged_and_import_matches_members (test_pl1_return.Pl1ReturnTests.test_local_drive_copy_is_unchanged_and_import_matches_members) ... skipped 'ignored Drive download is not present'
+test_manifest_covers_every_imported_markdown_byte_for_byte (test_pl1_return.Pl1ReturnTests.test_manifest_covers_every_imported_markdown_byte_for_byte) ... ok
+test_totals_describe_partial_return_not_complete_translation (test_pl1_return.Pl1ReturnTests.test_totals_describe_partial_return_not_complete_translation) ... ok
+test_every_rawt_field_is_retained_and_continuations_are_joined (test_pros_narration.ProSNarrationTests.test_every_rawt_field_is_retained_and_continuations_are_joined) ... ok
+test_renderer_has_jp_and_pl_for_every_narrative_element (test_pros_narration.ProSNarrationTests.test_renderer_has_jp_and_pl_for_every_narrative_element) ... ok
+test_truncated_rawt_is_not_silently_dropped (test_pros_narration.ProSNarrationTests.test_truncated_rawt_is_not_silently_dropped) ... ok
+test_delivered_package_contains_the_complete_prologue_file (test_pros_narration.ShippedProSPackageTests.test_delivered_package_contains_the_complete_prologue_file) ... ok
+test_real_source_renders_exactly_the_delivered_file (test_pros_narration.ShippedProSPackageTests.test_real_source_renders_exactly_the_delivered_file) ... ok
+test_alias_limit_line_keeps_owner (test_q12_q13.AliasIndependenceTests.test_alias_limit_line_keeps_owner) ... ok
+test_even_same_name_records_have_independent_chnn_fields (test_q12_q13.AliasIndependenceTests.test_even_same_name_records_have_independent_chnn_fields) ... ok
+test_same_jp_alias_for_different_people_gets_own_pl (test_q12_q13.AliasIndependenceTests.test_same_jp_alias_for_different_people_gets_own_pl) ... ok
+test_builder_marks_menu_limit (test_q12_q13.ChoiceMenuTests.test_builder_marks_menu_limit) ... ok
+test_missing_pair_is_rejected (test_q12_q13.ChoiceMenuTests.test_missing_pair_is_rejected) ... ok
+test_no_pairs_is_rejected (test_q12_q13.ChoiceMenuTests.test_no_pairs_is_rejected) ... ok
+test_normal_dialogue_still_uses_single_outer_pair (test_q12_q13.ChoiceMenuTests.test_normal_dialogue_still_uses_single_outer_pair) ... ok
+test_overwide_option_is_rejected_per_line (test_q12_q13.ChoiceMenuTests.test_overwide_option_is_rejected_per_line) ... ok
+test_three_pairs_are_written_as_three_game_lines (test_q12_q13.ChoiceMenuTests.test_three_pairs_are_written_as_three_game_lines) ... ok
+test_token_count_still_enforced (test_q12_q13.ChoiceMenuTests.test_token_count_still_enforced) ... ok
+test_each_speaker_receives_only_its_own_translation (test_q14.ImporterSpeakerMatchingTests.test_each_speaker_receives_only_its_own_translation) ... ok
+test_index_separates_identical_jp_by_speaker (test_q14.ImporterSpeakerMatchingTests.test_index_separates_identical_jp_by_speaker) ... ok
+test_same_speaker_repeats_still_share_one_translation (test_q14.ImporterSpeakerMatchingTests.test_same_speaker_repeats_still_share_one_translation) ... ok
+test_same_jp_different_speakers_get_independent_pl (test_q14.SceneRepeatSpeakerTests.test_same_jp_different_speakers_get_independent_pl) ... ok
+test_same_speaker_new_text_gets_own_pl (test_q14.SceneRepeatSpeakerTests.test_same_speaker_new_text_gets_own_pl) ... ok
+test_same_speaker_same_jp_still_inherits (test_q14.SceneRepeatSpeakerTests.test_same_speaker_same_jp_still_inherits) ... ok
+test_ascii_icon_markup_is_still_a_token (test_q15_q17.BracketTokenTests.test_ascii_icon_markup_is_still_a_token) ... ok
+test_fullwidth_brackets_are_not_tokens (test_q15_q17.BracketTokenTests.test_fullwidth_brackets_are_not_tokens) ... ok
+test_importer_accepts_a_translated_bracket_pair (test_q15_q17.BracketTokenTests.test_importer_accepts_a_translated_bracket_pair) ... ok
+test_importer_rejects_a_dropped_bracket_pair (test_q15_q17.BracketTokenTests.test_importer_rejects_a_dropped_bracket_pair) ... ok
+test_importer_rejects_a_lost_icon_token (test_q15_q17.BracketTokenTests.test_importer_rejects_a_lost_icon_token) ... ok
+test_token_line_lists_each_token_once (test_q15_q17.BracketTokenTests.test_token_line_lists_each_token_once) ... ok
+test_empty_pl_is_no_change (test_q15_q17.EmptyPlTests.test_empty_pl_is_no_change) ... ok
+test_filled_pl_is_kept (test_q15_q17.EmptyPlTests.test_filled_pl_is_kept) ... ok
+test_only_filled_rows_are_applied (test_q15_q17.EmptyPlTests.test_only_filled_rows_are_applied) ... ok
+test_ability_names_in_05_use_the_same_ten (test_q15_q17.NameFieldTests.test_ability_names_in_05_use_the_same_ten) ... ok
+test_effect_label_keeps_the_jp_byte_budget (test_q15_q17.NameFieldTests.test_effect_label_keeps_the_jp_byte_budget) ... ok
+test_pilot_ability_gets_the_ten_character_grid (test_q15_q17.NameFieldTests.test_pilot_ability_gets_the_ten_character_grid) ... ok
+test_spirit_command_gets_the_seven_character_column (test_q15_q17.NameFieldTests.test_spirit_command_gets_the_seven_character_column) ... ok
+test_split_name_is_recognised_by_its_description_half (test_q15_q17.NameFieldTests.test_split_name_is_recognised_by_its_description_half) ... ok
+test_ten_to_fourteen_does_not_fit_a_spirit_command (test_q15_q17.NameFieldTests.test_ten_to_fourteen_does_not_fit_a_spirit_command) ... ok
+test_the_number_does_not_depend_on_the_jp_length (test_q15_q17.NameFieldTests.test_the_number_does_not_depend_on_the_jp_length) ... ok
+test_correction_pass_is_idempotent (test_q15_q17.ShippedPackageTests.test_correction_pass_is_idempotent) ... ok
+test_element_count_includes_the_complete_pros_narration (test_q15_q17.ShippedPackageTests.test_element_count_includes_the_complete_pros_narration) ... ok
+test_every_element_lists_exactly_its_own_markup (test_q15_q17.ShippedPackageTests.test_every_element_lists_exactly_its_own_markup) ... ok
+test_no_fullwidth_bracket_is_announced_as_a_token (test_q15_q17.ShippedPackageTests.test_no_fullwidth_bracket_is_announced_as_a_token) ... ok
+test_spirit_band_strings_say_leave_it_empty (test_q15_q17.ShippedPackageTests.test_spirit_band_strings_say_leave_it_empty) ... ok
+test_spirit_names_carry_the_measured_field_limit (test_q15_q17.ShippedPackageTests.test_spirit_names_carry_the_measured_field_limit) ... ok
+test_characters_without_a_glyph_fall_back_to_fullwidth (test_q18_robots.EncodeMenuTests.test_characters_without_a_glyph_fall_back_to_fullwidth) ... ok
+test_dialogue_bytes_are_not_used_here (test_q18_robots.EncodeMenuTests.test_dialogue_bytes_are_not_used_here) ... ok
+test_digits_use_the_half_width_private_code (test_q18_robots.EncodeMenuTests.test_digits_use_the_half_width_private_code) ... ok
+test_kana_is_refused (test_q18_robots.EncodeMenuTests.test_kana_is_refused) ... ok
+test_plain_ascii_stays_one_byte (test_q18_robots.EncodeMenuTests.test_plain_ascii_stays_one_byte) ... ok
+test_polish_letters_use_their_private_code (test_q18_robots.EncodeMenuTests.test_polish_letters_use_their_private_code) ... ok
+test_analysis_finds_pointers_and_real_strays (test_q18_robots.PoolRepackTests.test_analysis_finds_pointers_and_real_strays) ... ok
+test_coincidence_words_are_not_touched (test_q18_robots.PoolRepackTests.test_coincidence_words_are_not_touched) ... ok
+test_growing_a_name_rewrites_every_reference (test_q18_robots.PoolRepackTests.test_growing_a_name_rewrites_every_reference) ... ok
+test_nul_in_the_replacement_is_refused (test_q18_robots.PoolRepackTests.test_nul_in_the_replacement_is_refused) ... ok
+test_offset_that_is_not_a_string_start_is_refused (test_q18_robots.PoolRepackTests.test_offset_that_is_not_a_string_start_is_refused) ... ok
+test_over_budget_is_refused (test_q18_robots.PoolRepackTests.test_over_budget_is_refused) ... ok
+test_padding_pointer_reads_as_empty (test_q18_robots.PoolRepackTests.test_padding_pointer_reads_as_empty) ... ok
+test_repack_is_idempotent_for_unchanged_text (test_q18_robots.PoolRepackTests.test_repack_is_idempotent_for_unchanged_text) ... ok
+test_substring_pointer_breaks_when_the_text_gets_shorter (test_q18_robots.PoolRepackTests.test_substring_pointer_breaks_when_the_text_gets_shorter) ... ok
+test_substring_pointer_still_reads_its_substring (test_q18_robots.PoolRepackTests.test_substring_pointer_still_reads_its_substring) ... ok
+test_pool_can_be_repacked_without_changes (test_q18_robots.RealRecordTests.test_pool_can_be_repacked_without_changes) ... skipped 'no local compdata.bn'
+test_every_robot_name_has_the_full_name_budget (test_q18_robots.ShippedPackageTests.test_every_robot_name_has_the_full_name_budget) ... ok
+test_header_explains_that_storage_is_repacked (test_q18_robots.ShippedPackageTests.test_header_explains_that_storage_is_repacked) ... ok
+test_kind_from_the_table_wins (test_q19_spirits.LimitKindTests.test_kind_from_the_table_wins) ... ok
+test_name_list_is_the_fallback (test_q19_spirits.LimitKindTests.test_name_list_is_the_fallback) ... ok
+test_append_keeps_existing_elements_and_numbering (test_q19_spirits.PackageAppendTests.test_append_keeps_existing_elements_and_numbering) ... ok
+test_header_count_grows (test_q19_spirits.PackageAppendTests.test_header_count_grows) ... ok
+test_new_row_gets_the_flat_limits (test_q19_spirits.PackageAppendTests.test_new_row_gets_the_flat_limits) ... ok
+test_second_run_is_a_no_op (test_q19_spirits.PackageAppendTests.test_second_run_is_a_no_op) ... ok
+test_abilities_are_separate_and_ten_char (test_q19_spirits.RealElfTests.test_abilities_are_separate_and_ten_char) ... ok
+test_alias_entries_do_not_become_abilities (test_q19_spirits.RealElfTests.test_alias_entries_do_not_become_abilities) ... ok
+test_all_35_spirit_commands_are_read (test_q19_spirits.RealElfTests.test_all_35_spirit_commands_are_read) ... ok
+test_placeholder_rows_are_dropped (test_q19_spirits.RealElfTests.test_placeholder_rows_are_dropped) ... ok
+test_table_and_name_list_agree (test_q19_spirits.RealElfTests.test_table_and_name_list_agree) ... ok
+test_filled_in_row_is_left_alone (test_q19_spirits.RetireTests.test_filled_in_row_is_left_alone) ... ok
+test_stray_row_gets_a_pointer_and_keeps_its_number (test_q19_spirits.RetireTests.test_stray_row_gets_a_pointer_and_keeps_its_number) ... ok
+test_all_rows_are_read (test_q19_spirits.SpiritTableTests.test_all_rows_are_read) ... ok
+test_descriptions_are_the_jp_originals (test_q19_spirits.SpiritTableTests.test_descriptions_are_the_jp_originals) ... ok
+test_empty_table_falls_back_and_still_keeps_short_entries (test_q19_spirits.SpiritTableTests.test_empty_table_falls_back_and_still_keeps_short_entries) ... ok
+test_every_table_row_is_a_spirit_command (test_q19_spirits.SpiritTableTests.test_every_table_row_is_a_spirit_command) ... ok
+test_extractor_self_test (test_q19_spirits.SpiritTableTests.test_extractor_self_test) ... ok
+test_extractor_writes_the_same_rows (test_q19_spirits.SpiritTableTests.test_extractor_writes_the_same_rows) ... ok
+test_one_character_names_are_not_dropped (test_q19_spirits.SpiritTableTests.test_one_character_names_are_not_dropped) ... ok
+test_item_names_have_the_field_budget (test_q20_limits.PackageLimitsTest.test_item_names_have_the_field_budget) ... ok
+test_items_group_mixes_parts_and_pilot_names (test_q20_limits.PackageLimitsTest.test_items_group_mixes_parts_and_pilot_names)
+Q19: 195-844 are pilot names in the same pool, not items. ... ok
+test_known_sentence_halves_get_their_byte_budget (test_q20_limits.PackageLimitsTest.test_known_sentence_halves_get_their_byte_budget) ... ok
+test_longer_jp_original_keeps_its_byte_budget (test_q20_limits.PackageLimitsTest.test_longer_jp_original_keeps_its_byte_budget) ... ok
+test_map_names_have_the_field_budget (test_q20_limits.PackageLimitsTest.test_map_names_have_the_field_budget) ... ok
+test_real_ability_names_still_get_the_grid_budget (test_q20_limits.PackageLimitsTest.test_real_ability_names_still_get_the_grid_budget) ... ok
+test_shape_alone_does_not_make_a_name (test_q20_limits.PackageLimitsTest.test_shape_alone_does_not_make_a_name)
+The exact pair that used to be misread: fragment + its description. ... ok
+test_skills_file_has_no_flat_name_budget_left (test_q20_limits.PackageLimitsTest.test_skills_file_has_no_flat_name_budget_left) ... ok
+test_weapon_names_have_the_field_budget (test_q20_limits.PackageLimitsTest.test_weapon_names_have_the_field_budget) ... ok
+test_worst_case_growth_fits_the_pool_headroom (test_q20_limits.PackageLimitsTest.test_worst_case_growth_fits_the_pool_headroom) ... ok
+test_byte_budget_is_never_wider_than_the_japanese_line (test_q21_quotes.QuoteLinesTest.test_byte_budget_is_never_wider_than_the_japanese_line) ... ok
+test_game_itself_keeps_lines_within_42_columns (test_q21_quotes.QuoteLinesTest.test_game_itself_keeps_lines_within_42_columns) ... ok
+test_header_states_the_line_rule (test_q21_quotes.QuoteLinesTest.test_header_states_the_line_rule) ... ok
+test_quote_line_counts (test_q21_quotes.QuoteLinesTest.test_quote_line_counts) ... ok
+test_banlz_record_is_discovered_without_raw_magic_scanning (test_srwz_batch.BatchTests.test_banlz_record_is_discovered_without_raw_magic_scanning) ... ok
+test_conflicting_replacement_name_is_preserved_not_overwritten (test_srwz_batch.BatchTests.test_conflicting_replacement_name_is_preserved_not_overwritten) ... ok
+test_direct_texa_preview_remains_replacement_pending (test_srwz_batch.BatchTests.test_direct_texa_preview_remains_replacement_pending) ... ok
+test_directory_batch_writes_originals_and_candidate_names (test_srwz_batch.BatchTests.test_directory_batch_writes_originals_and_candidate_names) ... ok
+test_dry_run_inventories_iso_without_writing_images (test_srwz_batch.BatchTests.test_dry_run_inventories_iso_without_writing_images) ... ok
+test_identical_replacement_name_collision_is_visible (test_srwz_batch.BatchTests.test_identical_replacement_name_collision_is_visible) ... ok
+test_indexed_picture_without_clut_is_reported_not_guessed (test_srwz_batch.BatchTests.test_indexed_picture_without_clut_is_reported_not_guessed) ... ok
+test_iso_batch_reads_member_and_preserves_image (test_srwz_batch.BatchTests.test_iso_batch_reads_member_and_preserves_image) ... ok
+test_plain_ascii_files_do_not_produce_banlz_errors (test_srwz_batch.BatchTests.test_plain_ascii_files_do_not_produce_banlz_errors) ... ok
+test_raw_prefixed_unknown_file_is_not_a_banlz_attempt (test_srwz_batch.BatchTests.test_raw_prefixed_unknown_file_is_not_a_banlz_attempt) ... ok
+test_shade_boost_preview_does_not_modify_raw_replacement (test_srwz_batch.BatchTests.test_shade_boost_preview_does_not_modify_raw_replacement) ... ok
+test_invalid_settings_and_shapes_are_rejected (test_srwz_color.ShadeBoostTests.test_invalid_settings_and_shapes_are_rejected) ... ok
+test_neutral_profile_is_exact_and_does_not_alias_input (test_srwz_color.ShadeBoostTests.test_neutral_profile_is_exact_and_does_not_alias_input) ... ok
+test_non_neutral_preview_changes_rgb_but_not_alpha (test_srwz_color.ShadeBoostTests.test_non_neutral_preview_changes_rgb_but_not_alpha) ... ok
+test_saturation_formula_preserves_alpha_and_input (test_srwz_color.ShadeBoostTests.test_saturation_formula_preserves_alpha_and_input) ... ok
+test_category_and_association_wildcards_are_explicit (test_srwz_extras.ExtrasTests.test_category_and_association_wildcards_are_explicit) ... ok
+test_contact_sheet_filters_categories_and_uses_relative_manifest_path (test_srwz_extras.ExtrasTests.test_contact_sheet_filters_categories_and_uses_relative_manifest_path) ... ok
+test_coverage_groups_palette_variants_by_structural_picture (test_srwz_extras.ExtrasTests.test_coverage_groups_palette_variants_by_structural_picture) ... ok
+test_external_palette_decodes_image_without_own_clut (test_srwz_extras.ExtrasTests.test_external_palette_decodes_image_without_own_clut) ... ok
+test_missing_external_palette_is_unresolved_not_a_fallback (test_srwz_extras.ExtrasTests.test_missing_external_palette_is_unresolved_not_a_fallback) ... ok
+test_multi_picture_palette_reference_is_not_shared_automatically (test_srwz_extras.ExtrasTests.test_multi_picture_palette_reference_is_not_shared_automatically) ... ok
+test_target_canvas_is_padded_but_never_a_replacement (test_srwz_extras.ExtrasTests.test_target_canvas_is_padded_but_never_a_replacement) ... ok
+test_windows_environment_settings_are_fallbacks (test_srwz_extras.ExtrasTests.test_windows_environment_settings_are_fallbacks) ... ok
+test_deskryptory (test_srwz_hd.Format.test_deskryptory) ... ok
+test_duzy_kafle (test_srwz_hd.Format.test_duzy_kafle) ... ok
+test_kafle_tla (test_srwz_hd.Format.test_kafle_tla) ... ok
+test_lin4 (test_srwz_hd.Format.test_lin4) ... ok
+test_zrzuty (test_srwz_hd.Format.test_zrzuty) ... ok
+test_kafle_skladaja_obraz (test_srwz_hd.Karta.test_kafle_skladaja_obraz) ... ok
+test_zly_obraz_przelacza_na_cpu (test_srwz_hd.Karta.test_zly_obraz_przelacza_na_cpu) ... table rows        : 2
+already in 06_spirity.md: 0 (—)
+new rows appended : 2 (4 elements, numbers 143..146)
+spirits in header : 73
+
+written: /tmp/tmpxrabmg37/widoki.zip
+next: python3 tools/repack_translator_package.py --write  (refresh README, limits, tokeny)
+table rows        : 2
+already in 06_spirity.md: 0 (—)
+new rows appended : 2 (4 elements, numbers 143..146)
+spirits in header : 73
+
+written: /tmp/tmpiaekt631/widoki.zip
+next: python3 tools/repack_translator_package.py --write  (refresh README, limits, tokeny)
+table rows        : 2
+already in 06_spirity.md: 0 (—)
+new rows appended : 2 (4 elements, numbers 143..146)
+spirits in header : 73
+
+written: /tmp/tmpbdqlsqwc/widoki.zip
+next: python3 tools/repack_translator_package.py --write  (refresh README, limits, tokeny)
+table rows        : 2
+already in 06_spirity.md: 0 (—)
+new rows appended : 2 (4 elements, numbers 143..146)
+spirits in header : 73
+
+written: /tmp/tmpbvlemrwq/widoki.zip
+next: python3 tools/repack_translator_package.py --write  (refresh README, limits, tokeny)
+table rows        : 2
+already in 06_spirity.md: 2 (試験甲, 試験乙)
+new rows appended : 0 - package already complete
+spirits in header : 73
+
+written: /tmp/tmpbvlemrwq/widoki.zip
+next: python3 tools/repack_translator_package.py --write  (refresh README, limits, tokeny)
+self-test OK: 2 spirit commands + 1 ability, alias row skipped
+4 rows  (4 spirit commands, 0 abilities) -> /tmp/tmp1yc4gw31/spirit_table.json
+   0 D 熱血             一度だけ敵に与えるダメージが２倍になる。
+   1 D 必中             １ターンの間、命中率が１００％になる。
+   2 D 魂              一度だけ敵に与えるダメージが２．５倍になる。
+   3 D 底力             ＨＰの減少に応じて命中率・回避率が上昇する。
+
+Next: python3 tools/add_spirits_to_package.py --json /tmp/tmp1yc4gw31/spirit_table.json --write
+Karta graficzna zawiodła (karta zwróciła błędny obraz). Dalej liczę na procesorze.
+ok
+test_pusta (test_srwz_hd.Kontur.test_pusta) ... ok
+test_x4 (test_srwz_hd.Kontur.test_x4)
+Model zastąpiony zwykłym powiększeniem: układ, odstęp i odbicia muszą się złożyć z powrotem w ten sam obraz. ... ok
+test_banlz (test_srwz_hd.Reszta.test_banlz) ... ok
+test_katalog (test_srwz_hd.Reszta.test_katalog) ... ok
+test_zla_suma_odrzucona (test_srwz_hd.Reszta.test_zla_suma_odrzucona) ... ok
+test_4bit (test_srwz_hd.Uklad.test_4bit) ... ok
+test_8bit (test_srwz_hd.Uklad.test_8bit) ... ok
+test_extract_strips_version_and_never_changes_iso (test_srwz_iso.Iso9660Tests.test_extract_strips_version_and_never_changes_iso) ... ok
+test_inventory_nested_files_and_multiextent (test_srwz_iso.Iso9660Tests.test_inventory_nested_files_and_multiextent) ... ok
+test_read_limit_prevents_large_allocation (test_srwz_iso.Iso9660Tests.test_read_limit_prevents_large_allocation) ... ok
+test_truncated_and_inconsistent_images_fail_closed (test_srwz_iso.Iso9660Tests.test_truncated_and_inconsistent_images_fail_closed) ... ok
+test_unsafe_member_path_is_rejected (test_srwz_iso.Iso9660Tests.test_unsafe_member_path_is_rejected) ... ok
+test_bat_is_crlf_and_uses_offline_wheels (test_srwz_kit.KitTests.test_bat_is_crlf_and_uses_offline_wheels) ... ok
+test_bat_offers_iso_file_picker (test_srwz_kit.KitTests.test_bat_offers_iso_file_picker) ... ok
+test_builder_and_bat_include_explicit_metadata_support (test_srwz_kit.KitTests.test_builder_and_bat_include_explicit_metadata_support) ... ok
+test_builder_includes_selected_d_model_and_entrypoint (test_srwz_kit.KitTests.test_builder_includes_selected_d_model_and_entrypoint) ... ok
+test_builder_includes_shade_boost_preview_dependency (test_srwz_kit.KitTests.test_builder_includes_shade_boost_preview_dependency) ... ok
+test_builder_refuses_repository_staging (test_srwz_kit.KitTests.test_builder_refuses_repository_staging) ... ok
+test_offline_wheel_checksums_cover_every_wheel (test_srwz_kit.KitTests.test_offline_wheel_checksums_cover_every_wheel) ... ok
+test_direct_color_pipeline_does_not_require_a_palette (test_srwz_pipeline.PipelineTests.test_direct_color_pipeline_does_not_require_a_palette) ... ok
+test_factor_one_writes_original_and_manifest (test_srwz_pipeline.PipelineTests.test_factor_one_writes_original_and_manifest) ... ok
+test_shade_boost_preview_is_separate_from_raw_xbrz (test_srwz_pipeline.PipelineTests.test_shade_boost_preview_is_separate_from_raw_xbrz) ... ok
+test_xbrz_and_transparent_canvas (test_srwz_pipeline.PipelineTests.test_xbrz_and_transparent_canvas) ... ok
+test_16_and_32_bit_swizzle_golden (test_srwz_pipeline.TextureTests.test_16_and_32_bit_swizzle_golden) ... ok
+test_alpha_expansion_is_explicit (test_srwz_pipeline.TextureTests.test_alpha_expansion_is_explicit) ... ok
+test_cross_record_palette_is_explicit (test_srwz_pipeline.TextureTests.test_cross_record_palette_is_explicit) ... ok
+test_direct_color_preview_and_hash (test_srwz_pipeline.TextureTests.test_direct_color_preview_and_hash) ... ok
+test_expanded_indexed_hash_matches_independent_pixel_stream (test_srwz_pipeline.TextureTests.test_expanded_indexed_hash_matches_independent_pixel_stream) ... ok
+test_gs_hash_regressions_and_block_size (test_srwz_pipeline.TextureTests.test_gs_hash_regressions_and_block_size) ... ok
+test_high_formats_use_expanded_indices (test_srwz_pipeline.TextureTests.test_high_formats_use_expanded_indices) ... ok
+test_malformed_tim2_is_rejected (test_srwz_pipeline.TextureTests.test_malformed_tim2_is_rejected) ... ok
+test_mipmap_header_offsets_are_structural_but_decoding_is_explicit (test_srwz_pipeline.TextureTests.test_mipmap_header_offsets_are_structural_but_decoding_is_explicit) ... ok
+test_parse_and_low_nibble_first_indices (test_srwz_pipeline.TextureTests.test_parse_and_low_nibble_first_indices) ... ok
+test_partial_blocks_use_expanded_indices (test_srwz_pipeline.TextureTests.test_partial_blocks_use_expanded_indices) ... ok
+test_replacement_name_formats_and_bit14 (test_srwz_pipeline.TextureTests.test_replacement_name_formats_and_bit14) ... ok
+test_t32_permutation_is_named_and_16_entry_default_fails (test_srwz_pipeline.TextureTests.test_t32_permutation_is_named_and_16_entry_default_fails) ... ok
+test_unsupported_formats_and_invalid_payloads_are_rejected (test_srwz_pipeline.TextureTests.test_unsupported_formats_and_invalid_payloads_are_rejected) ... ok
+test_current_local_library_does_not_enter_rebuild_path (test_srwz_pipeline.XbrzTests.test_current_local_library_does_not_enter_rebuild_path) ... ok
+test_golden_rgba_scaling_and_channel_order (test_srwz_pipeline.XbrzTests.test_golden_rgba_scaling_and_channel_order) ... ok
+test_invalid_input_is_rejected (test_srwz_pipeline.XbrzTests.test_invalid_input_is_rejected) ... ok
+test_source_build_is_executable (test_srwz_pipeline.XbrzTests.test_source_build_is_executable) ... ok
+test_4k_width_preserves_aspect_ratio (test_srwz_realesrgan.RealESRGANTests.test_4k_width_preserves_aspect_ratio) ... ok
+test_batch_uses_d_and_writes_scaled_replacement (test_srwz_realesrgan.RealESRGANTests.test_batch_uses_d_and_writes_scaled_replacement) ... [direct.bin] raw=1 banlz_views=0 banlz_pictures=0
+ok
+test_exact_512_path_and_alpha_lanczos (test_srwz_realesrgan.RealESRGANTests.test_exact_512_path_and_alpha_lanczos) ... ok
+test_final_wrapper_defaults_to_d_3840_without_contact_sheet (test_srwz_realesrgan.RealESRGANTests.test_final_wrapper_defaults_to_d_3840_without_contact_sheet) ... ok
+test_final_wrapper_rejects_historical_scaler_override (test_srwz_realesrgan.RealESRGANTests.test_final_wrapper_rejects_historical_scaler_override) ... error: the final installer always uses selected D x4 with an aspect-preserving target width; historical scaler/canvas options are disabled
+error: the final installer always uses selected D x4 with an aspect-preserving target width; historical scaler/canvas options are disabled
+ok
+test_model_hash_is_verified (test_srwz_realesrgan.RealESRGANTests.test_model_hash_is_verified) ... ok
+test_small_texture_feeds_exact_model_input_and_crops_output (test_srwz_realesrgan.RealESRGANTests.test_small_texture_feeds_exact_model_input_and_crops_output) ... ok
+test_tiled_output_preserves_dimensions_and_pixels (test_srwz_realesrgan.RealESRGANTests.test_tiled_output_preserves_dimensions_and_pixels) ... ok
+
+----------------------------------------------------------------------
+Ran 189 tests in 15.936s
+
+OK (skipped=2)
+{
+  "files_read": 1,
+  "pictures_discovered": 1,
+  "pictures_processed": 1,
+  "dry_run": false,
+  "decoded_candidates": 1,
+  "decoded_pictures": 1,
+  "unresolved_pictures": 0,
+  "not_processed_pictures": 0,
+  "rejected_variants": 0,
+  "scale_failures": 0,
+  "color_previews": 0,
+  "unresolved_records": 0,
+  "replacement_pending": 0,
+  "replacement_candidate_names": 1,
+  "replacement_collision_names": 0,
+  "replacement_conflict_names": 0,
+  "replacement_files": 1,
+  "truncated": false,
+  "categories": {
+    "unclassified": {
+      "decoded": 1
+    }
+  },
+  "runtime_validated": false,
+  "all_bitmaps_verified": false,
+  "coverage_complete": false,
+  "upscale": "d",
+  "model_sha256": "497d31b68ab348dc64e2319791f87d06f1d7548c61d7058b51aaafa4950818a7",
+  "coverage": {
+    "schema": 1,
+    "status": "structural coverage and reject ledger; semantic/runtime completeness not established",
+    "complete": false,
+    "semantic_complete": false,
+    "runtime_validated": false,
+    "scan_complete": true,
+    "processing_complete": true,
+    "discovered_pictures": 1,
+    "processed_pictures": 1,
+    "decoded_pictures": 1,
+    "unresolved_pictures": 0,
+    "not_processed_pictures": 0,
+    "out_of_scope_pictures": 0,
+    "skipped_limit_pictures": 0,
+    "decoded_candidates": 1,
+    "rejected_candidates": 0,
+    "rejected_variants": 0,
+    "scale_failures": 0,
+    "files_read": 1,
+    "files_with_errors": 0,
+    "sources": [
+      {
+        "source": "direct.bin",
+        "sha256": "2e56fd54358fcf142fbcbaad8f132d5f1c07cc065e09516d7f802c10af826bd1",
+        "bytes": 128,
+        "raw_pictures": 1,
+        "banlz_views": 0,
+        "banlz_pictures": 0,
+        "discovered_pictures": 1,
+        "decoded_pictures": 1,
+        "unresolved_pictures": 0,
+        "out_of_scope_pictures": 0,
+        "skipped_limit_pictures": 0,
+        "not_processed_pictures": 0,
+        "decoded_candidates": 1,
+        "rejected_candidates": 0,
+        "errors": []
+      }
+    ],
+    "categories": {
+      "unclassified": {
+        "decoded": 1
+      }
+    },
+    "unresolved_reasons": {},
+    "reject_reasons": {},
+    "pictures": [
+      {
+        "source": "direct.bin",
+        "view": "raw",
+        "container_offset": 0,
+        "tim2_offset": 0,
+        "picture": 0,
+        "psm": 0,
+        "dimensions": [
+          4,
+          4
+        ],
+        "mip": 1,
+        "category": "unclassified",
+        "status": "decoded",
+        "reason": null,
+        "candidates": [
+          {
+            "candidate_id": "direct.bin_0_p0_b23b00f05092",
+            "status": "decoded",
+            "original": "originals/direct.bin_0_p0_b23b00f05092.png"
+          }
+        ],
+        "rejections": []
+      }
+    ],
+    "errors": [],
+    "notes": [
+      "Counts describe structural TIM2 views and candidate variants, not unique runtime textures.",
+      "A zero count in one view is not proof of absence in another container or runtime region.",
+      "Mech/portrait labels come only from an explicit operator-curated category map.",
+      "A decoded picture may still have rejected palette/scale variants; see reject_reasons.",
+      "No ISO, runtime GS state or PCSX2 replacement behavior is validated by this ledger."
+    ]
+  }
+}

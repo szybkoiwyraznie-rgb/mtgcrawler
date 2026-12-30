@@ -1,0 +1,37 @@
+records 205 segments 156 links 0
+links 39140 unique rows 35199 PL1 rows linked 6762 of 14212 entries linked 6762
+multi rows 2981 conflicting IDs 179
+segments/record Counter({1: 156, 0: 49})
+stop Counter({'transition': 156})
+samples [(0, [('0x11fb0', 379, 'transition', '0x1f3f0')]), (1, [('0xa90', 135, 'transition', '0x2890')]), (2, [('0xf20', 418, 'transition', '0x6260')]), (3, [('0x750', 36, 'transition', '0xdb0')]), (4, [('0x14a0', 362, 'transition', '0x5640')]), (5, [('0xe80', 150, 'transition', '0x29e0')]), (6, [('0xf20', 183, 'transition', '0x3380')]), (7, [('0x1310', 225, 'transition', '0x3d70')])]
+missing entries 7450
+01-samouczek.md 2 377 185 0xb700 デンゼル
+01-samouczek.md 2 378 185 0xb740 デンゼル
+01-samouczek.md 2 379 185 0xb7a0 デンゼル
+01-samouczek.md 2 380 185 0xb7d0 トビー
+01-samouczek.md 2 381 185 0xb820 $n
+01-samouczek.md 2 382 185 0xb870 ランド
+01-samouczek.md 2 383 185 0xb8d0 メール
+01-samouczek.md 2 384 185 0xb930 デンゼル
+01-samouczek.md 2 385 185 0xb9a0 $n
+01-samouczek.md 2 386 185 0xb9c0 $n
+01-samouczek.md 2 387 185 0xba30 デンゼル
+01-samouczek.md 2 388 185 0xba90 $n
+01-samouczek.md 2 389 185 0xbac0 ランド
+01-samouczek.md 2 390 185 0xbb40 ランド
+01-samouczek.md 2 391 185 0xbb80 メール
+01-samouczek.md 2 392 185 0xbba0 メール
+01-samouczek.md 2 393 185 0xbc00 ランド
+01-samouczek.md 2 394 185 0xbc30 メール
+01-samouczek.md 2 395 185 0xbc80 トビー
+01-samouczek.md 2 396 185 0xbcd0 デンゼル
+01-samouczek.md 2 397 185 0xbd20 $n
+01-samouczek.md 2 398 185 0xbd40 デンゼル
+01-samouczek.md 2 399 185 0xbd80 デンゼル
+01-samouczek.md 2 400 185 0xbdd0 デンゼル
+01-samouczek.md 2 401 185 0xbe30 デンゼル
+01-samouczek.md 2 402 185 0xbea0 ランド
+01-samouczek.md 2 403 185 0xbf00 メール
+01-samouczek.md 2 404 185 0xbf60 デンゼル
+01-samouczek.md 2 405 185 0xbfc0 デンゼル
+01-samouczek.md 2 406 185 0xc030 トビー

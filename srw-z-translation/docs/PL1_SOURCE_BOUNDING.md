@@ -76,12 +76,15 @@ Z katalogu repozytorium:
 
 ### Zapisane w repozytorium
 
-Kod narzędzi, poprawka parsera, testy, dokumentacja checkpointu oraz prowizoryczne
-artefakty handoffu są w PR #52. Surowe diagnostyki `/tmp` i binaria ISO nie są
-włączane. Najważniejsze granice są opisane powyżej; poniżej znajduje się
-dokładniejszy stan zatrzymania.
+Kod narzędzi, poprawka parsera, testy, dokumentacja checkpointu, prowizoryczne
+artefakty handoffu oraz kopie diagnostyk z `/tmp` w `diagnostics/pl1/` są w PR #52.
+Binaria ISO nie są włączane. Najważniejsze granice są opisane powyżej; poniżej
+znajduje się dokładniejszy stan zatrzymania.
 
 ### Diagnostyka, która nie jest zaakceptowanym wynikiem
+
+Poniższe pozycje są zachowane w `diagnostics/pl1/` pod tymi samymi nazwami;
+ścieżki `/tmp` poniżej oznaczają ich pierwotną lokalizację.
 
 - `/tmp/pl1-plan-before.json`, `/tmp/pl1-plan-after.json`,
   `/tmp/pl1-quarantine-before.json` i `/tmp/pl1-quarantine-after.json` — kontrola
@@ -119,7 +122,8 @@ dokładniejszy stan zatrzymania.
   `srw-z-translation/translations/pl1/quarantine.json`: stare, nieodświeżone
   artefakty diagnostyczne dołączone do handoffu, nie jako zatwierdzony plan patcha.
 - `/tmp/command-stream*.json`, `/tmp/pl1-resolution.json` i pozostałe surowe
-  zrzuty pozostają poza Git: diagnostyka, nie dowód własności.
+  zrzuty mają kopie w `diagnostics/pl1/`; oryginały pozostają w `/tmp`. To
+  diagnostyka, nie dowód własności.
 
 ### Następny krok
 

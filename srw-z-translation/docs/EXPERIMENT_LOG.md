@@ -1131,4 +1131,6 @@ właścicieli aliasów. To testy narzędziowe, nie test PCSX2.
 `quarantine.json` są dołączone jako prowizoryczne, niezatwierdzone artefakty
 handoffu, nie jako akceptowany patch lub czytanka. Nie wykonano patcha obrazu ani
 runtime PL1; własność wskaźników i zachowanie w grze nadal wymagają walidacji.
-Binaria ISO pozostają poza Git. Szczegóły: `PL1_SOURCE_BOUNDING.md`.
+Binaria ISO pozostają poza Git. Kopije surowych diagnostyk PL1 są w
+`diagnostics/pl1/` z README oznaczającym je jako prowizoryczne. Szczegóły:
+`PL1_SOURCE_BOUNDING.md`.
