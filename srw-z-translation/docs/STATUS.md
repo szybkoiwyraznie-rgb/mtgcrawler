@@ -6,7 +6,7 @@ separate completed translation project.
 
 ## Current work tracks
 
-### PL1 source-bound return — checkpoint, not distributable
+### PL1 source-bound return — provisional checkpoint
 
 - The returned PL1 Markdown is preserved byte-for-byte. The new source-bound plan,
   reading-tool and fail-closed speaker-ownership code is documented in
@@ -16,7 +16,8 @@ separate completed translation project.
 - Raw pointer/stream candidates are not speaker ownership evidence. Without
   explicitly validated links, speaker labels remain unresolved.
 - Provisional `reading/` output, ZIPs, stale patch plans and quarantine files are
-  excluded. No PL1 patch, image, ZIP or PCSX2 runtime validation is claimed.
+  included only as unaccepted handoff artifacts. No PL1 patch, image or PCSX2
+  runtime validation is claimed; ISO binaries remain excluded.
 
 ### Translator package
 

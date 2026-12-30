@@ -47,18 +47,20 @@ plikach gry i zwróconym Markdown; nie są dowodem uruchomienia gry.
 - Pełny test `unittest discover`: **189 testów uruchomionych, OK, 2 pominięte**.
   Dodatkowe testy PL1: 5 nowych testów fail-closed.
 
-## Blokady i wykluczenia
+## Granice walidacji i artefakty
 
 - Surowe skany wskaźników, markery i prototyp parsera strumienia nie są dowodem
   własności mówcy ani zatwierdzonym mechanizmem relokacji. Nie integrujemy ich jako
   dowodu własności bez osobnej walidacji.
 - `reading/`, `srwz_czytanki_PL1.zip`, `translations/pl1/patch-plan.json` i
-  `translations/pl1/quarantine.json` są niezatwierdzonymi artefaktami diagnostycznymi
-  i **nie są częścią tego commita ani dystrybucji**.
-- Nie wykonano patcha obrazu, nowego ZIP-a ani testu PCSX2. Nie ma twierdzenia
+  `translations/pl1/quarantine.json` są dołączone jako **prowizoryczne, niezatwierdzone
+  artefakty handoffu**. Ich obecność w repozytorium nie oznacza akceptacji tłumaczenia,
+  poprawności aliasów ani walidacji runtime.
+- Decyzja właściciela z 2026-12-30: JSON, Markdown i prowizoryczne artefakty handoffu
+  mogą być w repozytorium; wykluczone są binaria ISO i ignorowane pliki lokalne.
+- Nie wykonano patcha obrazu ani testu PCSX2. Nie ma twierdzenia
   `runtime_tested=true` ani `owner_reported_game_test=true` dla tej ścieżki PL1.
-- Patch, obrazy, ZIP i runtime pozostają zablokowane do czasu walidacji własności
-  wskaźników i zachowania w grze.
+  Stary ZIP jest jedynie prowizorycznym handoffem, nie zatwierdzoną czytanką.
 
 ## Testy
 
@@ -74,9 +76,10 @@ Z katalogu repozytorium:
 
 ### Zapisane w repozytorium
 
-Kod narzędzi, poprawka parsera, testy oraz dokumentacja checkpointu są w PR #52.
-Nie ma w nich surowych diagnostyk, czytanek, ZIP-ów ani binariów gry. Najważniejsze
-granice są opisane powyżej; poniżej znajduje się dokładniejszy stan zatrzymania.
+Kod narzędzi, poprawka parsera, testy, dokumentacja checkpointu oraz prowizoryczne
+artefakty handoffu są w PR #52. Surowe diagnostyki `/tmp` i binaria ISO nie są
+włączane. Najważniejsze granice są opisane powyżej; poniżej znajduje się
+dokładniejszy stan zatrzymania.
 
 ### Diagnostyka, która nie jest zaakceptowanym wynikiem
 
@@ -107,20 +110,22 @@ granice są opisane powyżej; poniżej znajduje się dokładniejszy stan zatrzym
   skany strukturalne/identyfikacyjne — diagnostyka z fałszywymi pozytywami;
   nie są resolverami własności ani walidacją runtime.
 
-### Lokalne artefakty pozostające poza Git
+### Artefakty prowizoryczne i diagnostyka lokalna
 
 - `srw-z-translation/reading/` i `srw-z-translation/reading/srwz_czytanki_PL1.zip`:
-  stare, niezatwierdzone czytanki; nie dystrybuować.
+  stare, niezatwierdzone czytanki dołączone jako prowizoryczny handoff; nie są
+  akceptowanym wynikiem ani dowodem runtime.
 - `srw-z-translation/translations/pl1/patch-plan.json` i
   `srw-z-translation/translations/pl1/quarantine.json`: stare, nieodświeżone
-  artefakty diagnostyczne; nie są częścią checkpointu.
+  artefakty diagnostyczne dołączone do handoffu, nie jako zatwierdzony plan patcha.
 - `/tmp/command-stream*.json`, `/tmp/pl1-resolution.json` i pozostałe surowe
-  zrzuty: diagnostyka, nie dowód własności i nie materiał do publikacji.
+  zrzuty pozostają poza Git: diagnostyka, nie dowód własności.
 
 ### Następny krok
 
 Najpierw trzeba walidować granice i terminację strumienia v5 oraz dokładną
 własność `postać:`/COMPDATA/ZKN. Dopiero negatywnie przetestowana reguła może
 zostać zintegrowana. Następnie należy ponownie zbudować plan/czytankę i wykonać
-strict runtime validation. Do tego momentu patch, obrazy, ZIP i runtime pozostają
-zablokowane; nie wolno traktować powyższych diagnostyk jako akceptacji.
+strict runtime validation. Prowizoryczne artefakty mogą być przechowywane w repo,
+ale nie wolno traktować ich ani powyższych diagnostyk jako akceptacji; binaria ISO
+pozostają poza Git.

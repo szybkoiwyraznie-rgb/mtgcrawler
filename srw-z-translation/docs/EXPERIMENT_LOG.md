@@ -1128,6 +1128,7 @@ fail-closed, zakres zatwierdzonych linków, wyjątek narracji i dokładnych
 właścicieli aliasów. To testy narzędziowe, nie test PCSX2.
 
 **Granice:** `reading/`, `srwz_czytanki_PL1.zip`, `patch-plan.json` i
-`quarantine.json` pozostają poza commitem i dystrybucją. Nie wykonano patcha
-obrazu, nowego ZIP-a ani runtime PL1; własność wskaźników i zachowanie w grze
-nadal wymagają walidacji. Szczegóły: `PL1_SOURCE_BOUNDING.md`.
+`quarantine.json` są dołączone jako prowizoryczne, niezatwierdzone artefakty
+handoffu, nie jako akceptowany patch lub czytanka. Nie wykonano patcha obrazu ani
+runtime PL1; własność wskaźników i zachowanie w grze nadal wymagają walidacji.
+Binaria ISO pozostają poza Git. Szczegóły: `PL1_SOURCE_BOUNDING.md`.

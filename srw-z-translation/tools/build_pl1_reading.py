@@ -8,8 +8,9 @@ validated STAGE command links and the strict COMPDATA -> ZKN chain in
 :mod:`pl1_resolver`; an aligned-pointer scan alone yields an unresolved label.
 
 The output is a local, partial reading edition, not a game patch and not a
-runtime validation.  This command deliberately does not create a ZIP; the
-provisional reading artifacts must not be distributed.
+runtime validation.  This command deliberately does not create a ZIP.  Any
+provisional reading artifacts are handoff/diagnostic output, not accepted or
+runtime-validated translations.
 """
 from __future__ import annotations
 
@@ -391,7 +392,8 @@ python3 srw-z-translation/tools/build_pl1_reading.py \\
   --plan srw-z-translation/translations/pl1/patch-plan.json
 ```
 
-To nie jest patch gry, gotowy do dystrybucji pakiet ZIP ani test uruchomienia w PCSX2.
+To nie jest patch gry ani test uruchomienia w PCSX2. Artefakt jest prowizoryczny
+i nie stanowi akceptacji tłumaczenia.
 ''', encoding="utf-8", newline="\n")
     output_files.append(readme)
 

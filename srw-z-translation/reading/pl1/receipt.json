@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "project": "SRW Z",
+  "return": "PL1",
+  "source_return_sha256": "615adfabcefcdb7d521a6a671b964d1dcac4663f5d1b3f819439fe88b1e9df0a",
+  "stats": {
+    "entries": 14212,
+    "filled": 13500,
+    "scenes_with_text": 38,
+    "rendered_lines": 13500,
+    "untranslated": 712
+  },
+  "skipped_scenes": [
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 34,
+      "reason": "no filled PL entries"
+    }
+  ],
+  "unresolved_names": {
+    "サラ": 148,
+    "レイ": 87,
+    "？？？": 138,
+    "$n": 780,
+    "クワトロ、またはカミーユを撃墜する。": 1
+  },
+  "files": [
+    {
+      "path": "srwz_episode_00_PL.md",
+      "sha256": "8f28a8923f098403231bc8bf3008dc83aeab7c1b7bb41158129df823ff861b49",
+      "size_bytes": 22335
+    },
+    {
+      "path": "srwz_episode_01_PL.md",
+      "sha256": "3a6c20e89d3510f8debd3ba3503073c4e47d71754ee201a85b2df6b499333ddd",
+      "size_bytes": 43364
+    },
+    {
+      "path": "srwz_episode_02_PL.md",
+      "sha256": "c1b02e7de298920a5f36b69e4a52ef274892d6e51907a1fb3dc44b17b2fb7d51",
+      "size_bytes": 237829
+    },
+    {
+      "path": "srwz_episode_03_PL.md",
+      "sha256": "617c6c436087c6ed47be995b971a2f95914c4ef67a17352750381e70fd20638e",
+      "size_bytes": 222175
+    },
+    {
+      "path": "srwz_episode_04_PL.md",
+      "sha256": "fe3ecdf23ef1d7a7db5188a04a48af260b57c7bf95c51f1d23e6a09838d0e375",
+      "size_bytes": 228356
+    },
+    {
+      "path": "srwz_episode_05_PL.md",
+      "sha256": "9d8ec47855567726b8c207d4c828d9acf2416177e6de65619e1e05f50f227ff5",
+      "size_bytes": 132138
+    },
+    {
+      "path": "srwz_mission_deployments.md",
+      "sha256": "03ad60c2e705570eb818ca2c12a9a6f13243fee5db221aac3fe8ed9a9befa079",
+      "size_bytes": 41548
+    },
+    {
+      "path": "README.md",
+      "sha256": "755c39b80933db2956255245994938bc6eb204de859a078c0620e22a249c278a",
+      "size_bytes": 1009
+    }
+  ],
+  "deployment": "separate; combat presets/Entry data absent from the return",
+  "independent_runtime_validation": false,
+  "owner_reported_game_test": false
+}
