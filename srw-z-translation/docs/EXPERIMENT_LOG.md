@@ -971,3 +971,25 @@ plikiem; pełny `unittest discover`: **161 testów OK, 1 pominięty**.
 wykonano testu PCSX2 dla nowej narracji i nie deklarujemy kompletności dekodowania
 całego ISO. Pliki źródłowe i pobrany ZIP pozostają w ignorowanym `google_drive/`;
 kod, test i pakiet tekstowy są przeznaczone do repozytorium.
+
+## 2026-12-29 — reprodukcja historycznego łańcucha v20–v24
+
+**Potwierdzone (diagnostyka bajtowa):** z archiwalnego `widoki.zip` v20 oraz
+historycznych wersji `add_spirits_to_package.py` i repacka odtworzono kolejno
+v21, v22, v23 i v24. Każde odtworzone archiwum ZIP jest bajtowo identyczne z
+archiwalnym; dla v24 SHA-256 wynosi
+`955ddff9ef74dd0a60d1241bfa76c8a3fb3697b7dd45aafec04f6d49a07c1a4e`.
+Jest to replay inkrementalnej ścieżki wydań, nie dowód reprodukcji surowego
+buildera z ISO.
+
+**Potwierdzone (rozdzielenie przyczyn):** po historycznym repacku v23 z tabelą
+`spirit_table.json` pliki `04`, `07` i `11` są bajtowo zgodne z v24.
+W `02` wszystkie 24 035 elementów i slotów `PL:` są zgodne; różni się nagłówek.
+Jego cztery dodatkowe linie odtworzono sekwencją przejść korekty `M → M → S`
+dla wariantu notatki z rzeczywistymi znakami nowej linii, a następnie kanonicznej
+notatki. `05` i `06` pozostają różne po repacku, ponieważ wydania używały
+inkrementalnych kroków aktualizacji spiritów, a nie samego surowego buildera.
+
+Szczegóły, hashe wszystkich kroków i granice replayu:
+[`V24_REPRODUCTION.md`](V24_REPRODUCTION.md). Nie zmieniono pakietów v24/v25,
+nie wykonano uploadu Drive, importera ProS ani testu PCSX2.
