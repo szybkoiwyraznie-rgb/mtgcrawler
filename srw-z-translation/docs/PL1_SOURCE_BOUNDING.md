@@ -69,3 +69,58 @@ Z katalogu repozytorium:
 ```
 
 Środowisko `.venv-test` jest lokalne i nie jest artefaktem do dystrybucji.
+
+## Pełny handoff — gdzie zatrzymała się praca
+
+### Zapisane w repozytorium
+
+Kod narzędzi, poprawka parsera, testy oraz dokumentacja checkpointu są w PR #52.
+Nie ma w nich surowych diagnostyk, czytanek, ZIP-ów ani binariów gry. Najważniejsze
+granice są opisane powyżej; poniżej znajduje się dokładniejszy stan zatrzymania.
+
+### Diagnostyka, która nie jest zaakceptowanym wynikiem
+
+- `/tmp/pl1-plan-before.json`, `/tmp/pl1-plan-after.json`,
+  `/tmp/pl1-quarantine-before.json` i `/tmp/pl1-quarantine-after.json` — kontrola
+  ordinalna; po stronie planu 14 212 wpisów, 13 700 planowanych wierszy i jedna
+  kwarantanna. Nie zastępuje to zatwierdzonego planu dystrybucyjnego.
+- `/tmp/pl1-reading-after/` — 13 700 wyrenderowanych wierszy diagnostycznych i
+  121 nierozstrzygniętych etykiet; nie jest akceptowaną czytanką.
+- `/tmp/parse_streams_v5.py` i powiązane JSON-y — 7 142 markery, 328 segmentów,
+  15 437 linków obejmujących 14 211/14 212 wierszy PL1; brakuje narracji z sceny
+  4, element 404 (`rec=1`, `off=0xb260`). Wykryto 934 wiersze z wieloma linkami
+  i 31 surowych konfliktów ID. To nie jest dowód własności.
+- `/tmp/parse_streams_v6.py` — po wykluczeniu markerów wewnątrz istniejących
+  segmentów: 316 nie nakładających się segmentów i identyczne krotki linków jak
+  v5. Nadal nie waliduje terminacji komend ani własności mówców.
+- `/tmp/test_v5_resolver.py` — eksperyment in-memory z wstrzykniętymi linkami v5:
+  14 212 powiązań źródłowych i zero błędów źródła, ale 14 078 resolved,
+  133 unresolved i jedna narracja. Nie jest zintegrowanym resolverem.
+- `/tmp/test_strict_resolver.py` — eksperyment compatibility screen:
+  13 903 resolved, 308 unresolved i jedna narracja; przyczyny obejmowały 265
+  konfliktów nazw, 37 przypadków bez jednoznacznego właściciela i 6 konfliktów
+  ID mówcy. Nie zaakceptowano tych reguł.
+- `/tmp/compare_strict.py` — 200 zmian względnymi wariantami: 175 resolved→
+  unresolved (167 ID441, 5 ID185, 3 ID300) oraz 25 zmian ID415 `マリア`.
+- `/tmp/structural_link_scan.py`, `/tmp/all_rows_structural.py`,
+  `/tmp/strict_identity_scan.py`, `/tmp/identity_substring_scan.py` i pozostałe
+  skany strukturalne/identyfikacyjne — diagnostyka z fałszywymi pozytywami;
+  nie są resolverami własności ani walidacją runtime.
+
+### Lokalne artefakty pozostające poza Git
+
+- `srw-z-translation/reading/` i `srw-z-translation/reading/srwz_czytanki_PL1.zip`:
+  stare, niezatwierdzone czytanki; nie dystrybuować.
+- `srw-z-translation/translations/pl1/patch-plan.json` i
+  `srw-z-translation/translations/pl1/quarantine.json`: stare, nieodświeżone
+  artefakty diagnostyczne; nie są częścią checkpointu.
+- `/tmp/command-stream*.json`, `/tmp/pl1-resolution.json` i pozostałe surowe
+  zrzuty: diagnostyka, nie dowód własności i nie materiał do publikacji.
+
+### Następny krok
+
+Najpierw trzeba walidować granice i terminację strumienia v5 oraz dokładną
+własność `postać:`/COMPDATA/ZKN. Dopiero negatywnie przetestowana reguła może
+zostać zintegrowana. Następnie należy ponownie zbudować plan/czytankę i wykonać
+strict runtime validation. Do tego momentu patch, obrazy, ZIP i runtime pozostają
+zablokowane; nie wolno traktować powyższych diagnostyk jako akceptacji.
