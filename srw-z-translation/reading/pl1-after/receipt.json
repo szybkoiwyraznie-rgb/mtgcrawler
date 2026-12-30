@@ -1,0 +1,1554 @@
+{
+  "format": 1,
+  "project": "SRW Z",
+  "return": "PL1",
+  "source_return_sha256": "615adfabcefcdb7d521a6a671b964d1dcac4663f5d1b3f819439fe88b1e9df0a",
+  "source_stage_sha256": "9c56d42f96df7b409ccf468b24412322ed627b9cbbd656864818a404d89240dc",
+  "source_compdata_sha256": "fd2ba668e7e012de64b953e5bc404ebb85a8bdd37666f2d95980b283a64ded34",
+  "source_zkn_char_sha256": "5dc3e8277d39a0f7a57e78b5e95a0ba74a24c2c9d9db93ad75a77a1775ad78b7",
+  "stats": {
+    "entries": 14212,
+    "filled": 13500,
+    "planned": 13700,
+    "scenes_with_text": 39,
+    "rendered_lines": 13700,
+    "inherited": 201,
+    "rejected": 1,
+    "empty": 511,
+    "untranslated": 511,
+    "plan_validated": 1
+  },
+  "skipped_scenes": [],
+  "unresolved_names": {
+    "？？？": 12,
+    "キエル": 44,
+    "ディアナ": 43,
+    "$n": 6,
+    "マリア": 16
+  },
+  "unresolved_reasons": {
+    "no_unambiguous_owner": 12,
+    "compdata_char_name_conflict": 87,
+    "conflicting_speaker_ids": 6,
+    "ambiguous_table_owner": 16
+  },
+  "unresolved_rows": [
+    {
+      "file": "00-system.md",
+      "scene": 1,
+      "element": 460,
+      "rec": 0,
+      "off": 134464,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        0
+      ]
+    },
+    {
+      "file": "00-system.md",
+      "scene": 1,
+      "element": 461,
+      "rec": 0,
+      "off": 134544,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        0
+      ]
+    },
+    {
+      "file": "00-system.md",
+      "scene": 1,
+      "element": 462,
+      "rec": 0,
+      "off": 134640,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        0
+      ]
+    },
+    {
+      "file": "00-system.md",
+      "scene": 1,
+      "element": 463,
+      "rec": 0,
+      "off": 134736,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        0
+      ]
+    },
+    {
+      "file": "00-system.md",
+      "scene": 1,
+      "element": 464,
+      "rec": 0,
+      "off": 134864,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        0
+      ]
+    },
+    {
+      "file": "02-prolog-setsuko.md",
+      "scene": 15,
+      "element": 154,
+      "rec": 12,
+      "off": 24608,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        733
+      ]
+    },
+    {
+      "file": "02-prolog-setsuko.md",
+      "scene": 15,
+      "element": 155,
+      "rec": 12,
+      "off": 24672,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        733
+      ]
+    },
+    {
+      "file": "02-prolog-setsuko.md",
+      "scene": 15,
+      "element": 159,
+      "rec": 12,
+      "off": 24832,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        733
+      ]
+    },
+    {
+      "file": "02-prolog-setsuko.md",
+      "scene": 15,
+      "element": 160,
+      "rec": 12,
+      "off": 24896,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        733
+      ]
+    },
+    {
+      "file": "02-prolog-setsuko.md",
+      "scene": 15,
+      "element": 161,
+      "rec": 12,
+      "off": 24976,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        733
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 66,
+      "rec": 21,
+      "off": 38784,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 72,
+      "rec": 21,
+      "off": 39200,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 74,
+      "rec": 21,
+      "off": 39376,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 111,
+      "rec": 21,
+      "off": 41856,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 112,
+      "rec": 21,
+      "off": 41888,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 234,
+      "rec": 21,
+      "off": 48624,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 377,
+      "rec": 21,
+      "off": 58528,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 381,
+      "rec": 21,
+      "off": 58800,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 383,
+      "rec": 21,
+      "off": 58944,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 385,
+      "rec": 21,
+      "off": 59088,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 386,
+      "rec": 21,
+      "off": 59120,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 387,
+      "rec": 21,
+      "off": 59168,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 24,
+      "element": 390,
+      "rec": 21,
+      "off": 59408,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 25,
+      "element": 91,
+      "rec": 22,
+      "off": 34576,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 25,
+      "element": 112,
+      "rec": 22,
+      "off": 35584,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 25,
+      "element": 114,
+      "rec": 22,
+      "off": 35664,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 25,
+      "element": 290,
+      "rec": 22,
+      "off": 46608,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 25,
+      "element": 291,
+      "rec": 22,
+      "off": 46688,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 25,
+      "element": 295,
+      "rec": 22,
+      "off": 46976,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 25,
+      "element": 351,
+      "rec": 22,
+      "off": 51120,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 25,
+      "element": 381,
+      "rec": 22,
+      "off": 53504,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "03-prolog-rand.md",
+      "scene": 25,
+      "element": 382,
+      "rec": 22,
+      "off": 53584,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 27,
+      "element": 271,
+      "rec": 24,
+      "off": 48992,
+      "speaker": "$n",
+      "reason": "conflicting_speaker_ids",
+      "table_ids": [
+        702,
+        713
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 27,
+      "element": 352,
+      "rec": 24,
+      "off": 54208,
+      "speaker": "$n",
+      "reason": "conflicting_speaker_ids",
+      "table_ids": [
+        703,
+        713
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 27,
+      "element": 510,
+      "rec": 24,
+      "off": 65088,
+      "speaker": "$n",
+      "reason": "conflicting_speaker_ids",
+      "table_ids": [
+        702,
+        713
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 28,
+      "element": 578,
+      "rec": 25,
+      "off": 86272,
+      "speaker": "$n",
+      "reason": "conflicting_speaker_ids",
+      "table_ids": [
+        702,
+        713
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 28,
+      "element": 784,
+      "rec": 25,
+      "off": 102000,
+      "speaker": "$n",
+      "reason": "conflicting_speaker_ids",
+      "table_ids": [
+        702,
+        713
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 29,
+      "element": 500,
+      "rec": 26,
+      "off": 66720,
+      "speaker": "$n",
+      "reason": "conflicting_speaker_ids",
+      "table_ids": [
+        702,
+        713
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 241,
+      "rec": 27,
+      "off": 51552,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 244,
+      "rec": 27,
+      "off": 51824,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 247,
+      "rec": 27,
+      "off": 52016,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 251,
+      "rec": 27,
+      "off": 52384,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 252,
+      "rec": 27,
+      "off": 52512,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 319,
+      "rec": 27,
+      "off": 56672,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 361,
+      "rec": 27,
+      "off": 59696,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 363,
+      "rec": 27,
+      "off": 59776,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 365,
+      "rec": 27,
+      "off": 59936,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 366,
+      "rec": 27,
+      "off": 60016,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 372,
+      "rec": 27,
+      "off": 60464,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 375,
+      "rec": 27,
+      "off": 60672,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 377,
+      "rec": 27,
+      "off": 60768,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 379,
+      "rec": 27,
+      "off": 60832,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 381,
+      "rec": 27,
+      "off": 60896,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 383,
+      "rec": 27,
+      "off": 61120,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 384,
+      "rec": 27,
+      "off": 61184,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 386,
+      "rec": 27,
+      "off": 61344,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 390,
+      "rec": 27,
+      "off": 61584,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 392,
+      "rec": 27,
+      "off": 61776,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 394,
+      "rec": 27,
+      "off": 61904,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 441,
+      "rec": 27,
+      "off": 65424,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 518,
+      "rec": 27,
+      "off": 71600,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 520,
+      "rec": 27,
+      "off": 71760,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 522,
+      "rec": 27,
+      "off": 71968,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 524,
+      "rec": 27,
+      "off": 72128,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 525,
+      "rec": 27,
+      "off": 72256,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 528,
+      "rec": 27,
+      "off": 72560,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 532,
+      "rec": 27,
+      "off": 73024,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 533,
+      "rec": 27,
+      "off": 73120,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 539,
+      "rec": 27,
+      "off": 73632,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 541,
+      "rec": 27,
+      "off": 73728,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 542,
+      "rec": 27,
+      "off": 73808,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 544,
+      "rec": 27,
+      "off": 73936,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 547,
+      "rec": 27,
+      "off": 74128,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 551,
+      "rec": 27,
+      "off": 74432,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 553,
+      "rec": 27,
+      "off": 74528,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 556,
+      "rec": 27,
+      "off": 74768,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 558,
+      "rec": 27,
+      "off": 74976,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 560,
+      "rec": 27,
+      "off": 75088,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 562,
+      "rec": 27,
+      "off": 75296,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 563,
+      "rec": 27,
+      "off": 75408,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 564,
+      "rec": 27,
+      "off": 75520,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 662,
+      "rec": 27,
+      "off": 81632,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 665,
+      "rec": 27,
+      "off": 81904,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 667,
+      "rec": 27,
+      "off": 82032,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 669,
+      "rec": 27,
+      "off": 82096,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 672,
+      "rec": 27,
+      "off": 82288,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 674,
+      "rec": 27,
+      "off": 82464,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 678,
+      "rec": 27,
+      "off": 82880,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 680,
+      "rec": 27,
+      "off": 83088,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 681,
+      "rec": 27,
+      "off": 83152,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 683,
+      "rec": 27,
+      "off": 83344,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 686,
+      "rec": 27,
+      "off": 83600,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 688,
+      "rec": 27,
+      "off": 83744,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 691,
+      "rec": 27,
+      "off": 84032,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 693,
+      "rec": 27,
+      "off": 84224,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 695,
+      "rec": 27,
+      "off": 84416,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 30,
+      "element": 697,
+      "rec": 27,
+      "off": 84544,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 31,
+      "element": 445,
+      "rec": 28,
+      "off": 75760,
+      "speaker": "ディアナ",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        285
+      ]
+    },
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 31,
+      "element": 476,
+      "rec": 28,
+      "off": 78128,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 32,
+      "element": 172,
+      "rec": 154,
+      "off": 20544,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 32,
+      "element": 181,
+      "rec": 154,
+      "off": 21296,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 32,
+      "element": 182,
+      "rec": 154,
+      "off": 21392,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 35,
+      "element": 313,
+      "rec": 29,
+      "off": 53088,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 35,
+      "element": 314,
+      "rec": 29,
+      "off": 53168,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 35,
+      "element": 328,
+      "rec": 29,
+      "off": 53936,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 35,
+      "element": 329,
+      "rec": 29,
+      "off": 53968,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        405
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 35,
+      "element": 330,
+      "rec": 29,
+      "off": 54000,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 35,
+      "element": 350,
+      "rec": 29,
+      "off": 55520,
+      "speaker": "？？？",
+      "reason": "no_unambiguous_owner",
+      "table_ids": [
+        405
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 475,
+      "rec": 31,
+      "off": 69152,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 477,
+      "rec": 31,
+      "off": 69248,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 478,
+      "rec": 31,
+      "off": 69328,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 481,
+      "rec": 31,
+      "off": 69616,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 483,
+      "rec": 31,
+      "off": 69776,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 485,
+      "rec": 31,
+      "off": 69936,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 486,
+      "rec": 31,
+      "off": 70016,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 488,
+      "rec": 31,
+      "off": 70144,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 491,
+      "rec": 31,
+      "off": 70368,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 492,
+      "rec": 31,
+      "off": 70464,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 495,
+      "rec": 31,
+      "off": 70688,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 37,
+      "element": 497,
+      "rec": 31,
+      "off": 70864,
+      "speaker": "マリア",
+      "reason": "ambiguous_table_owner",
+      "table_ids": [
+        415
+      ]
+    },
+    {
+      "file": "05-pacyfik-odc-16-19.md",
+      "scene": 39,
+      "element": 152,
+      "rec": 33,
+      "off": 19664,
+      "speaker": "キエル",
+      "reason": "compdata_char_name_conflict",
+      "table_ids": [
+        287
+      ]
+    }
+  ],
+  "quarantine": [
+    {
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 31,
+      "element": 363,
+      "record": 28,
+      "off": 69840,
+      "reason": "token $n musi zostać dokładnie 2 raz(y) jak w JP (w PL jest 1)"
+    }
+  ],
+  "files": [
+    {
+      "path": "srwz_episode_00_PL.md",
+      "sha256": "ba1102eec2c77045690fca134431e322111ee4c70c55f8f4afa06b569512fb02",
+      "size_bytes": 22462
+    },
+    {
+      "path": "srwz_episode_01_PL.md",
+      "sha256": "eeead71d4da0bdc696c75fcf6109d5e5b3ce1399c699be8484c708d88b3fdcae",
+      "size_bytes": 47279
+    },
+    {
+      "path": "srwz_episode_02_PL.md",
+      "sha256": "4b246fc47041e870104513bd5ef06304ba0a36c79f7f4b429f392c513ece033b",
+      "size_bytes": 239193
+    },
+    {
+      "path": "srwz_episode_03_PL.md",
+      "sha256": "34fcbea1f6b16f9d45e359ea022949db5146a7bcaefc0c9e9afd71940b988e3d",
+      "size_bytes": 223022
+    },
+    {
+      "path": "srwz_episode_04_PL.md",
+      "sha256": "a29ebfef89d2bab9861ee5bb6ccdc473b2ec9b06def70a8e82c36ebbd792c68b",
+      "size_bytes": 230666
+    },
+    {
+      "path": "srwz_episode_05_PL.md",
+      "sha256": "1f6ead10e4964288caa13e66a9e28fcefbb3322de98c04b1c9e9d0bc9b9ba30c",
+      "size_bytes": 134411
+    },
+    {
+      "path": "srwz_mission_deployments.md",
+      "sha256": "6e20597f7d2c65b6486928891453b421c0a7936b27cb5451ba72191c5d596e32",
+      "size_bytes": 45960
+    },
+    {
+      "path": "README.md",
+      "sha256": "9470123e442145356847dcb8467e11b1dfafb57feadd885153c7e3d5ebdd7042",
+      "size_bytes": 1622
+    }
+  ],
+  "deployment": "separate; combat presets/Entry data absent from the return; cast from resolved rows only",
+  "resolver": "actual (rec, off) source ordinal + STAGE speaker ID + COMPDATA +96 CHAR + exact owner/alias dictionary",
+  "independent_runtime_validation": false,
+  "owner_reported_game_test": false,
+  "provisional_artifacts_distributed": true,
+  "provisional_artifacts_accepted": false,
+  "handoff_note": "Historical provisional snapshot generated before the final fail-closed speaker-link gate; included only as unaccepted handoff output."
+}

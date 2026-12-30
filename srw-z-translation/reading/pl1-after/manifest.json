@@ -1,0 +1,49 @@
+{
+  "files": [
+    {
+      "path": "srwz_episode_00_PL.md",
+      "sha256": "ba1102eec2c77045690fca134431e322111ee4c70c55f8f4afa06b569512fb02",
+      "size_bytes": 22462
+    },
+    {
+      "path": "srwz_episode_01_PL.md",
+      "sha256": "eeead71d4da0bdc696c75fcf6109d5e5b3ce1399c699be8484c708d88b3fdcae",
+      "size_bytes": 47279
+    },
+    {
+      "path": "srwz_episode_02_PL.md",
+      "sha256": "4b246fc47041e870104513bd5ef06304ba0a36c79f7f4b429f392c513ece033b",
+      "size_bytes": 239193
+    },
+    {
+      "path": "srwz_episode_03_PL.md",
+      "sha256": "34fcbea1f6b16f9d45e359ea022949db5146a7bcaefc0c9e9afd71940b988e3d",
+      "size_bytes": 223022
+    },
+    {
+      "path": "srwz_episode_04_PL.md",
+      "sha256": "a29ebfef89d2bab9861ee5bb6ccdc473b2ec9b06def70a8e82c36ebbd792c68b",
+      "size_bytes": 230666
+    },
+    {
+      "path": "srwz_episode_05_PL.md",
+      "sha256": "1f6ead10e4964288caa13e66a9e28fcefbb3322de98c04b1c9e9d0bc9b9ba30c",
+      "size_bytes": 134411
+    },
+    {
+      "path": "srwz_mission_deployments.md",
+      "sha256": "6e20597f7d2c65b6486928891453b421c0a7936b27cb5451ba72191c5d596e32",
+      "size_bytes": 45960
+    },
+    {
+      "path": "README.md",
+      "sha256": "9470123e442145356847dcb8467e11b1dfafb57feadd885153c7e3d5ebdd7042",
+      "size_bytes": 1622
+    },
+    {
+      "path": "receipt.json",
+      "sha256": "0d8dcaba8b4b6ed4ea91b82410b3c3be83ad3205cf812f988c2387c027eccfcc",
+      "size_bytes": 33128
+    }
+  ]
+}

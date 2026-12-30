@@ -1,0 +1,41 @@
+stage 99199 time 4.337012052536011
+resolver time 4.496540546417236
+bound 14212 problems 0 time 5.269066572189331
+stats Counter({'resolved': 14078, 'unresolved': 133, 'narration': 1})
+reasons Counter({'compdata_char_name_conflict': 90, 'ambiguous_table_owner': 25, 'no_unambiguous_owner': 12, 'conflicting_speaker_ids': 6, 'no_speaker_command': 1})
+
+ no_unambiguous_owner [('00-system.md', 1, 460, 0, 134464, '？？？', [0]), ('00-system.md', 1, 461, 0, 134544, '？？？', [0]), ('00-system.md', 1, 462, 0, 134640, '？？？', [0]), ('00-system.md', 1, 463, 0, 134736, '？？？', [0]), ('00-system.md', 1, 464, 0, 134864, '？？？', [0]), ('02-prolog-setsuko.md', 15, 154, 12, 24608, '？？？', [733]), ('02-prolog-setsuko.md', 15, 155, 12, 24672, '？？？', [733]), ('02-prolog-setsuko.md', 15, 159, 12, 24832, '？？？', [733])]
+
+ no_speaker_command [('02-prolog-setsuko.md', 4, 404, 1, 45664, 'クワトロ、またはカミーユを撃墜する。', [])]
+
+ compdata_char_name_conflict [('03-prolog-rand.md', 24, 66, 21, 38784, 'キエル', [287]), ('03-prolog-rand.md', 24, 72, 21, 39200, 'キエル', [287]), ('03-prolog-rand.md', 24, 74, 21, 39376, 'キエル', [287]), ('03-prolog-rand.md', 24, 111, 21, 41856, 'キエル', [287]), ('03-prolog-rand.md', 24, 112, 21, 41888, 'キエル', [287]), ('03-prolog-rand.md', 24, 234, 21, 48624, 'キエル', [287]), ('03-prolog-rand.md', 24, 377, 21, 58528, 'ディアナ', [285]), ('03-prolog-rand.md', 24, 381, 21, 58800, 'キエル', [287])]
+
+ conflicting_speaker_ids [('04-wspolna-odc-10-15.md', 27, 271, 24, 48992, '$n', [702, 713]), ('04-wspolna-odc-10-15.md', 27, 352, 24, 54208, '$n', [703, 713]), ('04-wspolna-odc-10-15.md', 27, 510, 24, 65088, '$n', [702, 713]), ('04-wspolna-odc-10-15.md', 28, 578, 25, 86272, '$n', [702, 713]), ('04-wspolna-odc-10-15.md', 28, 784, 25, 102000, '$n', [702, 713]), ('04-wspolna-odc-10-15.md', 29, 500, 26, 66720, '$n', [702, 713])]
+
+ ambiguous_table_owner [('05-pacyfik-odc-16-19.md', 35, 313, 29, 53088, 'マリア', [415]), ('05-pacyfik-odc-16-19.md', 35, 314, 29, 53168, 'マリア', [415]), ('05-pacyfik-odc-16-19.md', 35, 328, 29, 53936, 'マリア', [415]), ('05-pacyfik-odc-16-19.md', 35, 330, 29, 54000, 'マリア', [415]), ('05-pacyfik-odc-16-19.md', 37, 475, 31, 69152, 'マリア', [415]), ('05-pacyfik-odc-16-19.md', 37, 477, 31, 69248, 'マリア', [415]), ('05-pacyfik-odc-16-19.md', 37, 478, 31, 69328, 'マリア', [415]), ('05-pacyfik-odc-16-19.md', 37, 481, 31, 69616, 'マリア', [415])]
+
+selected speaker statuses
+サラ {'resolved': 143}
+ example 00-system.md 1 417 0 131072 resolved Sala  [332] {'owner': 'サラ・タイレル', 'alias': 'サラ', 'series': '機動新世紀\u3000ガンダムＸ', 'char_index': 192, 'source': 'zkn'}
+レイ {'resolved': 81}
+ example 00-system.md 1 423 0 131504 resolved Rey  [371] {'owner': 'レイ・ザ・バレル', 'alias': 'レイ', 'series': '機動戦士\u3000ガンダムＳＥＥＤ\u3000ＤＥＳＴＩＮＹ', 'char_index': 212, 'source': 'zkn'}
+？？？ {'no_unambiguous_owner': 12, 'resolved': 107}
+ example 00-system.md 1 460 0 134464 unresolved None no_unambiguous_owner [0] None
+$n {'resolved': 1359, 'conflicting_speaker_ids': 6}
+ example 00-system.md 1 671 0 151152 resolved Setsuko  [702] {'owner': 'セツコ・オハラ', 'alias': 'セツコ', 'series': 'オリジナル', 'char_index': 397, 'source': 'zkn'}
+デュランダル {'resolved': 167}
+ example 02-prolog-setsuko.md 5 352 2 67552 resolved Dullindal  [441] {'owner': 'ギルバート・デュランダル', 'alias': 'デュランダル', 'series': '機動戦士\u3000ガンダムＳＥＥＤ\u3000ＤＥＳＴＩＮＹ', 'char_index': 236, 'source': 'zkn'}
+ディアナ {'resolved': 21, 'compdata_char_name_conflict': 43}
+ example 03-prolog-rand.md 23 306 20 49600 resolved Dianna  [286] {'owner': 'ディアナ・ソレル', 'alias': 'ディアナ', 'series': '∀ガンダム', 'char_index': 165, 'source': 'zkn'}
+キエル {'resolved': 38, 'compdata_char_name_conflict': 47}
+ example 03-prolog-rand.md 22 226 19 32736 resolved Kihel  [284] {'owner': 'キエル・ハイム', 'alias': 'キエル', 'series': '∀ガンダム', 'char_index': 164, 'source': 'zkn'}
+マリア {'resolved': 66, 'ambiguous_table_owner': 25}
+ example 02-prolog-setsuko.md 8 95 5 22512 resolved Maria  [33] {'owner': 'マリア・グレース・フリード', 'alias': 'マリア', 'series': 'ＵＦＯロボ\u3000グレンダイザー', 'char_index': 14, 'source': 'zkn'}
+ブレーカー {'resolved': 36}
+ example 03-prolog-rand.md 16 86 13 17760 resolved Breaker  [774] {'owner': 'ブレーカー', 'alias': 'ブレーカー', 'series': '', 'char_index': None, 'source': 'dictionary'}
+頭翅 {'resolved': 21}
+ example 00-system.md 1 558 0 142384 resolved Toma  [627] {'owner': '頭翅＜トーマ＞', 'alias': '頭翅＜トーマ＞', 'series': '創聖のアクエリオン', 'char_index': 342, 'source': 'zkn'}
+音翅 {'resolved': 13}
+ example 00-system.md 1 560 0 142512 resolved Otoha  [628] {'owner': '音翅＜オトハ＞', 'alias': '音翅＜オトハ＞', 'series': '創聖のアクエリオン', 'char_index': 343, 'source': 'zkn'}
+クワトロ、またはカミーユを撃墜する。 {'no_speaker_command': 1}
+ example 02-prolog-setsuko.md 4 404 1 45664 narration None no_speaker_command [] None

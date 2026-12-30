@@ -1,0 +1,46 @@
+﻿SRW Z HD v1.3 – instrukcja
+==========================
+
+1. TEST W GRZE
+   a) Skopiuj folder paczka_startowa do folderu danych PCSX2:
+         textures\SLPS-25887\replacements\
+      Podfoldery (portrety, mechy, ze_zrzutow) mogą zostać.
+   b) W ustawieniach grafiki PCSX2 sprawdź, czy włączone jest wczytywanie podmian
+      (Load Textures), także we właściwościach samej gry. Uruchom grę od nowa.
+   c) W paczce są też portrety i mechy. Jeśli one NIE są ostre, PCSX2 w ogóle nie
+      wczytuje podmian: zły folder albo wyłączona opcja.
+
+2. PEŁNY PAKIET: URUCHOM_HD.bat
+   Podaj ten sam folder co poprzednio. Gotowe tekstury z podfolderów srwz_hd*
+   są pomijane, więc nic nie liczy się drugi raz. Nie kasuj tych podfolderów.
+   TYLKO_PORTRETY_I_MECHY.bat liczy tylko te dwie kategorie.
+
+3. KARTA GRAFICZNA
+   Program sam sprawdza kartę przez Vulkan (działa też na starszym Windows 10),
+   porównuje wynik z procesorem i wybiera najszybszy poprawny tryb.
+
+4. EFEKTY (nieobowiązkowe): EFEKTY_ZE_ZRZUTOW.bat
+   Przerabia zrzuty z folderu dumps obok replacements. Sam odsiewa napisy
+   dialogów, tła dialogów i małe portrety.
+
+Potrzebny jest 64-bitowy Python 3.10 lub nowszy. Biblioteki pobierają się same.
+Można przerwać (Ctrl+C) i wznowić. Nie zapisuj wyniku w OneDrive.
+
+OPCJE
+   cmd:         set SRWZ_OPCJE=--tylko cutiny,ui,tla
+                URUCHOM_HD.bat
+   PowerShell:  $env:SRWZ_OPCJE = "--tylko cutiny,ui,tla"
+                .\URUCHOM_HD.bat
+   Kategorie: cutiny, ui, tla, portrety, mechy, bitewne. --cpu wyłącza kartę.
+
+ZAWARTOŚĆ KATALOGU (6457 tekstur)
+   cutiny      696   piloci w animacjach walki
+   ui          366   menu, napisy, cyfry, ikony, panele (po japońsku i angielsku)
+   tla         773   tła walk
+   portrety   2522   portrety z rozmów
+   mechy      1883   pozycje z listy koreańskiej
+   bitewne     217   duże portrety z ekranu walki
+
+CZEGO NIE MA
+   Czcionka dialogów, tła dialogów i małe portrety 128x128: ich nazwy się zmieniają.
+   Ilustracje z prologu (MTV_PROP, MTV_ITEM): nietypowe rozmiary.

@@ -1,0 +1,41 @@
+entries 14212 targets 14212 linked 14212
+stats Counter({'entries': 14212, 'one_id': 14179, 'char_known': 13309, 'name_match': 12708, 'dynamic_n': 1358, 'char_unknown': 869, 'unknown_marker': 112, 'conflicting_ids': 33, 'bad_id': 1})
+bad count 34
+bad first [('conflict', '00-system.md', 1, 506, 0, 138368, 'タルホ', {656, 657}), ('conflict', '00-system.md', 1, 508, 0, 138560, 'タルホ', {656, 657}), ('conflict', '00-system.md', 1, 511, 0, 138800, 'タルホ', {656, 657}), ('conflict', '00-system.md', 1, 513, 0, 138928, 'タルホ', {656, 657}), ('conflict', '00-system.md', 1, 514, 0, 138992, 'タルホ', {656, 657}), ('conflict', '00-system.md', 1, 528, 0, 140144, 'エウレカ', {645, 646, 647}), ('conflict', '00-system.md', 1, 604, 0, 146000, 'エィナ', {568, 567}), ('conflict', '00-system.md', 1, 610, 0, 146448, 'エィナ', {568, 567}), ('conflict', '00-system.md', 1, 611, 0, 146480, 'エィナ', {568, 567}), ('conflict', '00-system.md', 1, 613, 0, 146608, 'サンドマン', {572, 573}), ('conflict', '00-system.md', 1, 614, 0, 146720, 'サンドマン', {572, 573}), ('conflict', '00-system.md', 1, 616, 0, 146800, 'サンドマン', {572, 573}), ('conflict', '00-system.md', 1, 617, 0, 146928, 'サンドマン', {572, 573}), ('conflict', '00-system.md', 1, 625, 0, 147424, 'エィナ', {568, 567}), ('conflict', '01-samouczek.md', 2, 299, 185, 40416, '$n', {913, 702}), ('bad_id', '02-prolog-setsuko.md', 4, 404, 1, 45664, 'クワトロ、またはカミーユを撃墜する。', 7739712), ('conflict', '02-prolog-setsuko.md', 5, 411, 2, 72304, 'スティング', {457, 2176484029}), ('conflict', '02-prolog-setsuko.md', 7, 127, 4, 41712, 'レイ', {371, 372}), ('conflict', '02-prolog-setsuko.md', 10, 234, 7, 45168, '斗牙', {556, 557}), ('conflict', '02-prolog-setsuko.md', 13, 242, 10, 52960, 'カミーユ', {193, 194}), ('conflict', '03-prolog-rand.md', 19, 375, 16, 56640, 'ゲイナー', {478, 479}), ('conflict', '03-prolog-rand.md', 23, 285, 20, 48432, 'ロラン', {280, 281}), ('conflict', '04-wspolna-odc-10-15.md', 27, 271, 24, 48992, '$n', {713, 702}), ('conflict', '04-wspolna-odc-10-15.md', 27, 352, 24, 54208, '$n', {713, 703}), ('conflict', '04-wspolna-odc-10-15.md', 27, 510, 24, 65088, '$n', {713, 702}), ('conflict', '04-wspolna-odc-10-15.md', 28, 237, 25, 60992, 'エウレカ', {644, 645}), ('conflict', '04-wspolna-odc-10-15.md', 28, 301, 25, 65088, 'エウレカ', {644, 645}), ('conflict', '04-wspolna-odc-10-15.md', 28, 578, 25, 86272, '$n', {713, 702}), ('conflict', '04-wspolna-odc-10-15.md', 28, 784, 25, 102000, '$n', {713, 702}), ('conflict', '04-wspolna-odc-10-15.md', 29, 500, 26, 66720, '$n', {713, 702}), ('conflict', '04-wspolna-odc-10-15.md', 30, 583, 27, 76768, 'ポゥ', {312, 311}), ('conflict', '05-pacyfik-odc-16-19.md', 35, 595, 29, 72432, 'カミーユ', {193, 2194440894}), ('conflict', '05-pacyfik-odc-16-19.md', 37, 234, 31, 52592, 'シン', {360, 361, 362}), ('conflict', '05-pacyfik-odc-16-19.md', 37, 367, 31, 60720, 'カミーユ', {193, 194})]
+
+selected speakers:
+('$n', 'Dialog') {'entries': 1316, 'one_id': 1309, 'dynamic_n': 1309, 'conflicting_ids': 7}
+('ゲイナー', 'Dialog') {'entries': 233, 'one_id': 232, 'name_match': 232, 'conflicting_ids': 1}
+('シン', 'Dialog') {'entries': 214, 'one_id': 213, 'name_match': 213, 'conflicting_ids': 1}
+('ロラン', 'Dialog') {'entries': 187, 'one_id': 186, 'name_match': 186, 'conflicting_ids': 1}
+('カミーユ', 'Dialog') {'entries': 170, 'one_id': 167, 'name_match': 167, 'conflicting_ids': 3}
+('デュランダル', 'Dialog') {'entries': 164, 'one_id': 164, 'name_match': 164}
+('サラ', 'Dialog') {'entries': 139, 'one_id': 139, 'name_match': 139}
+('？？？', 'Dialog') {'entries': 116, 'one_id': 116, 'unknown_marker': 109, 'name_match': 7}
+('サンドマン', 'Dialog') {'entries': 112, 'conflicting_ids': 4, 'one_id': 108, 'name_match': 108}
+('斗牙', 'Dialog') {'entries': 94, 'one_id': 93, 'name_match': 93, 'conflicting_ids': 1}
+('エウレカ', 'Dialog') {'entries': 92, 'conflicting_ids': 3, 'one_id': 89, 'name_match': 89}
+('レイ', 'Dialog') {'entries': 79, 'one_id': 78, 'name_match': 78, 'conflicting_ids': 1}
+('タルホ', 'Dialog') {'entries': 60, 'conflicting_ids': 5, 'one_id': 55, 'name_match': 55}
+('ポゥ', 'Dialog') {'entries': 55, 'one_id': 54, 'name_match': 54, 'conflicting_ids': 1}
+('$n', 'Narracja') {'entries': 49, 'one_id': 49, 'dynamic_n': 49}
+('ゲラバ', 'Dialog') {'entries': 45, 'one_id': 45, 'name_match': 45}
+('スティング', 'Dialog') {'entries': 42, 'one_id': 41, 'name_match': 41, 'conflicting_ids': 1}
+('エィナ', 'Dialog') {'entries': 41, 'conflicting_ids': 4, 'one_id': 37, 'name_match': 37}
+('ブレーカー', 'Dialog') {'entries': 36, 'one_id': 36, 'name_match': 36}
+('サラ', 'Narracja') {'entries': 4, 'one_id': 4, 'name_match': 4}
+('デュランダル', 'Narracja') {'entries': 3, 'one_id': 3, 'name_match': 3}
+('？？？', 'Narracja') {'entries': 3, 'one_id': 3, 'unknown_marker': 3}
+('レイ', 'Narracja') {'entries': 2, 'one_id': 2, 'name_match': 2}
+
+alias examples
+00-system.md 1 417 0 131072 サラ {332} [{'id': 332, 'given': 'サラ', 'surname': 'タイレル', 'alias': 'サラ', 'char': 192, 'other': 312}]
+00-system.md 1 421 0 131328 サラ {332} [{'id': 332, 'given': 'サラ', 'surname': 'タイレル', 'alias': 'サラ', 'char': 192, 'other': 312}]
+00-system.md 1 423 0 131504 レイ {371} [{'id': 371, 'given': 'レイ', 'surname': 'ザ・バレル', 'alias': 'レイ', 'char': 212, 'other': 350}]
+00-system.md 1 431 0 131984 サラ {487} [{'id': 487, 'given': 'サラ', 'surname': 'コダマ', 'alias': 'サラ', 'char': 254, 'other': 453}]
+00-system.md 1 433 0 132128 サラ {487} [{'id': 487, 'given': 'サラ', 'surname': 'コダマ', 'alias': 'サラ', 'char': 254, 'other': 453}]
+00-system.md 1 460 0 134464 ？？？ {0} [{'id': 0, 'given': '－－－', 'surname': '', 'alias': '－－－', 'char': 65535, 'other': 0}]
+00-system.md 1 461 0 134544 ？？？ {0} [{'id': 0, 'given': '－－－', 'surname': '', 'alias': '－－－', 'char': 65535, 'other': 0}]
+00-system.md 1 462 0 134640 ？？？ {0} [{'id': 0, 'given': '－－－', 'surname': '', 'alias': '－－－', 'char': 65535, 'other': 0}]
+00-system.md 1 463 0 134736 ？？？ {0} [{'id': 0, 'given': '－－－', 'surname': '', 'alias': '－－－', 'char': 65535, 'other': 0}]
+00-system.md 1 464 0 134864 ？？？ {0} [{'id': 0, 'given': '－－－', 'surname': '', 'alias': '－－－', 'char': 65535, 'other': 0}]

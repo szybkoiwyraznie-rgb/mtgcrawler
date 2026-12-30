@@ -312,34 +312,45 @@ def extract_all_rows(path: Path) -> list[dict]:
 
 
 def parse_md_pl(text: str) -> list[dict]:
-    """Parse an MD file and extract PL translations with their JP source.
+    """Parse translator Markdown without dropping continuation lines.
 
-    v12 format per element:
-        N. [Label]
-           short context lines (mówi:/seria:/właściciel:/... read-only)
-           limit: ...
-           JP: <text to translate> (+ indented continuation lines)
-           PL: <polish>
-    v11 files (kontekst: lines, JP before limit) and old-format files
-    (JP text right after the label, speaker inside the label as
-    [Dialog - X]) are still understood as fallbacks.
+    The returned files use three spaces for both JP and PL continuation
+    lines.  In particular, a line containing only those spaces is a blank
+    line inside a long narration, and a PL continuation may start with ``(``.
+    Only the two actual package annotations terminate a field; arbitrary
+    parenthesized Polish text is content.
 
-    Returns list of {'jp_body': ..., 'pl': ..., 'speaker': ...}
+    v11 ``kontekst:`` files and old ``[Dialog - X]`` headers remain supported.
+    Returns ``{'jp_body': ..., 'pl': ..., 'speaker': ...}`` for each element.
     """
     entries = []
     current = None
     in_jp = False
+    in_pl = False
+    metadata_prefixes = (
+        'limit:', 'tokeny:', 'EN:', 'blok:', 'bloki:', 'seria:',
+        'postać:', 'właściciel:', 'mechy:', 'część:', 'umiejętność:',
+        'źródło:', 'nazwa spirita:',
+    )
+
+    def finish_entry():
+        nonlocal current
+        if current is not None:
+            current['jp_body'] = '\n'.join(current.pop('jp_lines')).strip()
+            pl_lines = current.pop('pl_lines')
+            current['pl'] = ('\n'.join(pl_lines).strip() or None) if pl_lines else None
+            entries.append(current)
+            current = None
+
     for line in text.split('\n'):
         m = re.match(r'^(\d+)\. \[(.+?)\](?:[ \t]+(.*))?$', line)
         if m:
-            if current:
-                entries.append(current)
+            finish_entry()
             label = m.group(2)
-            speaker = None
-            if ' - ' in label:  # old format: [Dialog - X]
-                speaker = label.split(' - ', 1)[1]
-            current = {'jp_lines': [], 'pl': None, 'speaker': speaker}
+            speaker = label.split(' - ', 1)[1] if ' - ' in label else None
+            current = {'jp_lines': [], 'pl_lines': [], 'speaker': speaker}
             in_jp = False
+            in_pl = False
             rest = (m.group(3) or '').strip()
             if rest:  # old format: JP text starts on the header line
                 current['jp_lines'].append(rest)
@@ -350,41 +361,54 @@ def parse_md_pl(text: str) -> list[dict]:
         stripped = line.strip()
         if stripped.startswith('mówi:'):
             in_jp = False
+            in_pl = False
             sp = stripped[5:].strip()
             if sp and current['speaker'] is None:
                 current['speaker'] = sp
             continue
         if stripped.startswith('kontekst:'):
             in_jp = False
+            in_pl = False
             km = re.search(r'mówi\s+(\S+)', stripped)
             if km and current['speaker'] is None:
                 current['speaker'] = km.group(1)
             continue
         if stripped.startswith('JP:'):
             in_jp = True
+            in_pl = False
             first = stripped[3:].strip()
             if first:
                 current['jp_lines'].append(first)
             continue
         if stripped.startswith('PL:'):
             in_jp = False
+            in_pl = True
             pl_text = stripped[3:].strip()
             if pl_text:
-                current['pl'] = pl_text
+                current['pl_lines'].append(pl_text)
             continue
-        if stripped.startswith(('limit:', 'tokeny:', 'EN:', 'blok:', 'bloki:', '(')):
+        if (stripped.startswith(metadata_prefixes)
+                or stripped.startswith('(powtórzenie elementu ')
+                or stripped.startswith('(element zbędny')):
             in_jp = False
+            in_pl = False
             continue
-        if in_jp and line.startswith('   '):
-            cont = line[3:].strip()
-            if cont:
-                current['jp_lines'].append(cont)
+        if line.startswith('   '):
+            # The indentation is Markdown formatting, not field content.
+            # Keep empty continuation lines as well as nonempty ones.
+            content = line[3:].strip()
+            if in_pl:
+                current['pl_lines'].append(content)
+                continue
+            if in_jp:
+                current['jp_lines'].append(content)
+                continue
+        # An unindented blank line separates entries.  An unindented prose
+        # line after a field also ends that field; it is not translated text.
+        in_jp = False
+        in_pl = False
 
-    if current:
-        entries.append(current)
-
-    for e in entries:
-        e['jp_body'] = '\n'.join(e['jp_lines'])
+    finish_entry()
     return entries
 
 

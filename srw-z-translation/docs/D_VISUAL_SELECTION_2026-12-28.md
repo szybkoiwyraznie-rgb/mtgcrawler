@@ -1,6 +1,17 @@
 # Decyzja projektowa: wariant D dla portretów i mechów (2026-12-28)
 
-## Decyzja właściciela
+> **Aktualizacja 2026-12-30 — dokument historyczny:** powyższa decyzja dotyczyła
+> wcześniejszego wariantu D/Lanczos. Obecnie jedyną zaakceptowaną implementacją
+> jest `hd/` z pakietu `srwz-hd-v1.4.bundle`, z poprawionym upscalingiem D
+> (w tym dodatkowe upscalingowanie krawędzi rysunku na łączeniach obrazów
+> z przezroczystym tłem). Wcześniejsze próby Areny zakończyły się niepowodzeniem,
+> bo żaden model Areny nie zdołał napisać poprawnej ekstrakcji raw tekstur.
+> Właściciel potwierdził pełny test całej ścieżki na Windows i PCSX2 z grą;
+> `runtime_tested=true` i `owner_reported_game_test=true` jako raporty właściciela,
+> a `independent_runtime_validation=false`. Aktualny receipt:
+> [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
+
+## Decyzja właściciela (historia 2026-12-28)
 
 Właściciel ocenił porównanie wizualne i wskazał bez wahania, że **D wypada
 zdecydowanie lepiej**. Polecił kontynuować projekt w wariancie D **zarówno dla

@@ -993,3 +993,145 @@ inkrementalnych kroków aktualizacji spiritów, a nie samego surowego buildera.
 Szczegóły, hashe wszystkich kroków i granice replayu:
 [`V24_REPRODUCTION.md`](V24_REPRODUCTION.md). Nie zmieniono pakietów v24/v25,
 nie wykonano uploadu Drive, importera ProS ani testu PCSX2.
+
+---
+
+## Import zewnętrznego pakietu HD v1.4 (2026-12-30)
+
+Poniższe wpisy pochodzą z dostarczonej przez właściciela paczki `srwz-hd-v1.4.bundle`. Są zachowane jako historia pracy zewnętrznego modelu. Raporty uruchomień w grze i na komputerze właściciela nie są niezależnym testem PCSX2 ani Windows w tym sandboxie; przed zmianą zatwierdzonego pipeline’u trzeba je ponownie ocenić.
+
+## 2026-12-29 — kodowanie bitmap rozwiązane, narzędzie HD v1.0
+
+Źródło: ISO właściciela otwarte tylko do odczytu na jego komputerze. Archiwa mają te same
+SHA-256 co we wcześniejszych wpisach (`SLPS_258.87` `6c4c81c4…9b50`, `VT1.BIN` `9b380618…a4964`,
+`TWP.BIN` `3a602fdc…9d4c3`, `KVMDATA.BIN` `cd469075…f9a8`).
+
+- Przyczyna wcześniejszych 0 dopasowań w `TWP.BIN`: suma liczona z liniowego payloadu, bez
+  odwrócenia transferu PSMCT32.
+- Lista koreańska: 1897/1964 obrazów znalezionych, 1883/1964 także z paletą. Braki: 67 bez obrazu, 14 bez palety.
+- Zrzuty PCSX2: 38/38 sprawdzanych tekstur 8-bitowych identycznych w RGBA.
+- Katalog: 4622 pozycje, wszystkie odczytane z ISO ze zgodną sumą obrazu i palety. Ponowna budowa
+  przez `zbuduj_katalog.py`: 0 różnic, 112 s.
+- Próby bez wyniku: sklejki dwóch obrazów 512x256 w 512x512; mieszanie pasów dwóch obrazów z jednego rekordu.
+- Upscaling D: 32/32 tekstur paczki startowej, ok. 19 s na obraz na CPU i5-1345U (maszyna wirtualna, 4 wątki).
+  RGB wobec `srwz_realesrgan.py` dla `f4c08d23bdcce611…`: 41 pikseli różnych o 1 poziom; alfa celowo ograniczona do 128.
+- Nie wykonano: testu w PCSX2, uruchomienia BAT na Windowsie, pełnego upscalingu.
+
+Opis: [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md).
+
+## 2026-12-29 — narzędzie HD v1.1: gładkie kontury
+
+Uwaga właściciela: ząbki na granicy obrazu i przezroczystości. Przyczyna: alfa 0/128 skalowana Lanczosem.
+Od v1.1 alfę powiększa model D. Paczka startowa 32/32 policzona ponownie. Porównanie koloru z D: arkusz mecha
+`5bf36a66…` 0 różnic; portrety liczone w jednym przebiegu: 0,03–0,05% widocznych pikseli różni się o ponad 16 poziomów.
+Nie sprawdzono w grze.
+
+## 2026-12-29 — narzędzie HD v1.2: cut-iny, UI, tła walk, efekty
+
+Właściciel potwierdził w PCSX2 paczkę startową v1.1 i poszerzył zakres o wszystko poza czcionką i tłami dialogów.
+Rozszyfrowano wybór obrazu i palety w `TCI`/`TWP`/`TRB` oraz `TBG`, a także palety UI w `KVMDATA`.
+Katalog: 6397 pozycji (nowe: 696 cut-inów, 306 UI, 773 tła), wszystkie z poprawną sumą kontrolną z ISO.
+Nowy tryb `--zrzuty` dla efektów i ekranu tytułowego: 95/100 zrzutów właściciela przyjętych, 5 jednorazowych odrzuconych.
+Paczka startowa v1.2: 16 tekstur policzonych i obejrzanych. Czeka na test w grze.
+
+## 2026-12-30 — narzędzie HD v1.3: karta graficzna i kontrola na pełnej sesji
+
+Właściciel zgłosił, że paczka v1.2 nie podmienia tekstur. Zrzut 637 plików z tej konfiguracji zawiera 15 z 16 nazw z paczki oraz 30 z 32
+nazw z działającej wcześniej paczki v1.1. Pierwszy wniosek („PCSX2 nie wczytał żadnej podmiany”) był błędny: oparto go na kodzie
+2.9.144, a właściciel używa 1.7.28 i potwierdza, że część podmian się wczytała. Test z 228 zabarwionymi teksturami (1x zielone, 4x różowe),
+jedynymi w `replacements`: na wszystkich opisanych ekranach wczytały się oba rozmiary. Nazwy i format są więc poprawne. Drugi
+test (74 pliki 4x z paczki v1.3, zabarwione na niebiesko): właściciel potwierdza, że się wczytały i widać 4K. Przyczyny braku podmian
+z v1.2 nie ustalono; właściciel podejrzewa sam emulator i zamknął temat. Wyjątek: `f8a74f30…` (tło menu) ma w tle resztki pamięci i zastąpiła je stała
+wersja `348abb38…`.
+Dodano 60 par UI, Vulkan przez ncnn i test poprawności karty. Katalog: 6457 pozycji, wszystkie z poprawną sumą z ISO.
+Wynik na komputerze właściciela (Windows 10, GTX 1080): wszystkie cztery tryby Vulkan nie działają (Python się zawiesza, komunikat
+„Failed to create DXGI factory”), DirectML nie startuje z braku `dxcore.dll`. Program poprawnie przeszedł na procesor, 12,5 s na przebieg.
+Opcja `--cpu` pomija próby karty.
+
+## 2026-12-30 — import zewnętrznego instalatora HD v1.4
+
+> Wpis historyczny: opisuje stan importu przed późniejszą decyzją właściciela
+> z tego samego dnia. Aktualna decyzja — jedyna zaakceptowana ścieżka `hd/` —
+> jest zapisana w następnym wpisie poniżej.
+
+**Potwierdzone (źródło):** pobrano `SRWZ/srwz-hd-v1.4.bundle` z Drive, id
+`1CKFR8vHCSodekszwb8sm0GrDmHSo3gcb`, 16 872 829 B. SHA-256
+`1bda6ac75517b31be0afc2b80410299c2ce1d73472eb1ed73b8ba561d6256393`, MD5
+`bf5cbb40e9f774c3ab4e71ae0ef1be5c`; sumy zgadzają się z metadanymi Drive.
+`git bundle verify` przeszedł po pobraniu wymaganego commita bazowego
+`9ff344e30919a25558b078483e6964209d39da09` z `origin`. Plik bundle pozostaje
+w ignorowanym `google_drive/`.
+
+**Potwierdzone (import):** do `hd/` dodano 16 plików zewnętrznej implementacji
+v1.3, a także `docs/KODOWANIE_TEKSTUR.md` i `tests/test_srwz_hd.py`. Katalog
+ma 6 457 unikalnych pozycji (2 522 portrety, 1 883 mechy, 217 portretów
+bitewnych, 696 cut-inów, 366 UI, 773 tła). Model ONNX jest bajtowo identyczny
+z `model/RealESRGAN_ANIME_6B_512x512.onnx`; SHA-256
+`497d31b68ab348dc64e2319791f87d06f1d7548c61d7058b51aaafa4950818a7`.
+
+**Potwierdzone (testy sandboxowe):** `py_compile` importowanych skryptów OK;
+testy `test_srwz_hd`: **14/14 OK**; pełny `unittest discover`: **181 testów OK,
+8 pominiętych**. Rzeczywista inferencja ONNX na syntetycznym czarnym obrazie
+512×512 dała wynik **2048×2048, uint8, wartości skończone** (min 0, max 3); to
+smoke test modelu, nie walidacja jakości ani tekstur z gry. Nie wykonano
+rzeczywistego ISO, Windows BAT ani niezależnego
+testu PCSX2. Wpisy zewnętrznego modelu powyżej zachowują raporty właściciela,
+nie są niezależnym dowodem sandboxowym. Nie zmieniono automatycznie decyzji
+D/Lanczos; `complete=false` i `runtime_validated=false` pozostają do czasu
+odpowiednich dowodów. Szczegóły: `HD_EXTERNAL_IMPORT_2026-12-30.md`.
+
+## 2026-12-30 — właściciel zatwierdził importowaną ścieżkę HD jako jedyną poprawną
+
+**Sprostowanie decyzji:** właściciel wskazał, że importowana implementacja nie
+jest „dodatkową ścieżką HD”, tylko **jedyną poprawną i zaakceptowaną ścieżką**.
+Wcześniejsze próby Areny zakończyły się niepowodzeniem, bo żaden model Areny
+nie zdołał napisać poprawnej ekstrakcji raw tekstur. Stare ścieżki i wariant
+D/Lanczos są historią, nie aktywnymi alternatywami. Importowana wersja v1.3
+(paczka v1.4) zawiera **poprawiony upscaling D**, dodatkowo upscalujący krawędzie
+rysunku na łączeniach obrazów z przezroczystym tłem oraz skalowanie alfa modelem.
+
+**Potwierdzone (dowód właściciela, 2026-12-30):** cała ścieżka została
+przetestowana na **Windows i PCSX2 z grą**, działa poprawnie, a całość została
+wizualnie zaakceptowana jako pięknie upscalowana. Zapisujemy `runtime_tested=true`
+i `owner_reported_game_test=true` dla tej ścieżki;
+`independent_runtime_validation=false`, ponieważ
+niezależny test PCSX2 nie był wykonany w sandboxie. `complete=false` dotyczy
+jedynie niezależnego audytu kompletności katalogu 6 457 pozycji, nie raportowanego
+testu runtime. Nie generujemy kolejnych kandydatów. Dokumentacja projektu została
+zsynchronizowana z tą decyzją; szczegóły w `HD_EXTERNAL_IMPORT_2026-12-30.md`.
+
+## 2026-12-30 — PL1 source-bound checkpoint i fail-closed mówców
+
+**Potwierdzone (kod i testy):** dodano `tools/build_pl1_plan.py`,
+`tools/build_pl1_reading.py`, `tools/pl1_resolver.py` oraz
+`tests/test_pl1_resolver.py`; poprawiono parser wieloliniowych pól JP/PL w
+`tools/apply_pl_translation.py`. Surowe wskaźniki są diagnostyką, a resolver
+wymaga jawnie zatwierdzonych `validated_links`; bez nich zwraca
+`unvalidated_speaker_links` i nie przypisuje nazwy.
+
+**Potwierdzone (dane źródłowe):** zwrotka `Z_PL1.zip` ma SHA-256
+`615adfabcefcdb7d521a6a671b964d1dcac4663f5d1b3f819439fe88b1e9df0a`; `stage.bin`
+ma SHA-256
+`9c56d42f96df7b409ccf468b24412322ed627b9cbbd656864818a404d89240dc`.
+Test in-memory na jawnie wskazanych wejściach: **14 212 wpisów powiązanych,
+0 błędów wiązania źródła**; plan zawiera **13 700 wierszy** i jedną znaną
+kwarantannę (scena 31, element 363, `rec=28`, `off=69840`, różna liczba `$n`).
+Kontrola `(file, scene, element, rec, off, PL)` nie wykazała braków ani zmian;
+dodatkowy wypełniony wpis odpowiada tej kwarantannie. Słownik ma 288 wpisów
+aliasów z metadanymi `postać:` i unikalnymi kluczami `(JP alias, owner)` — to
+nie jest dowód własności COMPDATA/ZKN.
+
+**Potwierdzone (testy sandboxowe):** pełne
+`.venv-test/bin/python -m unittest discover -s srw-z-translation/tests -v`:
+**189 testów uruchomionych, OK, 2 pominięte**. Pięć nowych testów sprawdza
+fail-closed, zakres zatwierdzonych linków, wyjątek narracji i dokładnych
+właścicieli aliasów. To testy narzędziowe, nie test PCSX2.
+
+**Granice:** `reading/`, `srwz_czytanki_PL1.zip`, `patch-plan.json` i
+`quarantine.json` są dołączone jako prowizoryczne, niezatwierdzone artefakty
+handoffu, nie jako akceptowany patch lub czytanka. Nie wykonano patcha obrazu ani
+runtime PL1; własność wskaźników i zachowanie w grze nadal wymagają walidacji.
+Binaria ISO pozostają poza Git. Kopije surowych diagnostyk PL1 są w
+`diagnostics/pl1/` z README oznaczającym je jako prowizoryczne. Historyczny zrzut
+`reading/pl1-after/` również jest dołączony jako niezatwierdzony handoff; nie jest
+obecnym outputem fail-closed resolvera. Szczegóły: `PL1_SOURCE_BOUNDING.md`.

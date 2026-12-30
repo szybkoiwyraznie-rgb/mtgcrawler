@@ -1,11 +1,25 @@
 # SRW Z — roadmapa lokalnego HD texture packa
 
-Aktualizacja: 2026-12-28. Ten dokument zastępuje wcześniejsze węższe
-przedstawienie zadania jako samego dekodera. Cel to zestaw do uruchomienia na
-komputerze właściciela: **ISO → pliki/bitmapy → oryginalne PNG → wybrany
-upscaling D → lokalny pakiet dla PCSX2**. xBRZ pozostaje historycznym
-wariantem referencyjnym. ISO nie jest modyfikowane, przesyłane ani zawarte
-w repozytorium.
+**Aktualna decyzja właściciela (2026-12-30): jedyną poprawną i zaakceptowaną
+ścieżką HD jest importowana implementacja [`../hd/`](../hd/) z pakietu
+`srwz-hd-v1.4.bundle` (zewnętrzna wersja v1.3, katalog 6 457 tekstur).**
+Wcześniejsze próby Areny zakończyły się niepowodzeniem, bo żaden model Areny
+nie zdołał napisać poprawnej ekstrakcji raw tekstur. Są historią, nie aktywnymi
+alternatywami. Importowana wersja zawiera **poprawiony upscaling D**, w tym
+dodatkowe upscalingowanie krawędzi rysunku na łączeniach obrazów z
+przezroczystym tłem i skalowanie alfa modelem.
+
+Właściciel potwierdził pełny test całej ścieżki na **Windows i PCSX2 z grą**:
+działa poprawnie, a upscaling jest wizualnie zaakceptowany. Zapisujemy to jako
+`runtime_tested=true` i `owner_reported_game_test=true` dla tej ścieżki;
+`independent_runtime_validation=false` (dowód właściciela, nie niezależny test
+sandboxowy). `complete=false` dotyczy wyłącznie niezależnego audytu kompletności
+katalogu, nie raportowanego testu runtime. Nie generujemy kolejnych
+kandydatów. Szczegóły: [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md)
+i [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md).
+
+Poniższe sekcje opisują wcześniejsze próby i decyzję D/Lanczos; są historią.
+ISO nie jest modyfikowane, przesyłane ani zawarte w repozytorium.
 
 ## Stan checkpointu (2026-12-28)
 
@@ -70,12 +84,12 @@ Właściciel doprecyzował zakres przed oddaniem instalatora:
   wykrytych picture i **0 przetworzonych**. Nie jest to dowód poprawności
   bitmap ani dowód liczby mechów/portretów.
 
-## Następny etap
+## Historyczny następny etap (wcześniejsza ścieżka D)
 
-Najpierw należy zaimplementować i przetestować selekcję mechów według listy
+Najpierw należało zaimplementować i przetestować selekcję mechów według listy
 koreańskiej oraz osobną, jawnie zdefiniowaną selekcję portretów. Dopiero po
-rzeczywistym teście na danych z Drive i weryfikacji poprawności bitmap można
-rozważać oddanie finalnego instalatora. Nie generujemy kolejnych pakietów
+rzeczywistym teście na danych z Drive i weryfikacji poprawności bitmap można było
+rozważać oddanie finalnego instalatora. Nie generowano kolejnych pakietów
 kandydackich ani arkusza kontaktowego.
 
 ## Etapy i kryteria zamknięcia

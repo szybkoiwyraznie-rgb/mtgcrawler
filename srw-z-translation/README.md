@@ -1,11 +1,11 @@
 # SRW Z — Polish fan translation (active project)
 
-> **Active project as of 2026-12-29.** The owner's suspension note from
+> **Active project as of 2026-12-30.** The owner's suspension note from
 > 2026-10-24 is historical and has been superseded. SRW Z is not SRW Y; SRW Y
 > is a separate, already completed translation project and is not the target
 > of routine SRW Z updates.
 
-## Current state (2026-12-29)
+## Current state (2026-12-30)
 
 There are two active work tracks in this directory:
 
@@ -20,15 +20,18 @@ There are two active work tracks in this directory:
    The current limits and delivery receipt are in
    [`docs/LIMITY_Z.md`](docs/LIMITY_Z.md), especially **§31 (v25)**; the Drive
    delivery is `SRWZ/plik_dla_tlumacza_v25.zip`.
-2. **HD textures for mechs and portraits.** The selected visual pipeline is
-   **D = Real-ESRGAN Anime 6B ONNX x4**, with RGB from the model and alpha
-   scaled independently with Lanczos. The owner selected D for both mechs and
-   portraits and reported a game test. That is owner-reported evidence, not an
-   independent PCSX2 test in this sandbox. Do not generate more candidate
-   packages. The target is approximately **4–5 thousand bitmaps** from the
-   Korean mech list plus separately verified portraits, not all 10,112 detected
-   `picture` records. See [`docs/HD_ROADMAP.md`](docs/HD_ROADMAP.md) and
-   [`docs/D_VISUAL_SELECTION_2026-12-28.md`](docs/D_VISUAL_SELECTION_2026-12-28.md).
+2. **HD textures — the only accepted path.** The owner supplied
+   `srwz-hd-v1.4.bundle`; its work is imported under `hd/` as the **only correct
+   and accepted HD implementation**, with a 6,457-entry catalogue. Earlier Arena
+   attempts at raw-texture extraction failed and are historical, not alternative
+   active paths. This implementation contains the corrected **D = Real-ESRGAN
+   Anime 6B ONNX x4** upscaling, including additional upscaling of artwork edges
+   at joins with transparent backgrounds and model-scaled alpha; optional
+   ncnn/Vulkan is part of the same implementation. The owner reports a successful
+   full Windows/PCSX2 game test and visual acceptance. See
+   [`docs/HD_ROADMAP.md`](docs/HD_ROADMAP.md),
+   [`docs/D_VISUAL_SELECTION_2026-12-28.md`](docs/D_VISUAL_SELECTION_2026-12-28.md)
+   and [`docs/HD_EXTERNAL_IMPORT_2026-12-30.md`](docs/HD_EXTERNAL_IMPORT_2026-12-30.md).
 
 ### Validation boundaries
 
@@ -43,10 +46,27 @@ There are two active work tracks in this directory:
   mech names have a `compdata.bn` importer; the other view surfaces still need
   their own apply path, including a dedicated `MtV_ProS.BIN` importer. Do not
   turn a sandbox test into a runtime claim.
-- For the HD kit, preserve `complete=false` and
-  `runtime_validated=false`. Windows BAT execution, a real owner ISO and a full
-  texture catalogue were not independently validated here. The owner's reported
-  game test is recorded separately from sandbox validation.
+- For the accepted `hd/` implementation, sandbox checks are **14 focused tests
+  OK; full suite 181 tests OK, 8 skipped**, plus a real ONNX smoke inference on
+  synthetic input (2048×2048 output). The owner reports a successful full
+  Windows/PCSX2 game test and visual acceptance: `runtime_tested=true` and
+  `owner_reported_game_test=true` as owner-reported evidence for this accepted
+  path, with `independent_runtime_validation=false`. No independent audit of
+  the complete 6,457-entry catalogue was performed here;
+  `complete=false` applies only to that separate audit. No new candidates.
+
+## Accepted external HD v1.4 (2026-12-30)
+
+[`hd/`](hd/) contains the owner-supplied v1.3 extractor and upscaler — **the
+only accepted HD path**, not an additional alternative — with a
+**6,457-entry catalogue**: 2,522 dialogue portraits, 1,883 mech sheets, 217
+battle portraits, 696 cut-ins, 366 UI sheets and 773 battle backgrounds. The
+catalogue records source offsets and PCSX2 name hashes; it is not a generated
+runtime coverage claim. Start with [`hd/CZYTAJ_TO.txt`](hd/CZYTAJ_TO.txt); the
+format and validation boundaries are in
+[`docs/KODOWANIE_TEKSTUR.md`](docs/KODOWANIE_TEKSTUR.md). The source bundle and
+its hashes are recorded in
+[`docs/HD_EXTERNAL_IMPORT_2026-12-30.md`](docs/HD_EXTERNAL_IMPORT_2026-12-30.md).
 
 ## Game and edition
 
@@ -86,10 +106,13 @@ for longer Polish scene lines; see `docs/LIMITY_Z.md` §§12 and 29.
 |---|---|
 | `AGENTS.md` | project-specific working rules and current gates |
 | `docs/STATUS.md` | concise current status; the old suspension note is history |
+| `docs/PL1_SOURCE_BOUNDING.md` | PL1 source-bound tools, validation results and distribution blockers |
 | `docs/LIMITY_Z.md` | measured text limits and package delivery receipts; latest section is **§31** (package v25) |
 | `build/plik_dla_tlumacza/README.md` | instructions for the current translator package |
 | `docs/FONT_RESEARCH.md` | font design, kits and owner-confirmed PCSX2 results |
-| `docs/HD_ROADMAP.md` | selected D pipeline, target scope and closure criteria |
+| `docs/HD_ROADMAP.md` | accepted HD path and historical D pipeline notes |
+| `docs/KODOWANIE_TEKSTUR.md` | imported external HD v1.4 format, catalogue and validation notes |
+| `docs/HD_EXTERNAL_IMPORT_2026-12-30.md` | source bundle receipt, import scope and sandbox test results |
 | `docs/TEXTURE_PIPELINE.md` | decoding, naming and validation boundaries for textures |
 | `docs/EXPERIMENT_LOG.md` | dated tests, hashes, negative results and receipts |
 | `docs/PRIOR_ART.md` | retro-trans survey and reuse policy |

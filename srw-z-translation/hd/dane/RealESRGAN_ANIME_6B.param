@@ -1,0 +1,369 @@
+7767517
+367 572
+Input            input                    0 1  input 
+Convolution      conv_0                   1 1 input 193 0=64 1=3 4=1 5=1 6=1728
+Split            split_193                1 8 193 193_s0 193_s1 193_s2 193_s3 193_s4 193_s5 193_s6 193_s7
+Convolution      conv_1                   1 1 193_s0 194 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_2              1 1 194 195 0=0.200000
+Split            split_195                1 4 195 195_s0 195_s1 195_s2 195_s3
+Concat           concat_3                 2 1 193_s1 195_s0 196 0=0
+Convolution      conv_4                   1 1 196 197 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_5              1 1 197 198 0=0.200000
+Split            split_198                1 3 198 198_s0 198_s1 198_s2
+Concat           concat_6                 3 1 193_s2 195_s1 198_s0 199 0=0
+Convolution      conv_7                   1 1 199 200 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_8              1 1 200 201 0=0.200000
+Split            split_201                1 2 201 201_s0 201_s1
+Concat           concat_9                 4 1 193_s3 195_s2 198_s1 201_s0 202 0=0
+Convolution      conv_10                  1 1 202 203 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_11             1 1 203 204 0=0.200000
+Concat           concat_12                5 1 193_s4 195_s3 198_s2 201_s1 204 205 0=0
+Convolution      conv_13                  1 1 205 206 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_14                   1 1 206 208 0=2 1=1 2=0.199951
+BinaryOp         add_15                   2 1 208 193_s5 209 0=0
+Split            split_209                1 6 209 209_s0 209_s1 209_s2 209_s3 209_s4 209_s5
+Convolution      conv_16                  1 1 209_s0 210 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_17             1 1 210 211 0=0.200000
+Split            split_211                1 4 211 211_s0 211_s1 211_s2 211_s3
+Concat           concat_18                2 1 209_s1 211_s0 212 0=0
+Convolution      conv_19                  1 1 212 213 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_20             1 1 213 214 0=0.200000
+Split            split_214                1 3 214 214_s0 214_s1 214_s2
+Concat           concat_21                3 1 209_s2 211_s1 214_s0 215 0=0
+Convolution      conv_22                  1 1 215 216 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_23             1 1 216 217 0=0.200000
+Split            split_217                1 2 217 217_s0 217_s1
+Concat           concat_24                4 1 209_s3 211_s2 214_s1 217_s0 218 0=0
+Convolution      conv_25                  1 1 218 219 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_26             1 1 219 220 0=0.200000
+Concat           concat_27                5 1 209_s4 211_s3 214_s2 217_s1 220 221 0=0
+Convolution      conv_28                  1 1 221 222 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_29                   1 1 222 224 0=2 1=1 2=0.199951
+BinaryOp         add_30                   2 1 224 209_s5 225 0=0
+Split            split_225                1 6 225 225_s0 225_s1 225_s2 225_s3 225_s4 225_s5
+Convolution      conv_31                  1 1 225_s0 226 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_32             1 1 226 227 0=0.200000
+Split            split_227                1 4 227 227_s0 227_s1 227_s2 227_s3
+Concat           concat_33                2 1 225_s1 227_s0 228 0=0
+Convolution      conv_34                  1 1 228 229 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_35             1 1 229 230 0=0.200000
+Split            split_230                1 3 230 230_s0 230_s1 230_s2
+Concat           concat_36                3 1 225_s2 227_s1 230_s0 231 0=0
+Convolution      conv_37                  1 1 231 232 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_38             1 1 232 233 0=0.200000
+Split            split_233                1 2 233 233_s0 233_s1
+Concat           concat_39                4 1 225_s3 227_s2 230_s1 233_s0 234 0=0
+Convolution      conv_40                  1 1 234 235 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_41             1 1 235 236 0=0.200000
+Concat           concat_42                5 1 225_s4 227_s3 230_s2 233_s1 236 237 0=0
+Convolution      conv_43                  1 1 237 238 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_44                   1 1 238 240 0=2 1=1 2=0.199951
+BinaryOp         add_45                   2 1 240 225_s5 241 0=0
+BinaryOp         mul_46                   1 1 241 243 0=2 1=1 2=0.199951
+BinaryOp         add_47                   2 1 243 193_s6 244 0=0
+Split            split_244                1 7 244 244_s0 244_s1 244_s2 244_s3 244_s4 244_s5 244_s6
+Convolution      conv_48                  1 1 244_s0 245 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_49             1 1 245 246 0=0.200000
+Split            split_246                1 4 246 246_s0 246_s1 246_s2 246_s3
+Concat           concat_50                2 1 244_s1 246_s0 247 0=0
+Convolution      conv_51                  1 1 247 248 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_52             1 1 248 249 0=0.200000
+Split            split_249                1 3 249 249_s0 249_s1 249_s2
+Concat           concat_53                3 1 244_s2 246_s1 249_s0 250 0=0
+Convolution      conv_54                  1 1 250 251 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_55             1 1 251 252 0=0.200000
+Split            split_252                1 2 252 252_s0 252_s1
+Concat           concat_56                4 1 244_s3 246_s2 249_s1 252_s0 253 0=0
+Convolution      conv_57                  1 1 253 254 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_58             1 1 254 255 0=0.200000
+Concat           concat_59                5 1 244_s4 246_s3 249_s2 252_s1 255 256 0=0
+Convolution      conv_60                  1 1 256 257 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_61                   1 1 257 259 0=2 1=1 2=0.199951
+BinaryOp         add_62                   2 1 259 244_s5 260 0=0
+Split            split_260                1 6 260 260_s0 260_s1 260_s2 260_s3 260_s4 260_s5
+Convolution      conv_63                  1 1 260_s0 261 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_64             1 1 261 262 0=0.200000
+Split            split_262                1 4 262 262_s0 262_s1 262_s2 262_s3
+Concat           concat_65                2 1 260_s1 262_s0 263 0=0
+Convolution      conv_66                  1 1 263 264 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_67             1 1 264 265 0=0.200000
+Split            split_265                1 3 265 265_s0 265_s1 265_s2
+Concat           concat_68                3 1 260_s2 262_s1 265_s0 266 0=0
+Convolution      conv_69                  1 1 266 267 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_70             1 1 267 268 0=0.200000
+Split            split_268                1 2 268 268_s0 268_s1
+Concat           concat_71                4 1 260_s3 262_s2 265_s1 268_s0 269 0=0
+Convolution      conv_72                  1 1 269 270 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_73             1 1 270 271 0=0.200000
+Concat           concat_74                5 1 260_s4 262_s3 265_s2 268_s1 271 272 0=0
+Convolution      conv_75                  1 1 272 273 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_76                   1 1 273 275 0=2 1=1 2=0.199951
+BinaryOp         add_77                   2 1 275 260_s5 276 0=0
+Split            split_276                1 6 276 276_s0 276_s1 276_s2 276_s3 276_s4 276_s5
+Convolution      conv_78                  1 1 276_s0 277 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_79             1 1 277 278 0=0.200000
+Split            split_278                1 4 278 278_s0 278_s1 278_s2 278_s3
+Concat           concat_80                2 1 276_s1 278_s0 279 0=0
+Convolution      conv_81                  1 1 279 280 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_82             1 1 280 281 0=0.200000
+Split            split_281                1 3 281 281_s0 281_s1 281_s2
+Concat           concat_83                3 1 276_s2 278_s1 281_s0 282 0=0
+Convolution      conv_84                  1 1 282 283 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_85             1 1 283 284 0=0.200000
+Split            split_284                1 2 284 284_s0 284_s1
+Concat           concat_86                4 1 276_s3 278_s2 281_s1 284_s0 285 0=0
+Convolution      conv_87                  1 1 285 286 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_88             1 1 286 287 0=0.200000
+Concat           concat_89                5 1 276_s4 278_s3 281_s2 284_s1 287 288 0=0
+Convolution      conv_90                  1 1 288 289 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_91                   1 1 289 291 0=2 1=1 2=0.199951
+BinaryOp         add_92                   2 1 291 276_s5 292 0=0
+BinaryOp         mul_93                   1 1 292 294 0=2 1=1 2=0.199951
+BinaryOp         add_94                   2 1 294 244_s6 295 0=0
+Split            split_295                1 7 295 295_s0 295_s1 295_s2 295_s3 295_s4 295_s5 295_s6
+Convolution      conv_95                  1 1 295_s0 296 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_96             1 1 296 297 0=0.200000
+Split            split_297                1 4 297 297_s0 297_s1 297_s2 297_s3
+Concat           concat_97                2 1 295_s1 297_s0 298 0=0
+Convolution      conv_98                  1 1 298 299 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_99             1 1 299 300 0=0.200000
+Split            split_300                1 3 300 300_s0 300_s1 300_s2
+Concat           concat_100               3 1 295_s2 297_s1 300_s0 301 0=0
+Convolution      conv_101                 1 1 301 302 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_102            1 1 302 303 0=0.200000
+Split            split_303                1 2 303 303_s0 303_s1
+Concat           concat_103               4 1 295_s3 297_s2 300_s1 303_s0 304 0=0
+Convolution      conv_104                 1 1 304 305 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_105            1 1 305 306 0=0.200000
+Concat           concat_106               5 1 295_s4 297_s3 300_s2 303_s1 306 307 0=0
+Convolution      conv_107                 1 1 307 308 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_108                  1 1 308 310 0=2 1=1 2=0.199951
+BinaryOp         add_109                  2 1 310 295_s5 311 0=0
+Split            split_311                1 6 311 311_s0 311_s1 311_s2 311_s3 311_s4 311_s5
+Convolution      conv_110                 1 1 311_s0 312 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_111            1 1 312 313 0=0.200000
+Split            split_313                1 4 313 313_s0 313_s1 313_s2 313_s3
+Concat           concat_112               2 1 311_s1 313_s0 314 0=0
+Convolution      conv_113                 1 1 314 315 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_114            1 1 315 316 0=0.200000
+Split            split_316                1 3 316 316_s0 316_s1 316_s2
+Concat           concat_115               3 1 311_s2 313_s1 316_s0 317 0=0
+Convolution      conv_116                 1 1 317 318 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_117            1 1 318 319 0=0.200000
+Split            split_319                1 2 319 319_s0 319_s1
+Concat           concat_118               4 1 311_s3 313_s2 316_s1 319_s0 320 0=0
+Convolution      conv_119                 1 1 320 321 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_120            1 1 321 322 0=0.200000
+Concat           concat_121               5 1 311_s4 313_s3 316_s2 319_s1 322 323 0=0
+Convolution      conv_122                 1 1 323 324 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_123                  1 1 324 326 0=2 1=1 2=0.199951
+BinaryOp         add_124                  2 1 326 311_s5 327 0=0
+Split            split_327                1 6 327 327_s0 327_s1 327_s2 327_s3 327_s4 327_s5
+Convolution      conv_125                 1 1 327_s0 328 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_126            1 1 328 329 0=0.200000
+Split            split_329                1 4 329 329_s0 329_s1 329_s2 329_s3
+Concat           concat_127               2 1 327_s1 329_s0 330 0=0
+Convolution      conv_128                 1 1 330 331 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_129            1 1 331 332 0=0.200000
+Split            split_332                1 3 332 332_s0 332_s1 332_s2
+Concat           concat_130               3 1 327_s2 329_s1 332_s0 333 0=0
+Convolution      conv_131                 1 1 333 334 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_132            1 1 334 335 0=0.200000
+Split            split_335                1 2 335 335_s0 335_s1
+Concat           concat_133               4 1 327_s3 329_s2 332_s1 335_s0 336 0=0
+Convolution      conv_134                 1 1 336 337 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_135            1 1 337 338 0=0.200000
+Concat           concat_136               5 1 327_s4 329_s3 332_s2 335_s1 338 339 0=0
+Convolution      conv_137                 1 1 339 340 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_138                  1 1 340 342 0=2 1=1 2=0.199951
+BinaryOp         add_139                  2 1 342 327_s5 343 0=0
+BinaryOp         mul_140                  1 1 343 345 0=2 1=1 2=0.199951
+BinaryOp         add_141                  2 1 345 295_s6 346 0=0
+Split            split_346                1 7 346 346_s0 346_s1 346_s2 346_s3 346_s4 346_s5 346_s6
+Convolution      conv_142                 1 1 346_s0 347 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_143            1 1 347 348 0=0.200000
+Split            split_348                1 4 348 348_s0 348_s1 348_s2 348_s3
+Concat           concat_144               2 1 346_s1 348_s0 349 0=0
+Convolution      conv_145                 1 1 349 350 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_146            1 1 350 351 0=0.200000
+Split            split_351                1 3 351 351_s0 351_s1 351_s2
+Concat           concat_147               3 1 346_s2 348_s1 351_s0 352 0=0
+Convolution      conv_148                 1 1 352 353 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_149            1 1 353 354 0=0.200000
+Split            split_354                1 2 354 354_s0 354_s1
+Concat           concat_150               4 1 346_s3 348_s2 351_s1 354_s0 355 0=0
+Convolution      conv_151                 1 1 355 356 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_152            1 1 356 357 0=0.200000
+Concat           concat_153               5 1 346_s4 348_s3 351_s2 354_s1 357 358 0=0
+Convolution      conv_154                 1 1 358 359 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_155                  1 1 359 361 0=2 1=1 2=0.199951
+BinaryOp         add_156                  2 1 361 346_s5 362 0=0
+Split            split_362                1 6 362 362_s0 362_s1 362_s2 362_s3 362_s4 362_s5
+Convolution      conv_157                 1 1 362_s0 363 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_158            1 1 363 364 0=0.200000
+Split            split_364                1 4 364 364_s0 364_s1 364_s2 364_s3
+Concat           concat_159               2 1 362_s1 364_s0 365 0=0
+Convolution      conv_160                 1 1 365 366 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_161            1 1 366 367 0=0.200000
+Split            split_367                1 3 367 367_s0 367_s1 367_s2
+Concat           concat_162               3 1 362_s2 364_s1 367_s0 368 0=0
+Convolution      conv_163                 1 1 368 369 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_164            1 1 369 370 0=0.200000
+Split            split_370                1 2 370 370_s0 370_s1
+Concat           concat_165               4 1 362_s3 364_s2 367_s1 370_s0 371 0=0
+Convolution      conv_166                 1 1 371 372 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_167            1 1 372 373 0=0.200000
+Concat           concat_168               5 1 362_s4 364_s3 367_s2 370_s1 373 374 0=0
+Convolution      conv_169                 1 1 374 375 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_170                  1 1 375 377 0=2 1=1 2=0.199951
+BinaryOp         add_171                  2 1 377 362_s5 378 0=0
+Split            split_378                1 6 378 378_s0 378_s1 378_s2 378_s3 378_s4 378_s5
+Convolution      conv_172                 1 1 378_s0 379 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_173            1 1 379 380 0=0.200000
+Split            split_380                1 4 380 380_s0 380_s1 380_s2 380_s3
+Concat           concat_174               2 1 378_s1 380_s0 381 0=0
+Convolution      conv_175                 1 1 381 382 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_176            1 1 382 383 0=0.200000
+Split            split_383                1 3 383 383_s0 383_s1 383_s2
+Concat           concat_177               3 1 378_s2 380_s1 383_s0 384 0=0
+Convolution      conv_178                 1 1 384 385 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_179            1 1 385 386 0=0.200000
+Split            split_386                1 2 386 386_s0 386_s1
+Concat           concat_180               4 1 378_s3 380_s2 383_s1 386_s0 387 0=0
+Convolution      conv_181                 1 1 387 388 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_182            1 1 388 389 0=0.200000
+Concat           concat_183               5 1 378_s4 380_s3 383_s2 386_s1 389 390 0=0
+Convolution      conv_184                 1 1 390 391 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_185                  1 1 391 393 0=2 1=1 2=0.199951
+BinaryOp         add_186                  2 1 393 378_s5 394 0=0
+BinaryOp         mul_187                  1 1 394 396 0=2 1=1 2=0.199951
+BinaryOp         add_188                  2 1 396 346_s6 397 0=0
+Split            split_397                1 7 397 397_s0 397_s1 397_s2 397_s3 397_s4 397_s5 397_s6
+Convolution      conv_189                 1 1 397_s0 398 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_190            1 1 398 399 0=0.200000
+Split            split_399                1 4 399 399_s0 399_s1 399_s2 399_s3
+Concat           concat_191               2 1 397_s1 399_s0 400 0=0
+Convolution      conv_192                 1 1 400 401 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_193            1 1 401 402 0=0.200000
+Split            split_402                1 3 402 402_s0 402_s1 402_s2
+Concat           concat_194               3 1 397_s2 399_s1 402_s0 403 0=0
+Convolution      conv_195                 1 1 403 404 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_196            1 1 404 405 0=0.200000
+Split            split_405                1 2 405 405_s0 405_s1
+Concat           concat_197               4 1 397_s3 399_s2 402_s1 405_s0 406 0=0
+Convolution      conv_198                 1 1 406 407 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_199            1 1 407 408 0=0.200000
+Concat           concat_200               5 1 397_s4 399_s3 402_s2 405_s1 408 409 0=0
+Convolution      conv_201                 1 1 409 410 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_202                  1 1 410 412 0=2 1=1 2=0.199951
+BinaryOp         add_203                  2 1 412 397_s5 413 0=0
+Split            split_413                1 6 413 413_s0 413_s1 413_s2 413_s3 413_s4 413_s5
+Convolution      conv_204                 1 1 413_s0 414 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_205            1 1 414 415 0=0.200000
+Split            split_415                1 4 415 415_s0 415_s1 415_s2 415_s3
+Concat           concat_206               2 1 413_s1 415_s0 416 0=0
+Convolution      conv_207                 1 1 416 417 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_208            1 1 417 418 0=0.200000
+Split            split_418                1 3 418 418_s0 418_s1 418_s2
+Concat           concat_209               3 1 413_s2 415_s1 418_s0 419 0=0
+Convolution      conv_210                 1 1 419 420 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_211            1 1 420 421 0=0.200000
+Split            split_421                1 2 421 421_s0 421_s1
+Concat           concat_212               4 1 413_s3 415_s2 418_s1 421_s0 422 0=0
+Convolution      conv_213                 1 1 422 423 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_214            1 1 423 424 0=0.200000
+Concat           concat_215               5 1 413_s4 415_s3 418_s2 421_s1 424 425 0=0
+Convolution      conv_216                 1 1 425 426 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_217                  1 1 426 428 0=2 1=1 2=0.199951
+BinaryOp         add_218                  2 1 428 413_s5 429 0=0
+Split            split_429                1 6 429 429_s0 429_s1 429_s2 429_s3 429_s4 429_s5
+Convolution      conv_219                 1 1 429_s0 430 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_220            1 1 430 431 0=0.200000
+Split            split_431                1 4 431 431_s0 431_s1 431_s2 431_s3
+Concat           concat_221               2 1 429_s1 431_s0 432 0=0
+Convolution      conv_222                 1 1 432 433 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_223            1 1 433 434 0=0.200000
+Split            split_434                1 3 434 434_s0 434_s1 434_s2
+Concat           concat_224               3 1 429_s2 431_s1 434_s0 435 0=0
+Convolution      conv_225                 1 1 435 436 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_226            1 1 436 437 0=0.200000
+Split            split_437                1 2 437 437_s0 437_s1
+Concat           concat_227               4 1 429_s3 431_s2 434_s1 437_s0 438 0=0
+Convolution      conv_228                 1 1 438 439 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_229            1 1 439 440 0=0.200000
+Concat           concat_230               5 1 429_s4 431_s3 434_s2 437_s1 440 441 0=0
+Convolution      conv_231                 1 1 441 442 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_232                  1 1 442 444 0=2 1=1 2=0.199951
+BinaryOp         add_233                  2 1 444 429_s5 445 0=0
+BinaryOp         mul_234                  1 1 445 447 0=2 1=1 2=0.199951
+BinaryOp         add_235                  2 1 447 397_s6 448 0=0
+Split            split_448                1 7 448 448_s0 448_s1 448_s2 448_s3 448_s4 448_s5 448_s6
+Convolution      conv_236                 1 1 448_s0 449 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_237            1 1 449 450 0=0.200000
+Split            split_450                1 4 450 450_s0 450_s1 450_s2 450_s3
+Concat           concat_238               2 1 448_s1 450_s0 451 0=0
+Convolution      conv_239                 1 1 451 452 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_240            1 1 452 453 0=0.200000
+Split            split_453                1 3 453 453_s0 453_s1 453_s2
+Concat           concat_241               3 1 448_s2 450_s1 453_s0 454 0=0
+Convolution      conv_242                 1 1 454 455 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_243            1 1 455 456 0=0.200000
+Split            split_456                1 2 456 456_s0 456_s1
+Concat           concat_244               4 1 448_s3 450_s2 453_s1 456_s0 457 0=0
+Convolution      conv_245                 1 1 457 458 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_246            1 1 458 459 0=0.200000
+Concat           concat_247               5 1 448_s4 450_s3 453_s2 456_s1 459 460 0=0
+Convolution      conv_248                 1 1 460 461 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_249                  1 1 461 463 0=2 1=1 2=0.199951
+BinaryOp         add_250                  2 1 463 448_s5 464 0=0
+Split            split_464                1 6 464 464_s0 464_s1 464_s2 464_s3 464_s4 464_s5
+Convolution      conv_251                 1 1 464_s0 465 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_252            1 1 465 466 0=0.200000
+Split            split_466                1 4 466 466_s0 466_s1 466_s2 466_s3
+Concat           concat_253               2 1 464_s1 466_s0 467 0=0
+Convolution      conv_254                 1 1 467 468 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_255            1 1 468 469 0=0.200000
+Split            split_469                1 3 469 469_s0 469_s1 469_s2
+Concat           concat_256               3 1 464_s2 466_s1 469_s0 470 0=0
+Convolution      conv_257                 1 1 470 471 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_258            1 1 471 472 0=0.200000
+Split            split_472                1 2 472 472_s0 472_s1
+Concat           concat_259               4 1 464_s3 466_s2 469_s1 472_s0 473 0=0
+Convolution      conv_260                 1 1 473 474 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_261            1 1 474 475 0=0.200000
+Concat           concat_262               5 1 464_s4 466_s3 469_s2 472_s1 475 476 0=0
+Convolution      conv_263                 1 1 476 477 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_264                  1 1 477 479 0=2 1=1 2=0.199951
+BinaryOp         add_265                  2 1 479 464_s5 480 0=0
+Split            split_480                1 6 480 480_s0 480_s1 480_s2 480_s3 480_s4 480_s5
+Convolution      conv_266                 1 1 480_s0 481 0=32 1=3 4=1 5=1 6=18432
+ReLU             leakyrelu_267            1 1 481 482 0=0.200000
+Split            split_482                1 4 482 482_s0 482_s1 482_s2 482_s3
+Concat           concat_268               2 1 480_s1 482_s0 483 0=0
+Convolution      conv_269                 1 1 483 484 0=32 1=3 4=1 5=1 6=27648
+ReLU             leakyrelu_270            1 1 484 485 0=0.200000
+Split            split_485                1 3 485 485_s0 485_s1 485_s2
+Concat           concat_271               3 1 480_s2 482_s1 485_s0 486 0=0
+Convolution      conv_272                 1 1 486 487 0=32 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_273            1 1 487 488 0=0.200000
+Split            split_488                1 2 488 488_s0 488_s1
+Concat           concat_274               4 1 480_s3 482_s2 485_s1 488_s0 489 0=0
+Convolution      conv_275                 1 1 489 490 0=32 1=3 4=1 5=1 6=46080
+ReLU             leakyrelu_276            1 1 490 491 0=0.200000
+Concat           concat_277               5 1 480_s4 482_s3 485_s2 488_s1 491 492 0=0
+Convolution      conv_278                 1 1 492 493 0=64 1=3 4=1 5=1 6=110592
+BinaryOp         mul_279                  1 1 493 495 0=2 1=1 2=0.199951
+BinaryOp         add_280                  2 1 495 480_s5 496 0=0
+BinaryOp         mul_281                  1 1 496 498 0=2 1=1 2=0.199951
+BinaryOp         add_282                  2 1 498 448_s6 499 0=0
+Convolution      conv_283                 1 1 499 500 0=64 1=3 4=1 5=1 6=36864
+BinaryOp         add_284                  2 1 193_s7 500 501 0=0
+Interp           resize_285               1 1 501 506 0=1 1=2.0 2=2.0
+Convolution      conv_286                 1 1 506 507 0=64 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_287            1 1 507 508 0=0.200000
+Interp           resize_288               1 1 508 513 0=1 1=2.0 2=2.0
+Convolution      conv_289                 1 1 513 514 0=64 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_290            1 1 514 515 0=0.200000
+Convolution      conv_291                 1 1 515 516 0=64 1=3 4=1 5=1 6=36864
+ReLU             leakyrelu_292            1 1 516 517 0=0.200000
+Convolution      conv_293                 1 1 517 output 0=3 1=3 4=1 5=1 6=1728
