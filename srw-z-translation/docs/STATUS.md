@@ -1,6 +1,6 @@
 # SRW Z (Polish) — current status
 
-**Status: ACTIVE (2026-12-29).** The owner's 2026-10-24 suspension note is
+**Status: ACTIVE (2026-12-30).** The owner's 2026-10-24 suspension note is
 historical and has been superseded. SRW Z is the active project; SRW Y is a
 separate completed translation project.
 
@@ -33,15 +33,28 @@ separate completed translation project.
 
 ### HD textures
 
-- Selected pipeline: **D = Real-ESRGAN Anime 6B ONNX x4** for mechs and
-  portraits. xBRZ is historical reference material, not the selected fallback.
-- The owner selected D and reported a game test. No independent PCSX2 test was
-  run in the sandbox. Do not generate more candidate packages.
-- Target scope: approximately **4–5 thousand bitmaps** from the Korean mech
-  list plus separately verified portraits, not all 10,112 detected pictures.
-- Keep `complete=false` and `runtime_validated=false` for the kit until real
-  evidence exists. Windows BAT, a real owner ISO and a full texture catalogue
-  remain independently unvalidated. See [`HD_ROADMAP.md`](HD_ROADMAP.md) and
+- The previously selected pipeline remains **D = Real-ESRGAN Anime 6B ONNX x4**
+  for mechs and portraits, with independently Lanczos-scaled alpha. xBRZ is
+  historical reference material, not the selected fallback. The earlier target
+  was approximately 4–5 thousand bitmaps from the Korean mech list plus
+  separately verified portraits, not all 10,112 detected pictures.
+- **Imported external HD v1.4 (2026-12-30):** `hd/` now contains the
+  owner-supplied v1.3 extractor/upscaler and a **6,457-entry catalogue**
+  (2,522 portraits, 1,883 mechs, 217 battle portraits, 696 cut-ins, 366 UI and
+  773 battle backgrounds). It uses the same ONNX model
+  (`497d31b6…0818a7`), but scales alpha with the model and optionally uses
+  ncnn/Vulkan. This is an additional implementation, not an automatic replacement
+  for D. See [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md) and
+  [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
+- Sandbox validation of the import: **14 focused tests OK; full suite 181 tests
+  OK, 8 skipped**, plus a real ONNX smoke inference on synthetic input
+  (2048×2048 output). No real owner ISO, Windows BAT or independent PCSX2 test
+  was run here. Owner-reported game results are recorded separately in
+  [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md).
+- Keep `complete=false` and `runtime_validated=false` until the corresponding
+  real evidence exists. Adoption of the external pipeline requires an explicit
+  owner decision. Do not generate more candidate packages. See
+  [`HD_ROADMAP.md`](HD_ROADMAP.md) and
   [`HD_D_KIT_SMOKE_2026-12-28.md`](HD_D_KIT_SMOKE_2026-12-28.md).
 
 ## Game files and workflow
@@ -60,6 +73,8 @@ hashes before processing.
 - Prior art: [`PRIOR_ART.md`](PRIOR_ART.md).
 - Text surfaces: [`TEXT_SURFACES.md`](TEXT_SURFACES.md).
 - Texture decoding and validation limits: [`TEXTURE_PIPELINE.md`](TEXTURE_PIPELINE.md).
+- Imported external HD format and catalogue: [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md).
+- External bundle receipt: [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
 
 The old 2026-10-24 suspension, prototype-only font status and “no runtime
 results” statements are historical context, not the current status. The dated

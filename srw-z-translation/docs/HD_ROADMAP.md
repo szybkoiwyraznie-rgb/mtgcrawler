@@ -1,11 +1,21 @@
 # SRW Z — roadmapa lokalnego HD texture packa
 
-Aktualizacja: 2026-12-28. Ten dokument zastępuje wcześniejsze węższe
-przedstawienie zadania jako samego dekodera. Cel to zestaw do uruchomienia na
+Pierwotna roadmapa: 2026-12-28; import zewnętrzny: 2026-12-30. Ten dokument
+zastępuje wcześniejsze węższe przedstawienie zadania jako samego dekodera. Cel
+wcześniejszej ścieżki to zestaw do uruchomienia na
 komputerze właściciela: **ISO → pliki/bitmapy → oryginalne PNG → wybrany
 upscaling D → lokalny pakiet dla PCSX2**. xBRZ pozostaje historycznym
 wariantem referencyjnym. ISO nie jest modyfikowane, przesyłane ani zawarte
 w repozytorium.
+
+> **Aktualizacja importu 2026-12-30:** właściciel dostarczył zewnętrzny pakiet
+> `srwz-hd-v1.4.bundle`. Jego praca jest zaimportowana w [`../hd/`](../hd/) jako
+> dodatkowa implementacja v1.3 z katalogiem 6 457 tekstur. Szczegóły formatu:
+> [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md); źródło i testy sandboxowe:
+> [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
+> Poniższe sekcje opisują wcześniejszą, zatwierdzoną ścieżkę D i są historią.
+> Import nie zastępuje automatycznie decyzji D/Lanczos ani nie jest niezależną
+> walidacją PCSX2 lub Windowsa.
 
 ## Stan checkpointu (2026-12-28)
 
@@ -70,12 +80,12 @@ Właściciel doprecyzował zakres przed oddaniem instalatora:
   wykrytych picture i **0 przetworzonych**. Nie jest to dowód poprawności
   bitmap ani dowód liczby mechów/portretów.
 
-## Następny etap
+## Historyczny następny etap (wcześniejsza ścieżka D)
 
-Najpierw należy zaimplementować i przetestować selekcję mechów według listy
+Najpierw należało zaimplementować i przetestować selekcję mechów według listy
 koreańskiej oraz osobną, jawnie zdefiniowaną selekcję portretów. Dopiero po
-rzeczywistym teście na danych z Drive i weryfikacji poprawności bitmap można
-rozważać oddanie finalnego instalatora. Nie generujemy kolejnych pakietów
+rzeczywistym teście na danych z Drive i weryfikacji poprawności bitmap można było
+rozważać oddanie finalnego instalatora. Nie generowano kolejnych pakietów
 kandydackich ani arkusza kontaktowego.
 
 ## Etapy i kryteria zamknięcia

@@ -993,3 +993,85 @@ inkrementalnych kroków aktualizacji spiritów, a nie samego surowego buildera.
 Szczegóły, hashe wszystkich kroków i granice replayu:
 [`V24_REPRODUCTION.md`](V24_REPRODUCTION.md). Nie zmieniono pakietów v24/v25,
 nie wykonano uploadu Drive, importera ProS ani testu PCSX2.
+
+---
+
+## Import zewnętrznego pakietu HD v1.4 (2026-12-30)
+
+Poniższe wpisy pochodzą z dostarczonej przez właściciela paczki `srwz-hd-v1.4.bundle`. Są zachowane jako historia pracy zewnętrznego modelu. Raporty uruchomień w grze i na komputerze właściciela nie są niezależnym testem PCSX2 ani Windows w tym sandboxie; przed zmianą zatwierdzonego pipeline’u trzeba je ponownie ocenić.
+
+## 2026-12-29 — kodowanie bitmap rozwiązane, narzędzie HD v1.0
+
+Źródło: ISO właściciela otwarte tylko do odczytu na jego komputerze. Archiwa mają te same
+SHA-256 co we wcześniejszych wpisach (`SLPS_258.87` `6c4c81c4…9b50`, `VT1.BIN` `9b380618…a4964`,
+`TWP.BIN` `3a602fdc…9d4c3`, `KVMDATA.BIN` `cd469075…f9a8`).
+
+- Przyczyna wcześniejszych 0 dopasowań w `TWP.BIN`: suma liczona z liniowego payloadu, bez
+  odwrócenia transferu PSMCT32.
+- Lista koreańska: 1897/1964 obrazów znalezionych, 1883/1964 także z paletą. Braki: 67 bez obrazu, 14 bez palety.
+- Zrzuty PCSX2: 38/38 sprawdzanych tekstur 8-bitowych identycznych w RGBA.
+- Katalog: 4622 pozycje, wszystkie odczytane z ISO ze zgodną sumą obrazu i palety. Ponowna budowa
+  przez `zbuduj_katalog.py`: 0 różnic, 112 s.
+- Próby bez wyniku: sklejki dwóch obrazów 512x256 w 512x512; mieszanie pasów dwóch obrazów z jednego rekordu.
+- Upscaling D: 32/32 tekstur paczki startowej, ok. 19 s na obraz na CPU i5-1345U (maszyna wirtualna, 4 wątki).
+  RGB wobec `srwz_realesrgan.py` dla `f4c08d23bdcce611…`: 41 pikseli różnych o 1 poziom; alfa celowo ograniczona do 128.
+- Nie wykonano: testu w PCSX2, uruchomienia BAT na Windowsie, pełnego upscalingu.
+
+Opis: [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md).
+
+## 2026-12-29 — narzędzie HD v1.1: gładkie kontury
+
+Uwaga właściciela: ząbki na granicy obrazu i przezroczystości. Przyczyna: alfa 0/128 skalowana Lanczosem.
+Od v1.1 alfę powiększa model D. Paczka startowa 32/32 policzona ponownie. Porównanie koloru z D: arkusz mecha
+`5bf36a66…` 0 różnic; portrety liczone w jednym przebiegu: 0,03–0,05% widocznych pikseli różni się o ponad 16 poziomów.
+Nie sprawdzono w grze.
+
+## 2026-12-29 — narzędzie HD v1.2: cut-iny, UI, tła walk, efekty
+
+Właściciel potwierdził w PCSX2 paczkę startową v1.1 i poszerzył zakres o wszystko poza czcionką i tłami dialogów.
+Rozszyfrowano wybór obrazu i palety w `TCI`/`TWP`/`TRB` oraz `TBG`, a także palety UI w `KVMDATA`.
+Katalog: 6397 pozycji (nowe: 696 cut-inów, 306 UI, 773 tła), wszystkie z poprawną sumą kontrolną z ISO.
+Nowy tryb `--zrzuty` dla efektów i ekranu tytułowego: 95/100 zrzutów właściciela przyjętych, 5 jednorazowych odrzuconych.
+Paczka startowa v1.2: 16 tekstur policzonych i obejrzanych. Czeka na test w grze.
+
+## 2026-12-30 — narzędzie HD v1.3: karta graficzna i kontrola na pełnej sesji
+
+Właściciel zgłosił, że paczka v1.2 nie podmienia tekstur. Zrzut 637 plików z tej konfiguracji zawiera 15 z 16 nazw z paczki oraz 30 z 32
+nazw z działającej wcześniej paczki v1.1. Pierwszy wniosek („PCSX2 nie wczytał żadnej podmiany”) był błędny: oparto go na kodzie
+2.9.144, a właściciel używa 1.7.28 i potwierdza, że część podmian się wczytała. Test z 228 zabarwionymi teksturami (1x zielone, 4x różowe),
+jedynymi w `replacements`: na wszystkich opisanych ekranach wczytały się oba rozmiary. Nazwy i format są więc poprawne. Drugi
+test (74 pliki 4x z paczki v1.3, zabarwione na niebiesko): właściciel potwierdza, że się wczytały i widać 4K. Przyczyny braku podmian
+z v1.2 nie ustalono; właściciel podejrzewa sam emulator i zamknął temat. Wyjątek: `f8a74f30…` (tło menu) ma w tle resztki pamięci i zastąpiła je stała
+wersja `348abb38…`.
+Dodano 60 par UI, Vulkan przez ncnn i test poprawności karty. Katalog: 6457 pozycji, wszystkie z poprawną sumą z ISO.
+Wynik na komputerze właściciela (Windows 10, GTX 1080): wszystkie cztery tryby Vulkan nie działają (Python się zawiesza, komunikat
+„Failed to create DXGI factory”), DirectML nie startuje z braku `dxcore.dll`. Program poprawnie przeszedł na procesor, 12,5 s na przebieg.
+Opcja `--cpu` pomija próby karty.
+
+## 2026-12-30 — import zewnętrznego instalatora HD v1.4
+
+**Potwierdzone (źródło):** pobrano `SRWZ/srwz-hd-v1.4.bundle` z Drive, id
+`1CKFR8vHCSodekszwb8sm0GrDmHSo3gcb`, 16 872 829 B. SHA-256
+`1bda6ac75517b31be0afc2b80410299c2ce1d73472eb1ed73b8ba561d6256393`, MD5
+`bf5cbb40e9f774c3ab4e71ae0ef1be5c`; sumy zgadzają się z metadanymi Drive.
+`git bundle verify` przeszedł po pobraniu wymaganego commita bazowego
+`9ff344e30919a25558b078483e6964209d39da09` z `origin`. Plik bundle pozostaje
+w ignorowanym `google_drive/`.
+
+**Potwierdzone (import):** do `hd/` dodano 16 plików zewnętrznej implementacji
+v1.3, a także `docs/KODOWANIE_TEKSTUR.md` i `tests/test_srwz_hd.py`. Katalog
+ma 6 457 unikalnych pozycji (2 522 portrety, 1 883 mechy, 217 portretów
+bitewnych, 696 cut-inów, 366 UI, 773 tła). Model ONNX jest bajtowo identyczny
+z `model/RealESRGAN_ANIME_6B_512x512.onnx`; SHA-256
+`497d31b68ab348dc64e2319791f87d06f1d7548c61d7058b51aaafa4950818a7`.
+
+**Potwierdzone (testy sandboxowe):** `py_compile` importowanych skryptów OK;
+testy `test_srwz_hd`: **14/14 OK**; pełny `unittest discover`: **181 testów OK,
+8 pominiętych**. Rzeczywista inferencja ONNX na syntetycznym czarnym obrazie
+512×512 dała wynik **2048×2048, uint8, wartości skończone** (min 0, max 3); to
+smoke test modelu, nie walidacja jakości ani tekstur z gry. Nie wykonano
+rzeczywistego ISO, Windows BAT ani niezależnego
+testu PCSX2. Wpisy zewnętrznego modelu powyżej zachowują raporty właściciela,
+nie są niezależnym dowodem sandboxowym. Nie zmieniono automatycznie decyzji
+D/Lanczos; `complete=false` i `runtime_validated=false` pozostają do czasu
+odpowiednich dowodów. Szczegóły: `HD_EXTERNAL_IMPORT_2026-12-30.md`.

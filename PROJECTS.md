@@ -9,8 +9,9 @@ disturbs another.
 ## Current projects
 
 **Active project: SRW Z** (`srw-z-translation/`) — translator package **v25**
-plus the selected **D = Real-ESRGAN Anime 6B ONNX x4** HD texture pipeline.
-**SRW Y is a separate project whose Polish translation is closed at 100 %**
+plus the imported external **HD v1.4** implementation; the previous selected
+**D = Real-ESRGAN Anime 6B ONNX x4**/Lanczos decision remains documented pending
+adoption and independent validation. **SRW Y is a separate project whose Polish translation is closed at 100 %**
 (PL14 awaits the owner's in-game check); it is not the current SRW Z work
 target. **SRW OE is complete** (2026-10-26) and changes only when an owner
 report from the game arrives.
@@ -47,16 +48,17 @@ report from the game arrives.
   current translator package is JP→PL only, including all identified `MtV_ProS.BIN`
   narration fields; the earlier retro-trans English
   reference column was removed by the owner's decision.
-- **Status:** **active project (2026-12-29)**. Translator package **v25** has
+- **Status:** **active project (2026-12-30)**. Translator package **v25** has
   204 scenes / 99,199 lines and 97,804 `PL:` slots, including 19 JP/PL narrative
   elements from all 28 identified `MtV_ProS.BIN` `rawt` fields; current limits and
   delivery receipt are in `docs/LIMITY_Z.md` §31. The Polish font kit v5 was confirmed
   by the owner in PCSX2 on 2026-12-28 for the dialogue path (menu/bold was not
-  separately screenshotted). The HD track uses **D = Real-ESRGAN Anime 6B ONNX
-  x4** for mechs and portraits; the owner selected it and reported a game test,
-  but no independent sandbox PCSX2 test or complete texture catalogue exists.
-  Target approximately 4–5 thousand bitmaps, not all 10,112 detected pictures;
-  do not generate more candidates. The ISO stays with the owner and individual
+  separately screenshotted). The HD track now also includes the owner-supplied
+  external **HD v1.4** implementation under `srw-z-translation/hd/` (6,457
+  catalogue entries, the same Real-ESRGAN Anime 6B model, model-scaled alpha and
+  optional ncnn/Vulkan). The previous D/Lanczos decision remains documented
+  pending explicit adoption and independent Windows/PCSX2 validation; do not
+  generate more candidates. The ISO stays with the owner and individual
   extracted files are fetched from Drive into ignored storage. Current resume
   point: the project's `docs/STATUS.md` and `docs/HD_ROADMAP.md`.
 - **Start here:** [`srw-z-translation/README.md`](srw-z-translation/README.md),

@@ -7,6 +7,22 @@ the tail of `docs/LIMITY_Z.md` (currently **§31**; package v25 is measured ther
 the latest entries of `docs/EXPERIMENT_LOG.md`. For translator instructions also
 read `build/plik_dla_tlumacza/README.md`.
 
+## Imported HD texture implementation (2026-12-30)
+
+The owner supplied `srwz-hd-v1.4.bundle`; its work is imported under [`hd/`](hd/)
+as an additional extractor/upscaler with a 6,457-entry catalogue, model files and
+synthetic tests. Before using it read [`docs/KODOWANIE_TEKSTUR.md`](docs/KODOWANIE_TEKSTUR.md)
+and [`hd/CZYTAJ_TO.txt`](hd/CZYTAJ_TO.txt). It uses the same Real-ESRGAN Anime 6B
+model as D, but this implementation scales alpha with the model and can use
+ncnn/Vulkan. It is **not** an independent PCSX2/Windows validation and does not
+automatically replace the previously selected D/Lanczos pipeline. Owner-reported
+game results are kept separately in [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md).
+
+Do not restart the format search or use `tools/srwz_final.py` for this pack: it
+hashes `TWP`/`TRB` pictures without undoing the PSMCT32 upload, so its names for
+those archives are wrong. Do not generate new candidates or contact sheets while
+reviewing this owner-supplied implementation.
+
 ## Scope and independence
 
 - **SRW Z is the active project (2026-12-29).** Do not treat SRW Y as the
@@ -95,12 +111,14 @@ read `build/plik_dla_tlumacza/README.md`.
   dialogue path, including the Ó/Ą clipping fix. The menu/bold path remains
   unscreenshotted; keep that distinction. Font work is done on a copy of the
   extracted `SLPS_258.87`, never the original.
-- For HD textures, **D = Real-ESRGAN Anime 6B ONNX x4** is selected for mechs
-  and portraits. Do not generate new candidates or contact sheets. The target
-  is the Korean mech list plus separately verified portraits (about 4–5 thousand
-  bitmaps), not all 10,112 detected pictures. Preserve
-  `complete=false` and `runtime_validated=false` until the corresponding real
-  evidence exists; the owner's reported game test is recorded separately.
+- For HD textures, the previously selected **D = Real-ESRGAN Anime 6B ONNX x4**
+  decision for mechs and portraits remains documented. A separate owner-supplied
+  `hd/` v1.4 implementation is now imported; its expanded catalogue,
+  model-scaled alpha and optional Vulkan path require explicit owner adoption
+  and validation before replacing D. Do not generate new candidates or contact
+  sheets. Preserve `complete=false` and `runtime_validated=false` until the
+  corresponding real evidence exists; the owner's reported game tests are
+  recorded separately.
 - No translation production gate from the 2026-10-24 phase-1 plan is still
   outstanding in the same form: the package exists. Remaining gates are the
   specific unvalidated surfaces and runtime checks listed above, not a request

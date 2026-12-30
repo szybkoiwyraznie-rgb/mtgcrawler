@@ -35,7 +35,15 @@ See `srw-y-translation/docs/WARSZTAT_PL_Y.md` for current gaps.
 
 ## Repository scope and organisation (multi-title, since 2026-10-24)
 
-This repository is a **multi-title Super Robot Wars fan-translation workspace**, not a single-game repository. **Current priority (owner confirmation, 2026-12-29):** **SRW Z is the active project**. Its translator package is at v25 and its HD texture track uses the selected D pipeline. SRW Y is a separate project whose Polish translation is closed at 100 % (PL14 awaits the owner's in-game check); it is **not** the target of routine SRW Z updates. SRW OE remains **complete** (2026-10-26) and changes only when an owner bug report from the game arrives. The older 2026-10-26 priority note and the 2026-10-24 SRW Z suspension note are historical. Organisation rules:
+This repository is a **multi-title Super Robot Wars fan-translation workspace**, not a single-game repository. **Current priority (owner confirmation, 2026-12-29):** **SRW Z is the active project**. Its translator package is at v25. Its HD track
+now also includes the owner-supplied external v1.4 implementation imported under
+`srw-z-translation/hd/`; the previous selected D/Lanczos decision remains
+documented pending explicit adoption and independent validation. SRW Y is a
+separate project whose Polish translation is closed at 100 % (PL14 awaits the
+owner's in-game check); it is **not** the target of routine SRW Z updates. SRW OE
+remains **complete** (2026-10-26) and changes only when an owner bug report from
+the game arrives. The older 2026-10-26 priority note and the 2026-10-24 SRW Z
+suspension note are historical. Organisation rules:
 
 - **One self-contained directory per game title** at the repository root (currently `srw-oe-translation/`, `srw-z-translation/` and `srw-y-translation/`). Each project owns its tools, translation package, tests and documentation (its own `README.md`, `AGENTS.md`, `docs/STATUS.md`, `docs/EXPERIMENT_LOG.md`). Never mix one title's files, paths, hashes or detailed status notes into another project's directory. Root documents may carry only the high-level current status and links to the owning project's notes.
 - **Start every session with the active project's own notes.** For the current SRW Z work read `srw-z-translation/AGENTS.md`, `srw-z-translation/README.md`, `srw-z-translation/docs/STATUS.md`, the tail of `srw-z-translation/docs/LIMITY_Z.md` (currently §31; package v25 is measured in §31), `srw-z-translation/docs/HD_ROADMAP.md`, the latest entries in `srw-z-translation/docs/FONT_RESEARCH.md` and `srw-z-translation/docs/EXPERIMENT_LOG.md`, and `srw-z-translation/build/plik_dla_tlumacza/README.md`. Do not re-derive settled measurements or regenerate HD candidates. For SRW Y read its own notes only when that separate project is explicitly requested; do not mix its status or files into SRW Z work.
