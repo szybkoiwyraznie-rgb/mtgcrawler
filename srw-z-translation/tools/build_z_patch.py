@@ -280,7 +280,27 @@ def run(args):
         f'{len(elf_comp_entries)} -> COMPDATA')
 
     comp_entries = robot_entries + bronie_entries + elf_comp_entries
-    log(f'  {len(comp_entries)} COMPDATA entries (robots + bronie + routed)')
+
+    # pool quotes from 02_cytaty_bitewne.md (no blok:) — route by location and
+    # merge into the SAME COMPDATA pass.  A quote whose JP lives in the ELF
+    # goes to the ELF surface; one whose JP lives in the COMPDATA pool goes to
+    # COMPDATA.  Sending an ELF quote to COMPDATA is a parser error, and a
+    # second COMPDATA pass over an already-patched pool would lose whole-string
+    # matches, so every entry is routed and applied in one pass.
+    md_02 = md_dir / '02_cytaty_bitewne.md'
+    srvc_entries = srvc_surface.parse_quote_entries(md_02) if md_02.exists() else []
+    log(f'  {len(srvc_entries)} SRVC quote entries (with blok:)')
+    if md_02.exists() and elf_blob is not None and comp_blob is not None:
+        pool_quotes = compdata_surface.collect_pool_quotes(md_02)
+        if pool_quotes:
+            q_elf, q_comp = route_pool_elf(elf_blob, comp_blob, pool_quotes)
+            elf_entries.extend(q_elf)
+            comp_entries.extend(q_comp)
+            log(f'  +{len(q_elf)} pool quote(s) -> ELF, '
+                f'+{len(q_comp)} -> COMPDATA (routed)')
+
+    log(f'  {len(comp_entries)} COMPDATA entries (robots + bronie + routed '
+        f'+ pool quotes)')
     if comp_blob is not None:
         comp_new, comp_info = compdata_surface.apply_compdata(
             comp_blob, comp_entries, log=log)
@@ -299,20 +319,7 @@ def run(args):
 
     # --- SRVC.BIN + SRVC.SEG (battle quotes) --------------------------------
     log('\n[surface] BTL/SRVC.BIN — battle quotes')
-    md_02 = md_dir / '02_cytaty_bitewne.md'
-    srvc_entries = srvc_surface.parse_quote_entries(md_02) if md_02.exists() else []
     log(f'  {len(srvc_entries)} SRVC quote entries (with blok:)')
-    # pool quotes from the same file (no blok:) go through COMPDATA
-    if md_02.exists():
-        pool_quotes = compdata_surface.collect_pool_quotes(md_02)
-        if pool_quotes:
-            comp_blob2 = patch.get(COMPDATA_MEMBER) or \
-                iso_pack.read_member(iso, COMPDATA_MEMBER)
-            comp_new2, comp_info2 = compdata_surface.apply_compdata(
-                comp_blob2, pool_quotes, log=log)
-            if comp_new2 is not None:
-                patch[COMPDATA_MEMBER] = comp_new2
-                log(f'  COMPDATA.BN: +{comp_info2.get("applied", 0)} pool quote(s)')
     try:
         srvc_blob = iso_pack.read_member(iso, SRVC_MEMBER)
         seg_blob = iso_pack.read_member(iso, SRVC_SEG_MEMBER)

@@ -144,83 +144,124 @@ def apply_compdata(compdata_blob: bytes, entries, log=print):
     replace: dict[int, bytes] = {}
     # per-offset line replacements {off: {line_idx: pl_line}}
     line_repl: dict[int, dict[int, str]] = {}
-    applied, skipped = 0, []
-    for jp, pl, src in entries:
-        jp_lines = jp.split('\n')
-        if len(jp_lines) == 1:
-            # A single-line JP is first matched as a whole pool string.  If
-            # it is not a whole string, it is a line of one or more
-            # multi-line pool strings; the same PL is written to every
-            # string that contains the line (identical JP line = identical
-            # PL by contract).  A line already written with a DIFFERENT PL
-            # is a genuine conflict and is reported as a parser error.
-            offsets = by_text.get(_norm(jp))
-            if offsets:
-                try:
-                    body = encode_menu(pl)
-                except ValueError as exc:
-                    skipped.append((jp, src, f'niekodowalne menu: {exc}'))
-                    continue
-                for off in offsets:
-                    if off not in replace:
-                        replace[off] = body
-                        applied += 1
-                continue
-            targets = by_line.get(_norm(jp))
-            if not targets:
-                skipped.append((jp, src, 'tekst JP nie w poolu COMPDATA'))
-                continue
+    # offsets claimed by a WHOLE-string replacement (multi- or single-line)
+    claimed: set[int] = set()
+    applied = 0
+    skipped: list[tuple] = []
+
+    # TWO PASSES.  A multi-line JP is matched FIRST as a whole pool string
+    # (the collapsed text is the identity — the MD may break lines where the
+    # pool string does not).  If no whole string matches, it is matched
+    # line-wise and claims every pool string it fills.  A single-line JP is
+    # a whole pool string (written directly) or a line of one or more pool
+    # strings.  A single-line entry writes its PL to every pool string that
+    # contains the line AND is NOT already claimed — a full string translation
+    # overrides a fragment.  A fragment whose every target is claimed is
+    # subsumed (no write, no error: the full translation already covers it).
+    # A genuine conflict (same line, different PL in an unclaimed string) is
+    # a parser error.
+    multi = [(jp, pl, src) for jp, pl, src in entries if '\n' in jp]
+    single = [(jp, pl, src) for jp, pl, src in entries if '\n' not in jp]
+
+    # --- Pass 1: multi-line entries --------------------------------------
+    for jp, pl, src in multi:
+        # 1a. whole-string match: the collapsed JP equals one pool string
+        offsets = by_text.get(_norm(jp))
+        if offsets:
             try:
                 body = encode_menu(pl)
             except ValueError as exc:
                 skipped.append((jp, src, f'niekodowalne menu: {exc}'))
                 continue
-            for off, i in targets:
-                lr = line_repl.setdefault(off, {})
-                if i in lr and lr[i] != pl:
-                    skipped.append((jp, src,
-                                    f'konflikt: linia {i} wpisu {off:#x} '
-                                    f'została już przepisana na inny PL'))
+            for off in offsets:
+                if off in claimed:  # already claimed by an earlier entry
                     continue
-                lr[i] = pl
-                applied += 1
-        else:
-            # multi-line element: match every line, rebuild the strings
-            # that contain all of them in order.
-            cand_offs = None
-            missing = False
-            for jline in jp_lines:
-                n = _norm(jline)
-                if n not in by_line:
-                    skipped.append((jp, src,
-                                    f'linia {jline[:20]!r} nie w poolu'))
-                    missing = True
-                    break
-                found = {off for off, _ in by_line[n]}
-                cand_offs = found if cand_offs is None else (cand_offs & found)
-            if missing or not cand_offs:
-                continue
-            for off in cand_offs:
-                lr = line_repl.setdefault(off, {})
-                lines = by_off[off].decode('cp932').split('\n')
-                pos = 0
-                ok = True
-                for jline in jp_lines:
-                    while pos < len(lines) and _norm(lines[pos]) != _norm(jline):
-                        pos += 1
-                    if pos >= len(lines):
-                        ok = False
-                        break
-                    if pos in lr and lr[pos] != pl:
-                        skipped.append((jp, src,
-                                        f'konflikt: linia {pos} wpisu '
-                                        f'{off:#x} nadpisana'))
-                        ok = False
-                        break
-                    lr[pos] = pl
-                    pos += 1
-                if ok:
+                if off not in replace:
+                    replace[off] = body
+                    claimed.add(off)
                     applied += 1
+            continue
+        # 1b. line-wise match: the JP is a run of lines inside pool strings
+        jp_lines = jp.split('\n')
+        cand_offs = None
+        missing = False
+        for jline in jp_lines:
+            n = _norm(jline)
+            if n not in by_line:
+                skipped.append((jp, src, f'linia {jline[:20]!r} nie w poolu'))
+                missing = True
+                break
+            found = {off for off, _ in by_line[n]}
+            cand_offs = found if cand_offs is None else (cand_offs & found)
+        if missing or not cand_offs:
+            continue
+        for off in cand_offs:
+            lr = line_repl.setdefault(off, {})
+            lines = by_off[off].decode('cp932').split('\n')
+            pos = 0
+            ok = True
+            for jline in jp_lines:
+                while pos < len(lines) and _norm(lines[pos]) != _norm(jline):
+                    pos += 1
+                if pos >= len(lines):
+                    ok = False
+                    break
+                if pos in lr and lr[pos] != pl:
+                    skipped.append((jp, src,
+                                    f'konflikt: linia {pos} wpisu '
+                                    f'{off:#x} nadpisana'))
+                    ok = False
+                    break
+                lr[pos] = pl
+                pos += 1
+            if ok:
+                claimed.add(off)
+                applied += 1
+
+    # --- Pass 2: single-line entries -------------------------------------
+    for jp, pl, src in single:
+        # whole-string match: the pool string is exactly this JP
+        offsets = by_text.get(_norm(jp))
+        if offsets:
+            try:
+                body = encode_menu(pl)
+            except ValueError as exc:
+                skipped.append((jp, src, f'niekodowalne menu: {exc}'))
+                continue
+            for off in offsets:
+                if off in line_repl or off in claimed:
+                    # claimed by a multi-line entry (full-string overrides)
+                    continue
+                if off not in replace:
+                    replace[off] = body
+                    claimed.add(off)
+                    applied += 1
+            continue
+        # not a whole string: a line of one or more multi-line pool strings
+        targets = by_line.get(_norm(jp))
+        if not targets:
+            skipped.append((jp, src, 'tekst JP nie w poolu COMPDATA'))
+            continue
+        try:
+            encode_menu(pl)  # validate encodability
+        except ValueError as exc:
+            skipped.append((jp, src, f'niekodowalne menu: {exc}'))
+            continue
+        # skip pool strings already claimed by a multi-line entry (the
+        # full-string translation overrides this fragment)
+        unclaimed = [(off, i) for off, i in targets
+                     if off not in line_repl and off not in claimed]
+        if not unclaimed:
+            continue  # fully subsumed by multi-line translations
+        for off, i in unclaimed:
+            lr = line_repl.setdefault(off, {})
+            if i in lr and lr[i] != pl:
+                skipped.append((jp, src,
+                                f'konflikt: linia {i} wpisu {off:#x} '
+                                f'została już przepisana na inny PL'))
+                continue
+            lr[i] = pl
+            applied += 1
 
     # rebuild every touched pool string
     for off, lr in line_repl.items():
@@ -253,6 +294,13 @@ def apply_compdata(compdata_blob: bytes, entries, log=print):
     new_rec, plan = cpool.repack(rec, replace)
     grown = sum(len(b) - len(by_off[off])
                 for off, b in replace.items())
+    # The pool may have outgrown the original region: the record is grown
+    # past POOL_HI (grown record bytes stay zero, the banlz header carries
+    # the new length).  Reindexed, nothing refused.
+    grow = max(0, plan['end'] - cpool.POOL_HI)
+    if grow:
+        log(f'COMPDATA: pool grew {grow} B past the original region; '
+            f'record grown to {len(new_rec)} B (reindexed, 0 refusals)')
     log(f'COMPDATA: {applied} pool string(s) written (+{grown} B), '
         f'pool ends {plan["end"]:#x}, {plan["free"]} B free')
 

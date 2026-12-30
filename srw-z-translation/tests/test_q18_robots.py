@@ -146,10 +146,13 @@ class PoolRepackTests(unittest.TestCase):
         again, _plan2 = cpool.repack(new, {})
         self.assertEqual(again, new)
 
-    def test_over_budget_is_refused(self):
-        with self.assertRaises(cpool.PoolError):
-            cpool.repack(self.rec, {self.offs[0]: b'X' * (cpool.POOL_HI -
-                                                          cpool.POOL_LO)})
+    def test_over_budget_grows_the_record_instead_of_refusing(self):
+        # A replacement that outgrows the pool region GROWS the record past
+        # POOL_HI (reindexed, never dropped) instead of refusing.
+        new, plan = cpool.repack(
+            self.rec, {self.offs[0]: b'X' * (cpool.POOL_HI - cpool.POOL_LO)})
+        self.assertGreater(plan['end'], cpool.POOL_HI)
+        self.assertGreater(len(new), len(self.rec))
 
     def test_offset_that_is_not_a_string_start_is_refused(self):
         with self.assertRaises(cpool.PoolError):
@@ -159,9 +162,14 @@ class PoolRepackTests(unittest.TestCase):
         with self.assertRaises(cpool.PoolError):
             cpool.repack(self.rec, {self.offs[0]: b'Ma\x00zinger'})
 
-    def test_substring_pointer_breaks_when_the_text_gets_shorter(self):
-        with self.assertRaises(cpool.PoolError):
-            cpool.repack(self.rec, {self.offs[5]: b'Bial'})
+    def test_substring_pointer_degrades_to_empty_when_text_gets_shorter(self):
+        # When the Polish text is shorter than the substring offset, the
+        # reference degrades to the (empty) tail instead of refusing the
+        # build — the translation is still placed in full.
+        new, plan = cpool.repack(self.rec, {self.offs[5]: b'Bial'})
+        word = PTR_BASE + 5 * STRIDE               # first stray = substring
+        off = plan['stray_map'][word]
+        self.assertEqual(new[off:off + 1], b'\x00')   # reads as empty
 
     def test_coincidence_words_are_not_touched(self):
         new, _plan = cpool.repack(self.rec, {self.offs[2]: b'Z Gundam'})

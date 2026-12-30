@@ -8725,14 +8725,14 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    mówi: ニルヴァーシュ　ｔｈｅ　ＥＮＤ
    limit: do 26 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「随分とおいしそうじゃない♪」
-   PL: Wyglądasz smakowicie ♪
+   PL: Wyglądasz smakowicie …
 
 1379. [Cytat bitewny]
    blok: 16
    mówi: ニルヴァーシュ　ｔｈｅ　ＥＮＤ
    limit: do 16 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「さようならぁ～♪」
-   PL: Żegnaaaj ♪
+   PL: Żegnaaaj …
 
 1380. [Cytat bitewny]
    blok: 16
@@ -26816,7 +26816,7 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    blok: 59
    limit: do 22 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「ウフフフ…ダイヤ通り♪」
-   PL: Uhuhu… Co do minuty♪
+   PL: Uhuhu… Co do minuty…
 
 4227. [Cytat bitewny]
    blok: 59
@@ -64543,7 +64543,7 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    mówi: シンシア・レーン（ドミネーター）
    limit: do 24 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「新しいゲーム、スタート♪」
-   PL: Nowa gra, start ♪
+   PL: Nowa gra, start …
 
 10118. [Cytat bitewny]
    blok: 133
@@ -64697,7 +64697,7 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    mówi: シンシア・レーン（ドミネーター）
    limit: do 18 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「あはっ、やったぜ♪」
-   PL: Ahaha, jeeest ♪
+   PL: Ahaha, jeeest …
 
 10140. [Cytat bitewny]
    blok: 133
@@ -64830,7 +64830,7 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    mówi: シンシア・レーン（ドミネーター）
    limit: do 14 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「いただきぃっ♪」
-   PL: Zwinęłam ♪
+   PL: Zwinęłam …
 
 10159. [Cytat bitewny]
    blok: 133
@@ -64844,7 +64844,7 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    mówi: シンシア・レーン（ドミネーター）
    limit: do 54 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「プリンセス…じゃなくて、\n クィーンのイリュージョン♪」
-   PL: Iluzja księżniczki…\nNie, poprawka: królowej ♪
+   PL: Iluzja księżniczki…\nNie, poprawka: królowej …
 
 10161. [Cytat bitewny]
    blok: 133
@@ -64914,7 +64914,7 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    mówi: シンシア・レーン（ドミネーター）
    limit: do 28 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「やっほー♪ 続けていくよー！」
-   PL: Juhuuu ♪ Lecimy dalej!
+   PL: Juhuuu … Lecimy dalej!
 
 10171. [Cytat bitewny]
    blok: 133
@@ -93056,7 +93056,7 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    blok: 209
    limit: do 18 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「このままいくわよ～」
-   PL: Jedziemy dalej♪
+   PL: Jedziemy dalej…
 
 14607. [Cytat bitewny]
    blok: 209
@@ -102587,7 +102587,7 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    mówi: オーガス
    limit: do 36 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「ん♪ お値段据え置きで請け負うわね！」
-   PL: No♪ Zrobię to po starej cenie!
+   PL: No… Zrobię to po starej cenie!
 
 16089. [Cytat bitewny]
    blok: 234
@@ -102720,7 +102720,7 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    mówi: オーガス
    limit: do 24 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「効いてない、効いてない♪」
-   PL: Nic a nic, la la la♪
+   PL: Nic a nic, la la la…
 
 16108. [Cytat bitewny]
    blok: 234
@@ -118232,14 +118232,14 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    mówi: グローマ
    limit: do 50 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「残念でした。\n こっちにはバリアがついてるのよん♪」
-   PL: Nic z tego. Mamy tu barierę, wiesz♪
+   PL: Nic z tego. Mamy tu barierę, wiesz…
 
 18626. [Cytat bitewny]
    blok: 268
    mówi: グローマ
    limit: do 46 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「残念でした。\n こっちにはバリアがついてるの♪」
-   PL: Pech, co? Chroni mnie bariera♪
+   PL: Pech, co? Chroni mnie bariera…
 
 18627. [Cytat bitewny]
    blok: 268
@@ -136390,7 +136390,7 @@ Limity cytatów z srvc.bin są dokładne co do bajta; cytaty z puli COMPDATA maj
    blok: 309
    limit: do 36 znaków (mniej wolno, więcej nie — ten sam rozmiar bajtowy co oryginał JP)
    JP: 「出て来い、出て来い、池の鯉～♪ っと」
-   PL: Wypłyń, karpiku, wypłyń ze stawu♪
+   PL: Wypłyń, karpiku, wypłyń ze stawu…
 
 21506. [Cytat bitewny]
    blok: 309
