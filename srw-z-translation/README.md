@@ -9,16 +9,17 @@
 
 There are two active work tracks in this directory:
 
-1. **Japanese → Polish translator package, v24.** The current package contains
+1. **Japanese → Polish translator package, v25.** The current package contains
    **204 scenes / 99,199 dialogue and narration lines** and
-   **97,785 `PL:` slots** (68,220 in scenes + 29,565 in views). It contains the
+   **97,804 `PL:` slots** (68,220 in scenes + 29,584 in views). It contains the
    Japanese source text and space for Polish; the English retro-trans column
-   was removed by the owner's later decision. The package instructions are in
+   was removed by the owner's later decision. `widoki.zip/00_narracje_prologu.md`
+   includes all 28 identified `MtV_ProS.BIN` `rawt` fields as 19 JP/PL narrative
+   elements. The package instructions are in
    [`build/plik_dla_tlumacza/README.md`](build/plik_dla_tlumacza/README.md).
    The current limits and delivery receipt are in
-   [`docs/LIMITY_Z.md`](docs/LIMITY_Z.md), especially **§29 (v24)** and the
-   documentation synchronisation in **§30**; the original Drive delivery is
-   `SRWZ/plik_dla_tlumacza_v24.zip`.
+   [`docs/LIMITY_Z.md`](docs/LIMITY_Z.md), especially **§31 (v25)**; the Drive
+   delivery is `SRWZ/plik_dla_tlumacza_v25.zip`.
 2. **HD textures for mechs and portraits.** The selected visual pipeline is
    **D = Real-ESRGAN Anime 6B ONNX x4**, with RGB from the model and alpha
    scaled independently with Lanczos. The owner selected D for both mechs and
@@ -40,7 +41,8 @@ There are two active work tracks in this directory:
 - The scene importer and relocation were tested in the sandbox, but a full
   translated patch has not been runtime-validated. View importers are partial:
   mech names have a `compdata.bn` importer; the other view surfaces still need
-  their own apply path. Do not turn a sandbox test into a runtime claim.
+  their own apply path, including a dedicated `MtV_ProS.BIN` importer. Do not
+  turn a sandbox test into a runtime claim.
 - For the HD kit, preserve `complete=false` and
   `runtime_validated=false`. Windows BAT execution, a real owner ISO and a full
   texture catalogue were not independently validated here. The owner's reported
@@ -84,7 +86,7 @@ for longer Polish scene lines; see `docs/LIMITY_Z.md` §§12 and 29.
 |---|---|
 | `AGENTS.md` | project-specific working rules and current gates |
 | `docs/STATUS.md` | concise current status; the old suspension note is history |
-| `docs/LIMITY_Z.md` | measured text limits and package delivery receipts; latest section is **§30** (package v24 is measured in §29) |
+| `docs/LIMITY_Z.md` | measured text limits and package delivery receipts; latest section is **§31** (package v25) |
 | `build/plik_dla_tlumacza/README.md` | instructions for the current translator package |
 | `docs/FONT_RESEARCH.md` | font design, kits and owner-confirmed PCSX2 results |
 | `docs/HD_ROADMAP.md` | selected D pipeline, target scope and closure criteria |

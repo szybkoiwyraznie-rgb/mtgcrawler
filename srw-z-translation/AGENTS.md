@@ -2,7 +2,7 @@
 
 Read the root [`../AGENTS.md`](../AGENTS.md) first (mandatory PR/checkpoint
 workflow, multi-title rules), then this file, `README.md`, `docs/STATUS.md`,
-the tail of `docs/LIMITY_Z.md` (currently **§30**; package v24 is measured in §29),
+the tail of `docs/LIMITY_Z.md` (currently **§31**; package v25 is measured there),
 `docs/HD_ROADMAP.md`, the latest font entries in `docs/FONT_RESEARCH.md`, and
 the latest entries of `docs/EXPERIMENT_LOG.md`. For translator instructions also
 read `build/plik_dla_tlumacza/README.md`.
@@ -78,15 +78,19 @@ read `build/plik_dla_tlumacza/README.md`.
 
 ## Current technical gates
 
-- The translator package is already **v24**, not a phase-1 prototype. Preserve
-  its numbering, Japanese source text and per-element `limit:` rules. Scene
+- The translator package is already **v25**, not a phase-1 prototype. Preserve
+  its numbering, Japanese source text and per-element `limit:` rules. The
+  `widoki.zip/00_narracje_prologu.md` member must retain all 28 identified
+  `MtV_ProS.BIN` `rawt` fields as 19 JP/PL narrative elements. Scene
   limits are display budgets with relocation for longer Polish lines; battle
   quotes retain their byte budgets and the measured 42-column/maximum-3-line
-  rule. The latest measurements are in `docs/LIMITY_Z.md` §29.
+  rule. The quote measurements remain in §29; the complete ProS/v25 receipt is
+  in `docs/LIMITY_Z.md` §31.
 - The scene importer and relocation were sandbox-tested, but a full translated
   ISO is not runtime-validated. View support is partial: `apply_pl_robots.py`
   handles mech names through the COMPDATA pool; other view surfaces still need
-  their own apply path. Do not claim that all views are writable yet.
+  their own apply path, including a dedicated `MtV_ProS.BIN` importer. Do not
+  claim that all views are writable yet.
 - The Polish font kit v5 was **owner-confirmed in PCSX2 on 2026-12-28** for the
   dialogue path, including the Ó/Ą clipping fix. The menu/bold path remains
   unscreenshotted; keep that distinction. Font work is done on a copy of the

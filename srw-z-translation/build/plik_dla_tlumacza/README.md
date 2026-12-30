@@ -1,4 +1,4 @@
-# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 24
+# SRW Z — pakiet dla tłumacza (japoński → polski), wersja 25
 
 To jest cały tekst fabularny i cały tekst nazw tej gry, w jednej paczce w formacie
 identycznym z pakietem do SRW Y i SRW OE. Tłumaczy się **tekst w plikach `.md`**,
@@ -9,10 +9,12 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **204 scen**, **99199 linii**
    dialogu i narracji, w kolejności rozgrywki (chronologii gry —
    legenda tras w `spis-scen.md`). Do wpisania: **68220 linii `PL:`**.
-2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
-   umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
-   Do wpisania: **29565 linii `PL:`** (razem w całym pakiecie
-   **97785**).
+2. Rozpakowujesz **`widoki.zip`** — narracja prologu z `MtV_ProS.BIN`,
+   nazwy, biosy, cytaty bitewne, roboty, bronie, umiejętności, spirity,
+   przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
+   Do wpisania: **29584 linii `PL:`** (razem w całym pakiecie
+   **97804**). Wszystkie pola narracji prologu są w
+   `00_narracje_prologu.md`, z polami `JP:` i `PL:`.
 3. Każdy element ma tę samą budowę: krótkie linie kontekstu nad `limit:`
    (tylko do czytania), potem `JP:` (tekst do przetłumaczenia) i `PL:`
    (**polski wpisujesz po `PL:`**).
@@ -204,7 +206,7 @@ dopisuje narzędzie — nie wpisuj ich po `PL:`.
 |------|-------|
 | `README.md` | Te instrukcje |
 | `sceny.zip` | Fabuła w kolejności rozgrywki: prologi Setsuko i Rand, wspólna fabuła, rozgałęzienia (Pacyfik/Gallia, ścieżki A/B, ZEUTH/ZAFT) |
-| `widoki.zip` | 12 plików: postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
+| `widoki.zip` | 13 plików: narracja prologu z `MtV_ProS.BIN`, postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
 | `spis-scen.md` | Spis wszystkich scen (w `sceny.zip`) |
 
 ## 6. Mechanizm patchowania
@@ -251,6 +253,8 @@ PCSX2 właściciela).
 - `mapname.bin` — nazwy map
 - `SLPS_258.87` — boot ELF: umiejętności, spirity, teksty UI
 - `MtVZknKW.bin` / `MtVZknPt.bin` / `MtVZknRt.bin` — encyklopedia (zukan)
+- `MtV_ProS.BIN` — wszystkie pola `rawt` narracji prologu; pełny tekst jest
+  w `widoki.zip/00_narracje_prologu.md` (pola `JP:` i `PL:`)
 
 ## 8. Wersja
 
@@ -350,3 +354,7 @@ znaki** (najszersza linia, jaką rysuje sama gra: 23 699 z 23 703 cytatów
 mieści się w 42 kolumnach; cztery japońskie oryginały mają 44–51), a linii
 jest tyle, ile w oryginale — najwyżej 3. Pomiar: `LIMITY_Z.md` §29.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
+W v25: naprawiono pominięcie narracji prologu. Do `widoki.zip` dodano
+`00_narracje_prologu.md` z wszystkimi polami `rawt` z `MtV_ProS.BIN`;
+fragmenty zdań są połączone w pełne elementy, a każdy element ma osobne
+pola `JP:` i `PL:`.

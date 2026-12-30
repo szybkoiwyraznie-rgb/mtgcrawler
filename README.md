@@ -15,7 +15,7 @@ and tests.
 ## Current project status (2026-12-29)
 
 **SRW Z is the active project.** Its Japanese → Polish translator package is
-**v24** (204 scenes / 99,199 lines; 97,785 `PL:` slots), and its HD texture
+**v25** (204 scenes / 99,199 lines; 97,804 `PL:` slots, including the complete identified `MtV_ProS.BIN` narration), and its HD texture
 track uses the owner-selected **D = Real-ESRGAN Anime 6B ONNX x4** pipeline for
 mechs and portraits. The Polish font was confirmed by the owner in PCSX2 for
 the dialogue path on 2026-12-28; the menu/bold path and a complete translated
@@ -135,7 +135,7 @@ the full delivery record is
 |---|---|---|---|---|
 | [`srw-y-translation/`](srw-y-translation/) | SUPER ROBOT WARS Y (Steam `1909950`, PC build v1.4.0 + all DLC) | PC (Unity/IL2CPP) | Polish | **translation complete at 100 % (PL14)** — patch and reading edition delivered; only the owner's in-game check of PL14 remains; not the active SRW Z work target |
 | [`srw-oe-translation/`](srw-oe-translation/) | Super Robot Taisen: Operation Extend (`NPJH50521`, Japanese 1.08) | PSP | English, Polish | **complete (2026-10-26)** — EN kit v17; full Polish translation **v4.6**; further work only on owner bug reports from the game |
-| [`srw-z-translation/`](srw-z-translation/) | Super Robot Wars Z (`SLPS-25887`, original Japanese release) | PS2 | Polish | **active project (2026-12-29)** — translator package v24 plus selected D HD texture pipeline; font dialogue path owner-confirmed in PCSX2; full runtime and complete texture coverage remain unvalidated |
+| [`srw-z-translation/`](srw-z-translation/) | Super Robot Wars Z (`SLPS-25887`, original Japanese release) | PS2 | Polish | **active project (2026-12-29)** — translator package v25 plus selected D HD texture pipeline; font dialogue path owner-confirmed in PCSX2; full runtime and complete texture coverage remain unvalidated |
 
 ## SRW Y — historical delivery notes (translation complete at 100 %)
 

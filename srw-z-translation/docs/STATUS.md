@@ -8,17 +8,19 @@ separate completed translation project.
 
 ### Translator package
 
-- Current package: **v24**, Japanese → Polish only, with
-  **204 scenes / 99,199 lines** and **97,785 `PL:` slots**
-  (68,220 scenes + 29,565 views).
+- Current package: **v25**, Japanese → Polish only, with
+  **204 scenes / 99,199 lines** and **97,804 `PL:` slots**
+  (68,220 scenes + 29,584 views). `widoki.zip/00_narracje_prologu.md` contains
+  all 28 identified `MtV_ProS.BIN` `rawt` fields as 19 elements with `JP:` and
+  `PL:` fields.
 - Current instructions: `../build/plik_dla_tlumacza/README.md`.
 - Current measured limits and delivery receipts: [`LIMITY_Z.md`](LIMITY_Z.md),
-  latest section **§30** (package v24 is measured in §29). Earlier sections are the measurement history,
+  latest section **§31** (package v25 is measured there). Earlier sections are the measurement history,
   including the superseded v4-era slot limits and open-item list.
 - Scene relocation and the scene importer were tested in the sandbox. View
   support is partial: mech names have a COMPDATA importer; other view surfaces
-  still need their own apply path. A complete translated ISO has not been
-  runtime-validated.
+  still need their own apply path, including a dedicated `MtV_ProS.BIN`
+  importer. A complete translated ISO has not been runtime-validated.
 
 ### Polish font
 

@@ -39,7 +39,9 @@ D = HERE / 'local' / 'inputs' / 'data'
 OUT_DIR = HERE / 'build' / 'plik_dla_tlumacza'
 OUT_ZIP = HERE / 'build' / 'plik_dla_tlumacza.zip'
 LINES_PER_FILE = 8000
-VERSION = 24
+VERSION = 25
+PROS_FILE = 'MtV_ProS.BIN'
+PROS_NARRATION_FILE = '00_narracje_prologu.md'
 
 KAGI = u'「'
 PAREN = u'（'
@@ -1735,6 +1737,140 @@ def srvc_speaker_map(rows: list[dict],
     return {t: sps for t, sps in acc.items() if len(sps) <= 3}
 
 
+def extract_pros_rawt(path: Path) -> list[dict]:
+    """Extract every CP932 ``rawt`` field from MTV_PROS.BIN.
+
+    MTV_PROS is a BanLZ container, but its text is not a sequence of NUL
+    terminated strings: each text object carries a four-byte length after
+    the ``rawt`` tag.  Looking for those objects in the decompressed records
+    is what recovers the opening narration (including the record whose text
+    is only visible after scrolling).
+
+    The returned rows retain the BanLZ record, VPRO number, field number and
+    payload offset.  A malformed length or a non-CP932 payload is an error,
+    rather than a reason to silently omit part of the narration.
+    """
+    raw = path.read_bytes()
+    rows: list[dict] = []
+    for rec, (_hdr, data) in enumerate(banlz.decompress_all(raw)):
+        if data is None:
+            continue
+        buf = bytes(data)
+        vpro = (struct.unpack_from('<I', buf, 36)[0]
+                if len(buf) >= 40 and buf[32:36] == b'vpro' else rec + 1)
+        cursor = 0
+        field_number = 0
+        while True:
+            at = buf.find(b'rawt', cursor)
+            if at < 0:
+                break
+            if at + 8 > len(buf):
+                raise ValueError(f'{path}: truncated rawt header in record {rec}')
+            size = struct.unpack_from('<I', buf, at + 4)[0]
+            start = at + 8
+            end = start + size
+            if end > len(buf):
+                raise ValueError(
+                    f'{path}: rawt length {size} exceeds record {rec}')
+            try:
+                text = buf[start:end].decode('cp932')
+            except UnicodeDecodeError as exc:
+                raise ValueError(
+                    f'{path}: invalid CP932 rawt in record {rec}, '
+                    f'field {field_number + 1}') from exc
+            if text.strip():
+                field_number += 1
+                rows.append({
+                    'source': 'proS',
+                    'record': rec + 1,  # one-based BanLZ record number
+                    'vpro': vpro,
+                    'field': field_number,
+                    'off': start,
+                    'text': text,
+                })
+            # Skip the complete payload so an ASCII ``rawt`` sequence inside
+            # a translated Japanese string cannot be mistaken for a new field.
+            cursor = end
+    return rows
+
+
+def _pros_field_complete(text: str) -> bool:
+    """Whether a rawt field ends a narrative paragraph.
+
+    In the scrolling records 10 and 11 several text objects continue one
+    sentence.  They end in 、/を/で etc.; the following object ends in 。.
+    Keeping those objects together avoids giving the translator fragments
+    of a sentence instead of a complete narrative element.
+    """
+    return text.rstrip().endswith(('。', '！', '？'))
+
+
+def load_pros_narration(path: Path) -> list[dict]:
+    """Return all ProS narration, joining only continuation fields.
+
+    Each output row is one translator element.  ``fields`` retains the exact
+    source field metadata, so a build can be audited back to every one of the
+    original ``rawt`` payloads.
+    """
+    grouped: list[dict] = []
+    current: dict | None = None
+    for field in extract_pros_rawt(path):
+        if current is None or current['record'] != field['record']:
+            current = {
+                'source': 'proS',
+                'record': field['record'],
+                'vpro': field['vpro'],
+                'text': '',
+                'fields': [],
+            }
+            grouped.append(current)
+        current['text'] += field['text']
+        current['fields'].append(field)
+        if _pros_field_complete(field['text']):
+            current = None
+
+    for row in grouped:
+        row['field_numbers'] = [f['field'] for f in row['fields']]
+        row['field_count'] = len(row['fields'])
+        row['label'] = 'Narracja prologu'
+    return grouped
+
+
+def _pros_source_label(row: dict) -> str:
+    numbers = row['field_numbers']
+    field_label = (f'pole rawt {numbers[0]}' if len(numbers) == 1
+                   else 'pola rawt ' + ', '.join(map(str, numbers)))
+    return (f'MtV_ProS.BIN, rekord BanLZ {row["record"]} '
+            f'(vpro {row["vpro"]}), {field_label}')
+
+
+def build_pros_narration_file(rows: list[dict]) -> str:
+    """Render the complete ProS opening narration as JP/PL elements."""
+    field_total = sum(row['field_count'] for row in rows)
+    lines = [
+        '# Narracja prologu — SRW Z', '',
+        f'{len(rows)} elementów narracji z {field_total} pól `rawt` '
+        f'w `{PROS_FILE}`. Wszystkie pola tekstowe są uwzględnione.',
+        'Pola kończące się w połowie zdania są połączone z kolejnym polem '
+        'tego samego rekordu; kolejność i tekst japoński są zachowane. '
+        'Każdy element ma własne pola `JP:` i `PL:`.',
+        'Linia `źródło:` jest tylko kontekstem. `limit:` podaje budżet '
+        'bajtowy oryginału JP; zapis do tego pliku wymaga osobnego importera '
+        'dla MTV_PROS, nie jest to ścieżka scen `stage.bin`.', '',
+    ]
+    for index, row in enumerate(rows, start=1):
+        lines.append(f'{index}. [Narracja prologu]')
+        lines.append('   źródło: ' + _pros_source_label(row))
+        lines.append('   limit: ' + view_limit('narration', row['text']))
+        lines += render_text('   JP: ', row['text'])
+        lines += token_lines(row['text'])
+        # Do not deduplicate identical prose across different source records:
+        # each occurrence is a separate narrative element with its own PL.
+        lines.append('   PL:')
+        lines.append('')
+    return '\n'.join(lines).rstrip() + '\n'
+
+
 def load_all_view_rows() -> list[dict]:
     sources = {
         'compdata': D / 'compdata.bn',
@@ -2297,10 +2433,12 @@ wpisując polski po znaczniku `PL:`. Nie trzeba znać JSON-ów ani żadnych narz
 1. Rozpakowujesz **`sceny.zip`** — fabuła: **{scene_total} scen**, **{scene_lines} linii**
    dialogu i narracji, w kolejności rozgrywki (chronologii gry —
    legenda tras w `spis-scen.md`). Do wpisania: **{scene_slots} linii `PL:`**.
-2. Rozpakowujesz **`widoki.zip`** — nazwy, biosy, cytaty bitewne, roboty, bronie,
-   umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
+2. Rozpakowujesz **`widoki.zip`** — narracja prologu z `MtV_ProS.BIN`,
+   nazwy, biosy, cytaty bitewne, roboty, bronie, umiejętności, spirity,
+   przedmioty, interfejs, encyklopedia, synopsy, nazwy map.
    Do wpisania: **{view_slots} linii `PL:`** (razem w całym pakiecie
-   **{scene_slots + view_slots}**).
+   **{scene_slots + view_slots}**). Wszystkie pola narracji prologu są w
+   `00_narracje_prologu.md`, z polami `JP:` i `PL:`.
 3. Każdy element ma tę samą budowę: krótkie linie kontekstu nad `limit:`
    (tylko do czytania), potem `JP:` (tekst do przetłumaczenia) i `PL:`
    (**polski wpisujesz po `PL:`**).
@@ -2492,7 +2630,7 @@ dopisuje narzędzie — nie wpisuj ich po `PL:`.
 |------|-------|
 | `README.md` | Te instrukcje |
 | `sceny.zip` | Fabuła w kolejności rozgrywki: prologi Setsuko i Rand, wspólna fabuła, rozgałęzienia (Pacyfik/Gallia, ścieżki A/B, ZEUTH/ZAFT) |
-| `widoki.zip` | 12 plików: postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
+| `widoki.zip` | 13 plików: narracja prologu z `MtV_ProS.BIN`, postacie, biosy, cytaty, roboty, bronie, umiejętności, spirity, przedmioty, interfejs, encyklopedia, synopsy, nazwy map |
 | `spis-scen.md` | Spis wszystkich scen (w `sceny.zip`) |
 
 ## 6. Mechanizm patchowania
@@ -2539,6 +2677,8 @@ PCSX2 właściciela).
 - `mapname.bin` — nazwy map
 - `SLPS_258.87` — boot ELF: umiejętności, spirity, teksty UI
 - `MtVZknKW.bin` / `MtVZknPt.bin` / `MtVZknRt.bin` — encyklopedia (zukan)
+- `MtV_ProS.BIN` — wszystkie pola `rawt` narracji prologu; pełny tekst jest
+  w `widoki.zip/00_narracje_prologu.md` (pola `JP:` i `PL:`)
 
 ## 8. Wersja
 
@@ -2638,6 +2778,10 @@ znaki** (najszersza linia, jaką rysuje sama gra: 23 699 z 23 703 cytatów
 mieści się w 42 kolumnach; cztery japońskie oryginały mają 44–51), a linii
 jest tyle, ile w oryginale — najwyżej 3. Pomiar: `LIMITY_Z.md` §29.
 Szczegóły: dokumentacja projektu, plik `LIMITY_Z.md`.
+W v25: naprawiono pominięcie narracji prologu. Do `widoki.zip` dodano
+`00_narracje_prologu.md` z wszystkimi polami `rawt` z `MtV_ProS.BIN`;
+fragmenty zdań są połączone w pełne elementy, a każdy element ma osobne
+pola `JP:` i `PL:`.
 """
 
 
@@ -2673,9 +2817,18 @@ def main():
         spirits, spirit_descs = load_spirits(slps_path)
     print(f'Spirits: {len(spirits)}, spirit descriptions: {len(spirit_descs)}')
 
-    # View rows
+    # View rows.  MTV_PROS is a separate text surface: its rawt objects
+    # must not go through the generic view classifier, or the opening
+    # narration would be silently routed into an unrelated category.
     all_view_rows = load_all_view_rows()
+    pros_path = D / PROS_FILE
+    if not pros_path.is_file():
+        raise FileNotFoundError(
+            f'Required narration source is missing: {pros_path}')
+    pros_rows = load_pros_narration(pros_path)
     print(f'View rows: {len(all_view_rows)}')
+    print(f'Prologue narration: {len(pros_rows)} elements, '
+          f'{sum(row["field_count"] for row in pros_rows)} rawt fields')
 
     speakers = []
     for sc in scenes:
@@ -2684,6 +2837,10 @@ def main():
                 speakers.append(p)
     view_files = build_view_files(all_view_rows, zkn_all, spirits,
                                   spirit_descs, speakers)
+    view_files = {
+        PROS_NARRATION_FILE: build_pros_narration_file(pros_rows),
+        **view_files,
+    }
     print(f'View files: {len(view_files)}')
 
     scene_elements, scene_slots = count_slots(scene_files)
@@ -2698,7 +2855,8 @@ def main():
     chars = len([e for e in zkn_all if e.get('kind') == 'CHAR'])
     keywords = len([e for e in zkn_all if e.get('kind') == 'KYWD'])
 
-    readme = build_readme(len(scenes), scene_lines, len(all_view_rows),
+    readme = build_readme(len(scenes), scene_lines,
+                          len(all_view_rows) + len(pros_rows),
                           scene_slots, view_slots,
                           battle_quotes, map_names,
                           robots, chars, keywords, len(spirits))

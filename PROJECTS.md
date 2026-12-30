@@ -8,7 +8,7 @@ disturbs another.
 
 ## Current projects
 
-**Active project: SRW Z** (`srw-z-translation/`) — translator package **v24**
+**Active project: SRW Z** (`srw-z-translation/`) — translator package **v25**
 plus the selected **D = Real-ESRGAN Anime 6B ONNX x4** HD texture pipeline.
 **SRW Y is a separate project whose Polish translation is closed at 100 %**
 (PL14 awaits the owner's in-game check); it is not the current SRW Z work
@@ -44,11 +44,13 @@ report from the game arrives.
 - **Game:** Super Robot Wars Z (Super Robot Taisen Z), PlayStation 2,
   `SLPS-25887` (original Japanese release, owner's copy).
 - **Languages:** Polish, translated fresh from the Japanese original. The
-  current translator package is JP→PL only; the earlier retro-trans English
+  current translator package is JP→PL only, including all identified `MtV_ProS.BIN`
+  narration fields; the earlier retro-trans English
   reference column was removed by the owner's decision.
-- **Status:** **active project (2026-12-29)**. Translator package **v24** has
-  204 scenes / 99,199 lines and 97,785 `PL:` slots; current limits and delivery
-  receipt are in `docs/LIMITY_Z.md` §29. The Polish font kit v5 was confirmed
+- **Status:** **active project (2026-12-29)**. Translator package **v25** has
+  204 scenes / 99,199 lines and 97,804 `PL:` slots, including 19 JP/PL narrative
+  elements from all 28 identified `MtV_ProS.BIN` `rawt` fields; current limits and
+  delivery receipt are in `docs/LIMITY_Z.md` §31. The Polish font kit v5 was confirmed
   by the owner in PCSX2 on 2026-12-28 for the dialogue path (menu/bold was not
   separately screenshotted). The HD track uses **D = Real-ESRGAN Anime 6B ONNX
   x4** for mechs and portraits; the owner selected it and reported a game test,
@@ -60,7 +62,7 @@ report from the game arrives.
 - **Start here:** [`srw-z-translation/README.md`](srw-z-translation/README.md),
   status in [`srw-z-translation/docs/STATUS.md`](srw-z-translation/docs/STATUS.md),
   current text limits in [`srw-z-translation/docs/LIMITY_Z.md`](srw-z-translation/docs/LIMITY_Z.md)
-  (§30; package v24 is measured in §29), HD roadmap in
+  (§31; package v25 is measured there), HD roadmap in
   [`srw-z-translation/docs/HD_ROADMAP.md`](srw-z-translation/docs/HD_ROADMAP.md),
   prior-art survey in
   [`srw-z-translation/docs/PRIOR_ART.md`](srw-z-translation/docs/PRIOR_ART.md),

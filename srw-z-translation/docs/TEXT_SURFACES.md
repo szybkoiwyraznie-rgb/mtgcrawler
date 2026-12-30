@@ -18,8 +18,13 @@ gets its own proof before production (phase gates in `STATUS.md`).
 | `SLPS_258.87` (boot ELF) | Part of the **UI**: skills, series titles, system messages (plain SJIS in the ELF). Also the renderer/font patch site. Exact ELF-vs-COMPDATA split of UI text is still TBD. | Plain SJIS strings inside the ELF; renderer patch details in vendored `RENDERER.md`. | 3,471,624 B |
 | `MAP/MAPNAME.BIN` | 195 map names. | Plain SJIS, fixed 256-byte stride (195 × 256 = 49,920 B), no pointers. | Owner size TBD |
 | `DATA/MtVZknKW.bin` / `MtVZknPt.bin` / `MtVZknRt.bin` | Encyclopedia (zukan) archives — in upstream's TEXT region group. | Format/semantics to verify in phase 2. | 29,936 / 293,696 / 185,600 B |
-| `DATA/MtV_ProS.BIN` (`MTV_PROS`) | Unknown text-bearing region (upstream TEXT group). | TBD. | 9,056 B |
+| `DATA/MtV_ProS.BIN` (`MTV_PROS`) | Opening narration: 14 BanLZ records; 28 length-prefixed CP932 `rawt` fields in records 1–12, grouped into 19 narrative elements in translator package v25. A dedicated write importer is still required. | BanLZ; each `rawt` tag is followed by a 4-byte little-endian payload length and CP932 data. | 9,056 B; Drive ID `1GPwalTnBR8bJ-TpTFeQMT1UwEMG4k1UF`; SHA-256 `47999cb2994d9775a68ecca49ebe3e5f73c0118b92168a6ba577f836886e1b5a` |
 | Textures / painted text (`jtim.bin`, `NisVData.bin`, `vt1.bin`, OP/KVMDATA/MAPMODEL regions…) | Captions painted into graphics (upstream ART group). Upstream also used PCSX2 texture replacements for some captions — that is emulator-side, *not* a disc patch; our equivalent scope is undecided. | Graphics formats; separate inventory, **not in scope** until phase 2+. | e.g. `jtim.bin` 7,539,728 B; `NisVData.bin` 555,056 B; `vt1.bin` 127,500,736 B |
+
+Update 2026-12-29: the ProS row above records the later positive text extraction;
+this does not establish that every other game file or every narrative surface is
+fully decoded. The v25 package preserves all 28 identified `rawt` payloads; its
+write path and PCSX2 behaviour remain unvalidated.
 
 Notes:
 

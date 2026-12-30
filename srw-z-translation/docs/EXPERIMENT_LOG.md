@@ -938,3 +938,36 @@ Zestaw bez modułów graficznych: **103 testy OK, 6 pominiętych**. Pełny
 `unittest discover` wykonał 108 testów, ale 5 modułów tekstur nie zaimportowało
 się z powodu braku `numpy` w środowisku; nie jest to wynik testu PCSX2 ani
 walidacja pipeline’u HD.
+
+## 2026-12-29 — naprawa brakującej narracji prologu, pakiet v25
+
+**Potwierdzone (źródło i ekstrakcja):** właściciel zgłosił, że narracji nie ma
+w plikach dla tłumacza. Pobrany plik `MtV_ProS.BIN` z Drive, id
+`1GPwalTnBR8bJ-TpTFeQMT1UwEMG4k1UF`, 9 056 B, SHA-256
+`47999cb2994d9775a68ecca49ebe3e5f73c0118b92168a6ba577f836886e1b5a`, zawiera 14
+rekordów BanLZ i **28 pól `rawt`** w rekordach 1–12. Format pola: `rawt` + 4 B
+little-endian + CP932. Rekordy 13–14 nie zawierają `rawt`. Po połączeniu
+kontynuacji zdań powstało **19 elementów**, każdy z polami `JP:` i `PL:`.
+
+**Potwierdzone (dostarczony pakiet):** nowy członek `widoki.zip` to
+`00_narracje_prologu.md` (13 411 B, 19 JP/PL). Finalny `plik_dla_tlumacza.zip`
+v25 ma **3 558 730 B**, SHA-256
+`3be4b3a36de7ead4b6783a0cbcbe3d55a3f0abfb8ca8310bb3d911ec116d7e20`, md5
+`0bde22f26cc0c7d05f17648e2acbb740`. Liczba pól `PL:` wynosi **97 804**
+(68 220 sceny + 29 584 widoki). `sceny.zip` oraz wszystkie 12 dotychczasowych
+członków `widoki.zip` zachowują bajty z v24; dodano tylko nowy plik narracji.
+Diagnostyczna pełna przebudowa, która zmieniała inne widoki, nie została użyta
+jako finalny artefakt.
+
+**Potwierdzone (Drive):** wgrano `plik_dla_tlumacza_v25.zip`, id
+`1hWS9OnGB3-IjFhNw324dKwYbTG-n7jzZ`, do folderu `SRWZ`. Pobrany artefakt jest
+bajtowo identyczny z lokalnym; CRC ZIP przeszedł. Szczegóły pomiaru: `LIMITY_Z.md`
+§31.
+
+**Testy:** test rzeczywistego źródła porównuje renderer z 28 pól z dostarczonym
+plikiem; pełny `unittest discover`: **161 testów OK, 1 pominięty**.
+
+**Granice walidacji:** nie ma jeszcze importera zapisu dla `MtV_ProS.BIN`, nie
+wykonano testu PCSX2 dla nowej narracji i nie deklarujemy kompletności dekodowania
+całego ISO. Pliki źródłowe i pobrany ZIP pozostają w ignorowanym `google_drive/`;
+kod, test i pakiet tekstowy są przeznaczone do repozytorium.

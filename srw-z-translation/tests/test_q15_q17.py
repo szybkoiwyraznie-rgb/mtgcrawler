@@ -235,11 +235,11 @@ class ShippedPackageTests(unittest.TestCase):
                 self.assertIn('   limit: ' + btp.SPIRIT_STRIP_LIMIT, block,
                               block[0])
 
-    def test_element_count_is_untouched_by_the_correction(self):
+    def test_element_count_includes_the_complete_pros_narration(self):
         self.assertEqual(
             sum(1 for t in self.files.values()
                 for line in t.split('\n') if line == '   PL:'),
-            68220 + 29565)
+            68220 + 29584)
 
     def test_correction_pass_is_idempotent(self):
         for name, text in self.files.items():
