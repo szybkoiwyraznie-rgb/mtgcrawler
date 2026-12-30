@@ -1,8 +1,8 @@
 # SRW Z PL1 — narzędzia source-bound i status checkpointu (2026-12-30)
 
-Ten dokument opisuje kod i testy PL1, **nie** gotowy patch, czytankę ani pakiet
-dystrybucyjny. Zwrotka jest częściowa, a własność mówców i zachowanie w grze
-nie są jeszcze zatwierdzone.
+Ten dokument opisuje kod, testy i prowizoryczne handoffy PL1. **Nie jest** gotowym
+patchem ani dowodem uruchomienia gry. Zwrotka jest częściowa, a własność mówców
+i zachowanie w grze nie są jeszcze zatwierdzone.
 
 ## Zakres commita
 
@@ -55,7 +55,9 @@ plikach gry i zwróconym Markdown; nie są dowodem uruchomienia gry.
 - `reading/`, `srwz_czytanki_PL1.zip`, `translations/pl1/patch-plan.json` i
   `translations/pl1/quarantine.json` są dołączone jako **prowizoryczne, niezatwierdzone
   artefakty handoffu**. Ich obecność w repozytorium nie oznacza akceptacji tłumaczenia,
-  poprawności aliasów ani walidacji runtime.
+  poprawności aliasów ani walidacji runtime. W nowych receiptach pole
+  `provisional_artifacts_distributed` oznacza włączenie do tego handoffu, a
+  `provisional_artifacts_accepted` pozostaje `false`.
 - Decyzja właściciela z 2026-12-30: JSON, Markdown i prowizoryczne artefakty handoffu
   mogą być w repozytorium; wykluczone są binaria ISO i ignorowane pliki lokalne.
 - Nie wykonano patcha obrazu ani testu PCSX2. Nie ma twierdzenia
@@ -76,8 +78,8 @@ Z katalogu repozytorium:
 
 ### Zapisane w repozytorium
 
-Kod narzędzi, poprawka parsera, testy, dokumentacja checkpointu, prowizoryczne
-artefakty handoffu oraz kopie diagnostyk z `/tmp` w `diagnostics/pl1/` są w PR #52.
+Kod narzędzi, poprawka parsera, testy, dokumentacja checkpointu, oba prowizoryczne
+drzewa `reading/` oraz kopie diagnostyk z `/tmp` w `diagnostics/pl1/` są w PR #52.
 Binaria ISO nie są włączane. Najważniejsze granice są opisane powyżej; poniżej
 znajduje się dokładniejszy stan zatrzymania.
 
@@ -115,9 +117,14 @@ Poniższe pozycje są zachowane w `diagnostics/pl1/` pod tymi samymi nazwami;
 
 ### Artefakty prowizoryczne i diagnostyka lokalna
 
-- `srw-z-translation/reading/` i `srw-z-translation/reading/srwz_czytanki_PL1.zip`:
+- `srw-z-translation/reading/pl1/` i `srw-z-translation/reading/srwz_czytanki_PL1.zip`:
   stare, niezatwierdzone czytanki dołączone jako prowizoryczny handoff; nie są
   akceptowanym wynikiem ani dowodem runtime.
+- `srw-z-translation/reading/pl1-after/`: nowszy historyczny zrzut diagnostyczny
+  (13 700 wierszy, 121 nierozstrzygniętych etykiet), wygenerowany przed końcowym
+  zabezpieczeniem fail-closed resolvera. Nie jest obecnym outputem ani akceptowaną
+  czytanką. Skorygowano w nim jedynie statusowe sformułowania README/nagłówków
+  i metadane; treść wypowiedzi pozostała bez zmian.
 - `srw-z-translation/translations/pl1/patch-plan.json` i
   `srw-z-translation/translations/pl1/quarantine.json`: stare, nieodświeżone
   artefakty diagnostyczne dołączone do handoffu, nie jako zatwierdzony plan patcha.

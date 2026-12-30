@@ -1132,5 +1132,6 @@ właścicieli aliasów. To testy narzędziowe, nie test PCSX2.
 handoffu, nie jako akceptowany patch lub czytanka. Nie wykonano patcha obrazu ani
 runtime PL1; własność wskaźników i zachowanie w grze nadal wymagają walidacji.
 Binaria ISO pozostają poza Git. Kopije surowych diagnostyk PL1 są w
-`diagnostics/pl1/` z README oznaczającym je jako prowizoryczne. Szczegóły:
-`PL1_SOURCE_BOUNDING.md`.
+`diagnostics/pl1/` z README oznaczającym je jako prowizoryczne. Historyczny zrzut
+`reading/pl1-after/` również jest dołączony jako niezatwierdzony handoff; nie jest
+obecnym outputem fail-closed resolvera. Szczegóły: `PL1_SOURCE_BOUNDING.md`.

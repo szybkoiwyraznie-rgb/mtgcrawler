@@ -270,7 +270,7 @@ def build(return_dir: Path, output_dir: Path, *,
             stats["scenes_with_text"] += 1
             scene_lines = [f"## Scena {scene_number}/204 — {route or heading.group(3)}", ""]
             if scene_missing:
-                scene_lines += [f"*Pominięto {scene_missing} wpisów bez zatwierdzonego polskiego tłumaczenia.*", ""]
+                scene_lines += [f"*Pominięto {scene_missing} wpisów bez dostępnego polskiego tłumaczenia w zwrotce.*", ""]
 
             for item in entries_to_render:
                 entry = item["entry"]
@@ -332,7 +332,7 @@ def build(return_dir: Path, output_dir: Path, *,
             header = [
                 f"# Super Robot Wars Z — {title}", "",
                 "*Polska fabuła do czytania · pierwsza zwrotka PL1*", "",
-                "**Uwaga dla czytelnika:** Pominięto wpisy bez zatwierdzonego polskiego tłumaczenia. "
+                "**Uwaga dla czytelnika:** Pominięto wpisy bez dostępnego polskiego tłumaczenia w zwrotce. "
                 "Kolejność scen i wypowiedzi pochodzi z pakietu tłumacza; warianty tras nie są łączone w jedną chronologię. "
                 "Nierozstrzygnięte etykiety są oznaczone `???`; token `$n` nie jest zgadywany. "
                 "Znaczniki zależne od wyboru gracza (`$F`, `$c` itd.) pozostają bez zmian.", "",
@@ -372,9 +372,9 @@ Fabuła jest w plikach `srwz_episode_00_PL.md`–`srwz_episode_05_PL.md`;
 rozmieszczenie/obsada jest osobno w `srwz_mission_deployments.md`.
 
 - Wypełnione wpisy scen: **{stats['filled']}**; dziedziczone powtórzenia: **{stats['inherited']}**.
-- Zatwierdzone i wyrenderowane wypowiedzi: **{stats['rendered_lines']}**.
+- Planowane i wyrenderowane wypowiedzi (prowizorycznie): **{stats['rendered_lines']}**.
 - Nieprzetłumaczone wpisy pozostają pominięte: **{stats['untranslated']}**; odrzucone walidacją: **{stats['rejected']}**.
-- Sceny bez zatwierdzonego wpisu pominięto: **{len(skipped_scenes)}**.
+- Sceny bez wypełnionego wpisu PL pominięto: **{len(skipped_scenes)}**.
 - Nie dodano angielskiego fallbacku, japońskiego fallbacku ani nowego tłumaczenia literackiego.
 - Identyfikatory mówców wymagają rzeczywistych adresów `(rec, off)` oraz jawnie zatwierdzonych
   powiązań komend STAGE i łańcucha COMPDATA → ZKN. Surowe skany wskaźników nie wystarczają.
@@ -420,7 +420,10 @@ i nie stanowi akceptacji tłumaczenia.
         ),
         "independent_runtime_validation": False,
         "owner_reported_game_test": False,
-        "provisional_artifacts_distributed": False,
+        # The owner authorized this non-ISO handoff in the repository.  This
+        # field describes handoff inclusion, not acceptance or runtime testing.
+        "provisional_artifacts_distributed": True,
+        "provisional_artifacts_accepted": False,
     }
     receipt_path = output_dir / "receipt.json"
     receipt_path.write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
