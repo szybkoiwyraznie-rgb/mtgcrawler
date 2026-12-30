@@ -50,6 +50,7 @@ import iso_pack  # noqa: E402
 import apply_pl_translation as stage_apply  # noqa: E402
 import compdata_surface  # noqa: E402
 import srvc_surface  # noqa: E402
+import mapname_surface  # noqa: E402
 
 # ISO member paths (owner tree, upper-case identifiers in the image).
 STAGE_MEMBER = 'DATA/STAGE.BIN'
@@ -231,6 +232,35 @@ def run(args):
             patch[SRVC_MEMBER] = srvc_new
             patch[SRVC_SEG_MEMBER] = seg_new
             log(f'  SRVC.BIN patched: {len(srvc_blob)} -> {len(srvc_new)} B')
+
+    # --- MAPNAME.BIN (map names) -------------------------------------------
+    log('\n[surface] MAP/MAPNAME.BIN — map names')
+    md_11 = md_dir / '11_nazwy_map.md'
+    map_entries = ([(e['jp_body'].strip(), e['pl'].strip(), md_11.name)
+                    for e in stage_apply.parse_md_pl(
+                        md_11.read_text(encoding='utf-8'))
+                    if e.get('pl')]
+                   if md_11.exists() else [])
+    log(f'  {len(map_entries)} filled PL map names')
+    try:
+        map_blob = iso_pack.read_member(iso, MAPNAME_MEMBER)
+    except ValueError as exc:
+        log(f'  MAPNAME.BIN not in ISO: {exc}')
+        report['surfaces']['MAPNAME.BIN'] = {'applied': False,
+                                             'error': str(exc)}
+    else:
+        map_new, map_info = mapname_surface.apply_mapname(
+            map_blob, map_entries, log=log)
+        report['refused'].extend(
+            {'file': src, 'jp': jp[:80], 'reason': why}
+            for jp, src, why in map_info['skipped'])
+        report['surfaces']['MAPNAME.BIN'] = {
+            'applied': map_new is not None,
+            'written': map_info.get('applied', 0),
+            'skipped': len(map_info['skipped'])}
+        if map_new is not None:
+            patch[MAPNAME_MEMBER] = map_new
+            log(f'  MAPNAME.BIN patched: {len(map_blob)} -> {len(map_new)} B')
 
     if args.dry_run:
         log('\n--dry-run: skipping ISO write.')
