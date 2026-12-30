@@ -55,6 +55,7 @@ import hsfc_surface  # noqa: E402
 import zkn_surface  # noqa: E402
 import elf_surface  # noqa: E402
 import kw_surface  # noqa: E402
+import pros_surface  # noqa: E402
 
 # ISO member paths (owner tree, upper-case identifiers in the image).
 STAGE_MEMBER = 'DATA/STAGE.BIN'
@@ -65,6 +66,7 @@ MAPNAME_MEMBER = 'MAP/MAPNAME.BIN'
 HSFC_MEMBER = 'DATA/HSFC.BIN'
 ZKN_PT_MEMBER = 'DATA/MTVZKNPT.BIN'
 ZKN_KW_MEMBER = 'DATA/MTVZKNKW.BIN'
+PROS_MEMBER = 'DATA/MTV_PROS.BIN'
 ELF_MEMBER = 'SLPS_258.87'
 ZKN_MEMBERS = ('DATA/MTVZKNKW.BIN', 'DATA/MTVZKNPT.BIN', 'DATA/MTVZKNRT.BIN')
 PROS_MEMBER = 'DATA/MTV_PROS.BIN'
@@ -371,6 +373,33 @@ def run(args):
         if kw_new is not None:
             patch[ZKN_KW_MEMBER] = kw_new
             log(f'  MTVZKNKW.BIN patched: {len(kw_blob)} -> {len(kw_new)} B')
+
+    # --- MtV_ProS.BIN (prologue narration) --------------------------------
+    log('\n[surface] DATA/MTV_PROS.BIN — prologue narration')
+    md_nar = md_dir / '00_narracje_prologu.md'
+    pros_entries: list = []
+    if md_nar.exists():
+        pros_entries = pros_surface.parse_narracje_md(
+            md_nar.read_text(encoding='utf-8'))
+    log(f'  {len(pros_entries)} narration elements')
+    try:
+        pros_blob = iso_pack.read_member(iso, PROS_MEMBER)
+    except ValueError as exc:
+        log(f'  MTV_PROS.BIN not in ISO: {exc}')
+        report['surfaces']['MTV_PROS.BIN'] = {'applied': False,
+                                              'error': str(exc)}
+    else:
+        pros_new, pros_info = pros_surface.apply_pros(
+            pros_blob, pros_entries, log=log)
+        report['surfaces']['MTV_PROS.BIN'] = {
+            'applied': pros_new is not None,
+            'written': pros_info.get('written', 0),
+            'skipped': len(pros_info.get('skipped', [])),
+            'records': pros_info.get('records'),
+            'new_size': pros_info.get('new_size')}
+        if pros_new is not None:
+            patch[PROS_MEMBER] = pros_new
+            log(f'  MTV_PROS.BIN patched: {len(pros_blob)} -> {len(pros_new)} B')
 
     # --- SLPS_258.87 (boot ELF UI strings, in-place SJIS) ------------------
     log('\n[surface] SLPS_258.87 — boot ELF UI strings')
