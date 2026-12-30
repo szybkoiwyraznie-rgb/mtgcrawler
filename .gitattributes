@@ -21,6 +21,10 @@ srw-z-translation/kit/wheels/licenses/*.txt binary
 srw-z-translation/model/*.onnx binary
 srw-z-translation/hd/dane/*.onnx binary
 srw-z-translation/hd/dane/*.bin binary
+# Preserve translator-return Markdown bytes (JP/PL slots and BOM/CRLF);
+# retain diff visibility while excluding owner-supplied whitespace from checks.
+srw-z-translation/translations/pl1/PL/** -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof,-space-before-tab
+
 # Preserve owner-supplied HD text bytes (BOM/CRLF and ncnn spacing).
 srw-z-translation/hd/CZYTAJ_TO.txt -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof,-space-before-tab
 srw-z-translation/hd/dane/brakujace_z_listy.txt -text whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof,-space-before-tab

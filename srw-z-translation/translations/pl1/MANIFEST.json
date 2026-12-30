@@ -1,0 +1,181 @@
+{
+  "project": "SRW Z",
+  "return": "PL1",
+  "drive": {
+    "id": "1AVrHRvUE7nrEg_gmYXlGwqCjY0ZVdlmc",
+    "name": "Z_PL1.zip",
+    "parent_id": "1HnENcLdKxc_2j3k5CBewUhyvYrXFhKl0",
+    "modified_time": "2026-12-30T11:06:07.297Z"
+  },
+  "archive": {
+    "size_bytes": 2240790,
+    "md5": "290328238d04d7639064b5b36bba62df",
+    "sha256": "615adfabcefcdb7d521a6a671b964d1dcac4663f5d1b3f819439fe88b1e9df0a",
+    "zip_crc_test": "passed",
+    "stored_locally": "google_drive/Z_PL1.zip (ignored; not a Git input)"
+  },
+  "byte_preservation": "Every Markdown member was extracted without decoding/re-encoding or newline conversion and written byte-for-byte.",
+  "files": [
+    {
+      "path": "PL/sceny/00-system.md",
+      "archive_member": "PL/sceny/00-system.md",
+      "size_bytes": 72893,
+      "sha256": "58a696c374e56d87a1cc89c34cca1a9f67cc5d88138b1e8a7281531520125125",
+      "pl_slots": 296,
+      "pl_filled": 296,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/sceny/01-samouczek.md",
+      "archive_member": "PL/sceny/01-samouczek.md",
+      "size_bytes": 152463,
+      "sha256": "a95279f9bc968d803f47bc9a782485f8c4b0893e74dbef6251f4e0105771a7ed",
+      "pl_slots": 597,
+      "pl_filled": 597,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/sceny/02-prolog-setsuko.md",
+      "archive_member": "PL/sceny/02-prolog-setsuko.md",
+      "size_bytes": 778429,
+      "sha256": "7b88e22c1cb0b7f935edb380f13bb04c4e362091940acf82c54377767bc40b94",
+      "pl_slots": 3648,
+      "pl_filled": 3648,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/sceny/03-prolog-rand.md",
+      "archive_member": "PL/sceny/03-prolog-rand.md",
+      "size_bytes": 723069,
+      "sha256": "1b1ed28605fcf8464c25122d53aa700e9d907cdb65b256406a02491b2e0ba658",
+      "pl_slots": 3426,
+      "pl_filled": 3426,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/sceny/04-wspolna-odc-10-15.md",
+      "archive_member": "PL/sceny/04-wspolna-odc-10-15.md",
+      "size_bytes": 756861,
+      "sha256": "b644141951e90863baf0eaa331999ed013576e598f5497b82a0f23bb6a608daf",
+      "pl_slots": 3558,
+      "pl_filled": 3558,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/sceny/05-pacyfik-odc-16-19.md",
+      "archive_member": "PL/sceny/05-pacyfik-odc-16-19.md",
+      "size_bytes": 528633,
+      "sha256": "ca1a4c06686afc416591c6b7ad51a920fc659f28eb8f037a4f09f9ee3c7be9fa",
+      "pl_slots": 2486,
+      "pl_filled": 1975,
+      "pl_empty": 511
+    },
+    {
+      "path": "PL/widoki/00_narracje_prologu.md",
+      "archive_member": "PL/widoki/00_narracje_prologu.md",
+      "size_bytes": 20191,
+      "sha256": "a144d34ecb3c90afbeb911168cdca4d2d8ff51478fe5f5dd910bbeec1d55ec16",
+      "pl_slots": 19,
+      "pl_filled": 19,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/widoki/00_postacie.md",
+      "archive_member": "PL/widoki/00_postacie.md",
+      "size_bytes": 159469,
+      "sha256": "575b3dfc7cdf6dc97ff64893f1ecd572d14db0bd7f550ae3bb18985dd2eb08ce",
+      "pl_slots": 728,
+      "pl_filled": 728,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/widoki/02_cytaty_bitewne.md",
+      "archive_member": "PL/widoki/02_cytaty_bitewne.md",
+      "size_bytes": 6038546,
+      "sha256": "250e301babfa5bce0d6e149e1eb45e1175577d973203bd2a1c019643f04041d6",
+      "pl_slots": 24035,
+      "pl_filled": 24035,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/widoki/03_roboty.md",
+      "archive_member": "PL/widoki/03_roboty.md",
+      "size_bytes": 66673,
+      "sha256": "2cd32107600807471a8afc19e72b83e274863a2cfcd0e5c5412da8a284feb515",
+      "pl_slots": 370,
+      "pl_filled": 370,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/widoki/04_bronie.md",
+      "archive_member": "PL/widoki/04_bronie.md",
+      "size_bytes": 1496688,
+      "sha256": "640a3a3e1d0dfee0d962c6a9acbe013bd3311ac874ba4050a4e6270da0a9f0d8",
+      "pl_slots": 716,
+      "pl_filled": 716,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/widoki/05_umiejetnosci.md",
+      "archive_member": "PL/widoki/05_umiejetnosci.md",
+      "size_bytes": 207513,
+      "sha256": "84f64886612bfe3413257e30925ce10d055df25a7ad891286e5f951b3d71bf55",
+      "pl_slots": 696,
+      "pl_filled": 688,
+      "pl_empty": 8
+    },
+    {
+      "path": "PL/widoki/06_spirity.md",
+      "archive_member": "PL/widoki/06_spirity.md",
+      "size_bytes": 27871,
+      "sha256": "15bd361f38bc93b7b3ddaea78252e585846b8396f86b5f37a468b4021acf7b7a",
+      "pl_slots": 142,
+      "pl_filled": 142,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/widoki/07_przedmioty.md",
+      "archive_member": "PL/widoki/07_przedmioty.md",
+      "size_bytes": 198396,
+      "sha256": "7df2ab626e8a8f42dd5a320d03a98d031e97ab298a47b9a6f6bf27b5e29ae546",
+      "pl_slots": 1248,
+      "pl_filled": 1248,
+      "pl_empty": 0
+    },
+    {
+      "path": "PL/widoki/08_interfejs.md",
+      "archive_member": "PL/widoki/08_interfejs.md",
+      "size_bytes": 82530,
+      "sha256": "166e91ba42fdc1cdcc3555cc6aed63daa2be0c5b7e0f9ac497f97f21adf5ccb9",
+      "pl_slots": 400,
+      "pl_filled": 397,
+      "pl_empty": 3
+    },
+    {
+      "path": "PL/widoki/10_synopsy.md",
+      "archive_member": "PL/widoki/10_synopsy.md",
+      "size_bytes": 121992,
+      "sha256": "8a835a86b9ee596350a88d28d08909a766f5242b6602b7bdb13a94e8219f4f38",
+      "pl_slots": 379,
+      "pl_filled": 72,
+      "pl_empty": 307
+    },
+    {
+      "path": "PL/widoki/11_nazwy_map.md",
+      "archive_member": "PL/widoki/11_nazwy_map.md",
+      "size_bytes": 8037,
+      "sha256": "a9b2bfe64565b1faa5afa4e54bd1fe9241560346cadf4a1a5529b832192b21b8",
+      "pl_slots": 53,
+      "pl_filled": 53,
+      "pl_empty": 0
+    }
+  ],
+  "totals": {
+    "markdown_files": 17,
+    "pl_slots": 42797,
+    "pl_filled": 41968,
+    "pl_empty": 829
+  },
+  "coverage": "This is the supplied partial return, not complete game translation coverage.",
+  "independent_runtime_validation": false
+}
