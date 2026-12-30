@@ -31,31 +31,30 @@ separate completed translation project.
   screenshotted, and this is not a full-translation runtime claim. Full details
   and hashes: [`FONT_RESEARCH.md`](FONT_RESEARCH.md).
 
-### HD textures
+### HD textures — only accepted path
 
-- The previously selected pipeline remains **D = Real-ESRGAN Anime 6B ONNX x4**
-  for mechs and portraits, with independently Lanczos-scaled alpha. xBRZ is
-  historical reference material, not the selected fallback. The earlier target
-  was approximately 4–5 thousand bitmaps from the Korean mech list plus
-  separately verified portraits, not all 10,112 detected pictures.
-- **Imported external HD v1.4 (2026-12-30):** `hd/` now contains the
-  owner-supplied v1.3 extractor/upscaler and a **6,457-entry catalogue**
-  (2,522 portraits, 1,883 mechs, 217 battle portraits, 696 cut-ins, 366 UI and
-  773 battle backgrounds). It uses the same ONNX model
-  (`497d31b6…0818a7`), but scales alpha with the model and optionally uses
-  ncnn/Vulkan. This is an additional implementation, not an automatic replacement
-  for D. See [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md) and
-  [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
-- Sandbox validation of the import: **14 focused tests OK; full suite 181 tests
-  OK, 8 skipped**, plus a real ONNX smoke inference on synthetic input
-  (2048×2048 output). No real owner ISO, Windows BAT or independent PCSX2 test
-  was run here. Owner-reported game results are recorded separately in
+- **The imported external HD v1.4 implementation in `hd/` is the only correct
+  and accepted path.** Earlier Arena attempts at raw-texture extraction failed
+  and are historical; old D/Lanczos and other candidates are not active
+  alternatives. The catalogue contains **6,457 entries** (2,522 portraits,
+  1,883 mechs, 217 battle portraits, 696 cut-ins, 366 UI and 773 battle
+  backgrounds).
+- This implementation contains the **corrected D = Real-ESRGAN Anime 6B ONNX
+  x4** upscaling, including additional upscaling of artwork edges at joins
+  with transparent backgrounds and model-scaled alpha. Optional ncnn/Vulkan is
+  part of the same implementation. See [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md)
+  and [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
+- **Owner confirmation (2026-12-30):** the whole path was tested on Windows and
+  PCSX2 with the game, works correctly, and the upscaling is visually accepted.
+  Record this as `runtime_tested=true` and `owner_reported_game_test=true` for
+  this accepted path; `independent_runtime_validation=false` because no
+  independent PCSX2 test was run in this sandbox. `complete=false` applies only
+  to an independent audit of the complete catalogue, not to the owner-reported
+  runtime result.
+- Sandbox checks: **14 focused tests OK; full suite 181 tests OK, 8 skipped**,
+  plus a real ONNX smoke inference on synthetic input (2048×2048 output). No new
+  candidates. See [`HD_ROADMAP.md`](HD_ROADMAP.md) and
   [`EXPERIMENT_LOG.md`](EXPERIMENT_LOG.md).
-- Keep `complete=false` and `runtime_validated=false` until the corresponding
-  real evidence exists. Adoption of the external pipeline requires an explicit
-  owner decision. Do not generate more candidate packages. See
-  [`HD_ROADMAP.md`](HD_ROADMAP.md) and
-  [`HD_D_KIT_SMOKE_2026-12-28.md`](HD_D_KIT_SMOKE_2026-12-28.md).
 
 ## Game files and workflow
 

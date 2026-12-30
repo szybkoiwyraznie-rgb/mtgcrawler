@@ -1050,6 +1050,10 @@ Opcja `--cpu` pomija próby karty.
 
 ## 2026-12-30 — import zewnętrznego instalatora HD v1.4
 
+> Wpis historyczny: opisuje stan importu przed późniejszą decyzją właściciela
+> z tego samego dnia. Aktualna decyzja — jedyna zaakceptowana ścieżka `hd/` —
+> jest zapisana w następnym wpisie poniżej.
+
 **Potwierdzone (źródło):** pobrano `SRWZ/srwz-hd-v1.4.bundle` z Drive, id
 `1CKFR8vHCSodekszwb8sm0GrDmHSo3gcb`, 16 872 829 B. SHA-256
 `1bda6ac75517b31be0afc2b80410299c2ce1d73472eb1ed73b8ba561d6256393`, MD5
@@ -1075,3 +1079,23 @@ testu PCSX2. Wpisy zewnętrznego modelu powyżej zachowują raporty właściciel
 nie są niezależnym dowodem sandboxowym. Nie zmieniono automatycznie decyzji
 D/Lanczos; `complete=false` i `runtime_validated=false` pozostają do czasu
 odpowiednich dowodów. Szczegóły: `HD_EXTERNAL_IMPORT_2026-12-30.md`.
+
+## 2026-12-30 — właściciel zatwierdził importowaną ścieżkę HD jako jedyną poprawną
+
+**Sprostowanie decyzji:** właściciel wskazał, że importowana implementacja nie
+jest „dodatkową ścieżką HD”, tylko **jedyną poprawną i zaakceptowaną ścieżką**.
+Wcześniejsze próby Areny zakończyły się niepowodzeniem, bo żaden model Areny
+nie zdołał napisać poprawnej ekstrakcji raw tekstur. Stare ścieżki i wariant
+D/Lanczos są historią, nie aktywnymi alternatywami. Importowana wersja v1.3
+(paczka v1.4) zawiera **poprawiony upscaling D**, dodatkowo upscalujący krawędzie
+rysunku na łączeniach obrazów z przezroczystym tłem oraz skalowanie alfa modelem.
+
+**Potwierdzone (dowód właściciela, 2026-12-30):** cała ścieżka została
+przetestowana na **Windows i PCSX2 z grą**, działa poprawnie, a całość została
+wizualnie zaakceptowana jako pięknie upscalowana. Zapisujemy `runtime_tested=true`
+i `owner_reported_game_test=true` dla tej ścieżki;
+`independent_runtime_validation=false`, ponieważ
+niezależny test PCSX2 nie był wykonany w sandboxie. `complete=false` dotyczy
+jedynie niezależnego audytu kompletności katalogu 6 457 pozycji, nie raportowanego
+testu runtime. Nie generujemy kolejnych kandydatów. Dokumentacja projektu została
+zsynchronizowana z tą decyzją; szczegóły w `HD_EXTERNAL_IMPORT_2026-12-30.md`.

@@ -15,14 +15,20 @@ and tests.
 ## Current project status (2026-12-30)
 
 **SRW Z is the active project.** Its Japanese → Polish translator package is
-**v25** (204 scenes / 99,199 lines; 97,804 `PL:` slots, including the complete identified `MtV_ProS.BIN` narration). The HD track now also includes an
-owner-supplied external **HD v1.4** implementation imported under
-`srw-z-translation/hd/` (6,457 catalogue entries; the same Real-ESRGAN Anime 6B
-model, with model-scaled alpha and optional ncnn/Vulkan). The previous D/Lanczos
-decision remains documented pending explicit adoption and independent
-Windows/PCSX2 validation. The Polish font was confirmed by the owner in PCSX2
-for the dialogue path on 2026-12-28; the menu/bold path and a complete translated
-ISO are not thereby validated. No new candidate packages should be generated.
+**v25** (204 scenes / 99,199 lines; 97,804 `PL:` slots, including the complete
+identified `MtV_ProS.BIN` narration). The HD track is the **only accepted
+external HD v1.4 implementation** imported under `srw-z-translation/hd/`
+(6,457 catalogue entries; corrected Real-ESRGAN Anime 6B D upscaling, including
+additional upscaling of artwork edges at joins with transparent backgrounds,
+model-scaled alpha and optional ncnn/Vulkan). Earlier Arena raw-texture
+extraction attempts failed because no Arena model produced correct extraction;
+they are historical, not active alternatives. The owner reports a successful
+full Windows/PCSX2 game test and visual acceptance (`runtime_tested=true` and
+`owner_reported_game_test=true` as owner-reported evidence; independent sandbox
+runtime validation remains false). The Polish font was confirmed by the owner in
+PCSX2 for the dialogue path on 2026-12-28; the menu/bold path and a complete
+translated ISO are not thereby validated. No new candidate packages should be
+generated.
 Current details and validation boundaries:
 [`srw-z-translation/README.md`](srw-z-translation/README.md),
 [`srw-z-translation/docs/STATUS.md`](srw-z-translation/docs/STATUS.md),
@@ -138,7 +144,7 @@ the full delivery record is
 |---|---|---|---|---|
 | [`srw-y-translation/`](srw-y-translation/) | SUPER ROBOT WARS Y (Steam `1909950`, PC build v1.4.0 + all DLC) | PC (Unity/IL2CPP) | Polish | **translation complete at 100 % (PL14)** — patch and reading edition delivered; only the owner's in-game check of PL14 remains; not the active SRW Z work target |
 | [`srw-oe-translation/`](srw-oe-translation/) | Super Robot Taisen: Operation Extend (`NPJH50521`, Japanese 1.08) | PSP | English, Polish | **complete (2026-10-26)** — EN kit v17; full Polish translation **v4.6**; further work only on owner bug reports from the game |
-| [`srw-z-translation/`](srw-z-translation/) | Super Robot Wars Z (`SLPS-25887`, original Japanese release) | PS2 | Polish | **active project** — translator package v25 plus the imported external HD v1.4 implementation (previous D/Lanczos decision remains documented pending adoption); font dialogue path owner-confirmed in PCSX2; full runtime and complete texture coverage remain unvalidated |
+| [`srw-z-translation/`](srw-z-translation/) | Super Robot Wars Z (`SLPS-25887`, original Japanese release) | PS2 | Polish | **active project** — translator package v25 plus the **only accepted external HD v1.4 path**; owner-reported Windows/PCSX2 game test passed; independent sandbox runtime and full-catalogue audit remain separate |
 
 ## SRW Y — historical delivery notes (translation complete at 100 %)
 

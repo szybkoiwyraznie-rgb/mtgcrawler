@@ -35,10 +35,17 @@ See `srw-y-translation/docs/WARSZTAT_PL_Y.md` for current gaps.
 
 ## Repository scope and organisation (multi-title, since 2026-10-24)
 
-This repository is a **multi-title Super Robot Wars fan-translation workspace**, not a single-game repository. **Current priority (owner confirmation, 2026-12-29):** **SRW Z is the active project**. Its translator package is at v25. Its HD track
-now also includes the owner-supplied external v1.4 implementation imported under
-`srw-z-translation/hd/`; the previous selected D/Lanczos decision remains
-documented pending explicit adoption and independent validation. SRW Y is a
+This repository is a **multi-title Super Robot Wars fan-translation workspace**,
+not a single-game repository. **Current priority (owner confirmation, 2026-12-30):**
+**SRW Z is the active project**. Its translator package is at v25. Its HD track is
+the **only accepted external v1.4 implementation** imported under
+`srw-z-translation/hd/`; earlier Arena raw-texture extraction attempts failed
+because no Arena model produced correct extraction; they are historical. The
+accepted path includes corrected D upscaling, including additional upscaling of
+artwork edges at joins with transparent backgrounds. The owner reports a
+successful full Windows/PCSX2 game test and visual acceptance
+(`runtime_tested=true` and `owner_reported_game_test=true` as owner-reported
+evidence; independent sandbox runtime validation remains false). SRW Y is a
 separate project whose Polish translation is closed at 100 % (PL14 awaits the
 owner's in-game check); it is **not** the target of routine SRW Z updates. SRW OE
 remains **complete** (2026-10-26) and changes only when an owner bug report from

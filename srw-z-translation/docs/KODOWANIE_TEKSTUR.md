@@ -1,11 +1,16 @@
 # SRW Z (SLPS-25887) – kodowanie bitmap
 
-> **Import 2026-12-30:** ten dokument pochodzi z dostarczonego przez właściciela
-> pakietu `srwz-hd-v1.4.bundle` i opisuje zewnętrzną wersję narzędzia v1.3.
-> Wyniki uruchomień w grze i na komputerze właściciela są raportami właściciela,
-> nie niezależnym testem PCSX2 ani Windowsa w sandboxie. Import nie zmienia
-> automatycznie wcześniejszej decyzji D/Lanczos; zakres i walidację opisano w
-> [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
+> **Aktualna decyzja 2026-12-30:** ten dokument opisuje `hd/` z pakietu
+> `srwz-hd-v1.4.bundle`, który jest **jedyną poprawną i zaakceptowaną ścieżką
+> HD**. Wcześniejsze próby Areny zakończyły się niepowodzeniem, bo żaden model
+> Areny nie zdołał napisać poprawnej ekstrakcji raw tekstur; są historią.
+> Implementacja zawiera poprawiony upscaling D,
+> w tym dodatkowe upscalingowanie krawędzi rysunku na łączeniach obrazów z
+> przezroczystym tłem. Właściciel potwierdził pełny test na Windows i PCSX2 z
+> grą; `runtime_tested=true` i `owner_reported_game_test=true` jako raporty
+> właściciela, a `independent_runtime_validation=false` dla niezależnego testu
+> sandboxowego. `complete=false` dotyczy wyłącznie niezależnego audytu katalogu.
+> Szczegóły: [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
 
 Stan na 29.12.2026, narzędzie v1.3. **Zacznij od tego dokumentu**, zanim ruszysz tekstury.
 Kod: [`../hd/dane/srwz_hd.py`](../hd/dane/srwz_hd.py), adresy: [`../hd/dane/katalog.json`](../hd/dane/katalog.json),
@@ -97,10 +102,16 @@ Czcionka dialogów i tła dialogów mają inną nazwę przy każdym użyciu lub 
 - `zbuduj_katalog.py` odtworzył z ISO część v1.0 (4622 pozycje) bez żadnej różnicy. Nowe kategorie zbudowała
   jego funkcja `dodatki()`; cały skrypt v1.2 od początku do końca w jednym przebiegu nie był uruchamiany.
 - Właściciel potwierdził w PCSX2 działanie i wygląd paczki startowej v1.1 (portrety i mechy).
+- **2026-12-30:** właściciel potwierdził pełny test całej importowanej ścieżki
+  na Windows i PCSX2 z grą — działa poprawnie, a upscaling jest wizualnie
+  zaakceptowany. To raport właściciela (`runtime_tested=true`), nie niezależny
+  test sandboxowy.
 
-## Czego nie wiadomo
+## Czego nie wiadomo lub czego nie sprawdzono niezależnie
 
-- Działanie w grze cut-inów, UI, teł walk i efektów (v1.2) oraz oba pliki BAT na Windowsie: **nie sprawdzono**.
+- Niezależne sprawdzenie w sandboxie cut-inów, UI, teł walk, efektów i plików
+  BAT na Windowsie nie zostało wykonane. Właściciel raportuje natomiast pełny
+  test całej ścieżki na Windows i PCSX2 z grą, który działa poprawnie.
 - Które z 16 palet każdego arkusza UI gra naprawdę wybiera. Katalog zawiera wszystkie palety własne arkusza.
 - `MTV_PROP` i `MTV_ITEM` (ilustracje) mają rozmiary spoza potęg dwójki i nie są obsługiwane.
 - 67 obrazów z listy nie znaleziono w skanowanych plikach. Sprawdzono bez skutku: sklejki dwóch obrazów
@@ -113,8 +124,10 @@ Czcionka dialogów i tła dialogów mają inną nazwę przy każdym użyciu lub 
 
 `RealESRGAN_ANIME_6B.param/.bin` to te same wagi w formacie ncnn (`konwertuj_ncnn.py`). Wobec ONNX na CPU: średnio 0,03/255,
 maksymalnie 3 (kafle 256 px z otoczeniem 32 px, sterownik programowy llvmpipe). Tryb fp16 dał na llvmpipe NaN, dlatego program
-sprawdza każdy tryb w osobnym procesie i odrzuca niezgodne z CPU. Na fizycznej karcie jeszcze nie sprawdzono.
-DirectML nie działa na Windows 10 bez `dxcore.dll`, a ONNX Runtime po cichu wraca wtedy do CPU.
+sprawdza każdy tryb w osobnym procesie i odrzuca niezgodne z CPU. Niezależny test
+na fizycznej karcie w sandboxie nie został wykonany; właściciel raportuje pełny
+test całej ścieżki na Windowsie. DirectML nie działa na Windows 10 bez `dxcore.dll`, a
+ONNX Runtime po cichu wraca wtedy do CPU.
 
 ## Upscaling
 
@@ -125,6 +138,9 @@ Wariant D wybrany przez właściciela (Real-ESRGAN Anime 6B, ten sam plik modelu
 - **alfę powiększa ten sam model**, a nie Lanczos. Alfa w grze jest przeważnie zero-jedynkowa, więc Lanczos
   zostawiał na konturach schodki i wychodził ponad 128 (pełne krycie w PS2). Wynik jest ograniczony do
   zakresu z sąsiedztwa 3x3 oryginału, więc model zmienia alfę tylko przy krawędziach.
+- Wersja zaakceptowana przez właściciela zawiera **poprawiony D**, dodatkowo
+  upscalujący krawędzie rysunku na łączeniach obrazów z przezroczystym tłem.
+  To część jedynej zaakceptowanej ścieżki `hd/`, nie osobny alternatywny wariant.
 
 Kolor i alfa idą w jednym przebiegu 512x512, gdy mieści się między nimi odstęp 16 px. Bez odstępu biały kontur
 barwił ostatni rząd koloru. Kategorie z v1.0 to 7615 przebiegów, nowe z v1.2 dalsze 3215.

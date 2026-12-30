@@ -20,13 +20,15 @@ There are two active work tracks in this directory:
    The current limits and delivery receipt are in
    [`docs/LIMITY_Z.md`](docs/LIMITY_Z.md), especially **§31 (v25)**; the Drive
    delivery is `SRWZ/plik_dla_tlumacza_v25.zip`.
-2. **HD textures.** The previously selected visual pipeline remains
-   **D = Real-ESRGAN Anime 6B ONNX x4**, with RGB from the model and alpha
-   scaled independently with Lanczos. On 2026-12-30 the owner also supplied an
-   external `srwz-hd-v1.4.bundle`; its work is imported under `hd/` as an
-   additional implementation with a 6,457-entry catalogue, the same ONNX model,
-   model-scaled alpha and optional ncnn/Vulkan. It is not an independent
-   PCSX2/Windows validation and does not automatically replace D. See
+2. **HD textures — the only accepted path.** The owner supplied
+   `srwz-hd-v1.4.bundle`; its work is imported under `hd/` as the **only correct
+   and accepted HD implementation**, with a 6,457-entry catalogue. Earlier Arena
+   attempts at raw-texture extraction failed and are historical, not alternative
+   active paths. This implementation contains the corrected **D = Real-ESRGAN
+   Anime 6B ONNX x4** upscaling, including additional upscaling of artwork edges
+   at joins with transparent backgrounds and model-scaled alpha; optional
+   ncnn/Vulkan is part of the same implementation. The owner reports a successful
+   full Windows/PCSX2 game test and visual acceptance. See
    [`docs/HD_ROADMAP.md`](docs/HD_ROADMAP.md),
    [`docs/D_VISUAL_SELECTION_2026-12-28.md`](docs/D_VISUAL_SELECTION_2026-12-28.md)
    and [`docs/HD_EXTERNAL_IMPORT_2026-12-30.md`](docs/HD_EXTERNAL_IMPORT_2026-12-30.md).
@@ -44,17 +46,19 @@ There are two active work tracks in this directory:
   mech names have a `compdata.bn` importer; the other view surfaces still need
   their own apply path, including a dedicated `MtV_ProS.BIN` importer. Do not
   turn a sandbox test into a runtime claim.
-- For both HD tracks, preserve `complete=false` and
-  `runtime_validated=false` until the corresponding real evidence exists. The
-  imported implementation has **14 focused tests OK; full suite 181 tests OK,
-  8 skipped**, plus a real ONNX smoke inference on synthetic input (2048×2048
-  output). A real owner ISO, Windows BAT and an independent PCSX2 test were not
-  run here. Owner-reported game results are
-  recorded separately from sandbox validation.
+- For the accepted `hd/` implementation, sandbox checks are **14 focused tests
+  OK; full suite 181 tests OK, 8 skipped**, plus a real ONNX smoke inference on
+  synthetic input (2048×2048 output). The owner reports a successful full
+  Windows/PCSX2 game test and visual acceptance: `runtime_tested=true` and
+  `owner_reported_game_test=true` as owner-reported evidence for this accepted
+  path, with `independent_runtime_validation=false`. No independent audit of
+  the complete 6,457-entry catalogue was performed here;
+  `complete=false` applies only to that separate audit. No new candidates.
 
-## Imported external HD v1.4 (2026-12-30)
+## Accepted external HD v1.4 (2026-12-30)
 
-[`hd/`](hd/) contains the owner-supplied v1.3 extractor and upscaler with a
+[`hd/`](hd/) contains the owner-supplied v1.3 extractor and upscaler — **the
+only accepted HD path**, not an additional alternative — with a
 **6,457-entry catalogue**: 2,522 dialogue portraits, 1,883 mech sheets, 217
 battle portraits, 696 cut-ins, 366 UI sheets and 773 battle backgrounds. The
 catalogue records source offsets and PCSX2 name hashes; it is not a generated
@@ -105,7 +109,7 @@ for longer Polish scene lines; see `docs/LIMITY_Z.md` §§12 and 29.
 | `docs/LIMITY_Z.md` | measured text limits and package delivery receipts; latest section is **§31** (package v25) |
 | `build/plik_dla_tlumacza/README.md` | instructions for the current translator package |
 | `docs/FONT_RESEARCH.md` | font design, kits and owner-confirmed PCSX2 results |
-| `docs/HD_ROADMAP.md` | selected D pipeline, target scope and closure criteria |
+| `docs/HD_ROADMAP.md` | accepted HD path and historical D pipeline notes |
 | `docs/KODOWANIE_TEKSTUR.md` | imported external HD v1.4 format, catalogue and validation notes |
 | `docs/HD_EXTERNAL_IMPORT_2026-12-30.md` | source bundle receipt, import scope and sandbox test results |
 | `docs/TEXTURE_PIPELINE.md` | decoding, naming and validation boundaries for textures |

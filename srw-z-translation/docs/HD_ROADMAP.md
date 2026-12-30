@@ -1,21 +1,25 @@
 # SRW Z — roadmapa lokalnego HD texture packa
 
-Pierwotna roadmapa: 2026-12-28; import zewnętrzny: 2026-12-30. Ten dokument
-zastępuje wcześniejsze węższe przedstawienie zadania jako samego dekodera. Cel
-wcześniejszej ścieżki to zestaw do uruchomienia na
-komputerze właściciela: **ISO → pliki/bitmapy → oryginalne PNG → wybrany
-upscaling D → lokalny pakiet dla PCSX2**. xBRZ pozostaje historycznym
-wariantem referencyjnym. ISO nie jest modyfikowane, przesyłane ani zawarte
-w repozytorium.
+**Aktualna decyzja właściciela (2026-12-30): jedyną poprawną i zaakceptowaną
+ścieżką HD jest importowana implementacja [`../hd/`](../hd/) z pakietu
+`srwz-hd-v1.4.bundle` (zewnętrzna wersja v1.3, katalog 6 457 tekstur).**
+Wcześniejsze próby Areny zakończyły się niepowodzeniem, bo żaden model Areny
+nie zdołał napisać poprawnej ekstrakcji raw tekstur. Są historią, nie aktywnymi
+alternatywami. Importowana wersja zawiera **poprawiony upscaling D**, w tym
+dodatkowe upscalingowanie krawędzi rysunku na łączeniach obrazów z
+przezroczystym tłem i skalowanie alfa modelem.
 
-> **Aktualizacja importu 2026-12-30:** właściciel dostarczył zewnętrzny pakiet
-> `srwz-hd-v1.4.bundle`. Jego praca jest zaimportowana w [`../hd/`](../hd/) jako
-> dodatkowa implementacja v1.3 z katalogiem 6 457 tekstur. Szczegóły formatu:
-> [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md); źródło i testy sandboxowe:
-> [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
-> Poniższe sekcje opisują wcześniejszą, zatwierdzoną ścieżkę D i są historią.
-> Import nie zastępuje automatycznie decyzji D/Lanczos ani nie jest niezależną
-> walidacją PCSX2 lub Windowsa.
+Właściciel potwierdził pełny test całej ścieżki na **Windows i PCSX2 z grą**:
+działa poprawnie, a upscaling jest wizualnie zaakceptowany. Zapisujemy to jako
+`runtime_tested=true` i `owner_reported_game_test=true` dla tej ścieżki;
+`independent_runtime_validation=false` (dowód właściciela, nie niezależny test
+sandboxowy). `complete=false` dotyczy wyłącznie niezależnego audytu kompletności
+katalogu, nie raportowanego testu runtime. Nie generujemy kolejnych
+kandydatów. Szczegóły: [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md)
+i [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md).
+
+Poniższe sekcje opisują wcześniejsze próby i decyzję D/Lanczos; są historią.
+ISO nie jest modyfikowane, przesyłane ani zawarte w repozytorium.
 
 ## Stan checkpointu (2026-12-28)
 

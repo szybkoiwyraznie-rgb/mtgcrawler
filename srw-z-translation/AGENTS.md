@@ -7,21 +7,30 @@ the tail of `docs/LIMITY_Z.md` (currently **§31**; package v25 is measured ther
 the latest entries of `docs/EXPERIMENT_LOG.md`. For translator instructions also
 read `build/plik_dla_tlumacza/README.md`.
 
-## Imported HD texture implementation (2026-12-30)
+## Accepted HD texture implementation (2026-12-30)
 
 The owner supplied `srwz-hd-v1.4.bundle`; its work is imported under [`hd/`](hd/)
-as an additional extractor/upscaler with a 6,457-entry catalogue, model files and
-synthetic tests. Before using it read [`docs/KODOWANIE_TEKSTUR.md`](docs/KODOWANIE_TEKSTUR.md)
-and [`hd/CZYTAJ_TO.txt`](hd/CZYTAJ_TO.txt). It uses the same Real-ESRGAN Anime 6B
-model as D, but this implementation scales alpha with the model and can use
-ncnn/Vulkan. It is **not** an independent PCSX2/Windows validation and does not
-automatically replace the previously selected D/Lanczos pipeline. Owner-reported
-game results are kept separately in [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md).
+and is **the only accepted and correct HD texture path**. Earlier Arena attempts
+at raw-texture extraction ended unsuccessfully and are historical, not active
+alternatives. The imported implementation has a 6,457-entry catalogue, model
+files and synthetic tests. Before using it read
+[`docs/KODOWANIE_TEKSTUR.md`](docs/KODOWANIE_TEKSTUR.md) and
+[`hd/CZYTAJ_TO.txt`](hd/CZYTAJ_TO.txt).
 
-Do not restart the format search or use `tools/srwz_final.py` for this pack: it
-hashes `TWP`/`TRB` pictures without undoing the PSMCT32 upload, so its names for
-those archives are wrong. Do not generate new candidates or contact sheets while
-reviewing this owner-supplied implementation.
+It contains the corrected D upscaling (Real-ESRGAN Anime 6B ONNX x4), including
+additional upscaling of artwork edges at joins with transparent backgrounds and
+model-scaled alpha; optional ncnn/Vulkan is part of the same implementation.
+The owner reports that the whole path was tested on Windows and PCSX2 with the
+game, works correctly, and is visually accepted. This is owner-reported runtime
+evidence (`runtime_tested=true` and `owner_reported_game_test=true`), not an
+independent sandbox PCSX2 test; see
+[`docs/HD_EXTERNAL_IMPORT_2026-12-30.md`](docs/HD_EXTERNAL_IMPORT_2026-12-30.md)
+and [`docs/EXPERIMENT_LOG.md`](docs/EXPERIMENT_LOG.md).
+
+Do not restart the format search or use `tools/srwz_final.py` for this pack: earlier
+Arena extraction attempts failed, and `tools/srwz_final.py` hashes `TWP`/`TRB`
+pictures without undoing the PSMCT32 upload. Do not generate new candidates or
+contact sheets.
 
 ## Scope and independence
 
@@ -111,14 +120,15 @@ reviewing this owner-supplied implementation.
   dialogue path, including the Ó/Ą clipping fix. The menu/bold path remains
   unscreenshotted; keep that distinction. Font work is done on a copy of the
   extracted `SLPS_258.87`, never the original.
-- For HD textures, the previously selected **D = Real-ESRGAN Anime 6B ONNX x4**
-  decision for mechs and portraits remains documented. A separate owner-supplied
-  `hd/` v1.4 implementation is now imported; its expanded catalogue,
-  model-scaled alpha and optional Vulkan path require explicit owner adoption
-  and validation before replacing D. Do not generate new candidates or contact
-  sheets. Preserve `complete=false` and `runtime_validated=false` until the
-  corresponding real evidence exists; the owner's reported game tests are
-  recorded separately.
+- For HD textures, the imported `hd/` implementation is **the only accepted
+  path**. It uses the corrected D = Real-ESRGAN Anime 6B ONNX x4 upscaling,
+  including additional upscaling of artwork edges at joins with transparent
+  backgrounds and model-scaled alpha. The owner reports a successful full
+  Windows/PCSX2 game test and visual acceptance: `runtime_tested=true` and
+  `owner_reported_game_test=true` as owner-reported evidence, while
+  `independent_runtime_validation=false`. `complete=false` applies only to an
+  independent audit of the full 6,457-entry catalogue. Do not generate new
+  candidates or contact sheets.
 - No translation production gate from the 2026-10-24 phase-1 plan is still
   outstanding in the same form: the package exists. Remaining gates are the
   specific unvalidated surfaces and runtime checks listed above, not a request

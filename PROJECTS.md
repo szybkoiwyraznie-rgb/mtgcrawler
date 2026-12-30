@@ -9,12 +9,14 @@ disturbs another.
 ## Current projects
 
 **Active project: SRW Z** (`srw-z-translation/`) — translator package **v25**
-plus the imported external **HD v1.4** implementation; the previous selected
-**D = Real-ESRGAN Anime 6B ONNX x4**/Lanczos decision remains documented pending
-adoption and independent validation. **SRW Y is a separate project whose Polish translation is closed at 100 %**
-(PL14 awaits the owner's in-game check); it is not the current SRW Z work
-target. **SRW OE is complete** (2026-10-26) and changes only when an owner
-report from the game arrives.
+plus the **only accepted external HD v1.4 implementation** imported under
+`srw-z-translation/hd/`; earlier Arena raw-texture extraction attempts failed
+because no Arena model produced correct extraction; they are historical. The
+accepted path includes corrected D upscaling, including additional upscaling of
+artwork edges at joins with transparent backgrounds. **SRW Y is a separate
+project whose Polish translation is closed at 100 %** (PL14 awaits the owner's
+in-game check); it is not the current SRW Z work target. **SRW OE is complete**
+(2026-10-26) and changes only when an owner report from the game arrives.
 
 ### SRW OE — `srw-oe-translation/`
 
@@ -53,11 +55,15 @@ report from the game arrives.
   elements from all 28 identified `MtV_ProS.BIN` `rawt` fields; current limits and
   delivery receipt are in `docs/LIMITY_Z.md` §31. The Polish font kit v5 was confirmed
   by the owner in PCSX2 on 2026-12-28 for the dialogue path (menu/bold was not
-  separately screenshotted). The HD track now also includes the owner-supplied
-  external **HD v1.4** implementation under `srw-z-translation/hd/` (6,457
-  catalogue entries, the same Real-ESRGAN Anime 6B model, model-scaled alpha and
-  optional ncnn/Vulkan). The previous D/Lanczos decision remains documented
-  pending explicit adoption and independent Windows/PCSX2 validation; do not
+  separately screenshotted). The HD track is the **only accepted external HD
+  v1.4 implementation** under `srw-z-translation/hd/` (6,457 catalogue entries,
+  corrected Real-ESRGAN Anime 6B D upscaling, including additional upscaling of
+  artwork edges at joins with transparent backgrounds, model-scaled alpha and
+  optional ncnn/Vulkan). Earlier Arena attempts failed because no Arena model
+  produced correct extraction; they are historical. The owner reports a
+  successful full Windows/PCSX2 game test and visual acceptance
+  (`runtime_tested=true` and `owner_reported_game_test=true` as owner-reported
+  evidence; independent sandbox runtime validation remains false). Do not
   generate more candidates. The ISO stays with the owner and individual
   extracted files are fetched from Drive into ignored storage. Current resume
   point: the project's `docs/STATUS.md` and `docs/HD_ROADMAP.md`.
