@@ -6,6 +6,18 @@ separate completed translation project.
 
 ## Current work tracks
 
+### PL1 source-bound return — checkpoint, not distributable
+
+- The returned PL1 Markdown is preserved byte-for-byte. The new source-bound plan,
+  reading-tool and fail-closed speaker-ownership code is documented in
+  [`PL1_SOURCE_BOUNDING.md`](PL1_SOURCE_BOUNDING.md).
+- Real-input diagnostics bound 14,212 entries with zero source mismatches and
+  matched 13,700 planned rows exactly; one known token-count quarantine remains.
+- Raw pointer/stream candidates are not speaker ownership evidence. Without
+  explicitly validated links, speaker labels remain unresolved.
+- Provisional `reading/` output, ZIPs, stale patch plans and quarantine files are
+  excluded. No PL1 patch, image, ZIP or PCSX2 runtime validation is claimed.
+
 ### Translator package
 
 - Current package: **v25**, Japanese → Polish only, with

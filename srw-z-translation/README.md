@@ -106,6 +106,7 @@ for longer Polish scene lines; see `docs/LIMITY_Z.md` §§12 and 29.
 |---|---|
 | `AGENTS.md` | project-specific working rules and current gates |
 | `docs/STATUS.md` | concise current status; the old suspension note is history |
+| `docs/PL1_SOURCE_BOUNDING.md` | PL1 source-bound tools, validation results and distribution blockers |
 | `docs/LIMITY_Z.md` | measured text limits and package delivery receipts; latest section is **§31** (package v25) |
 | `build/plik_dla_tlumacza/README.md` | instructions for the current translator package |
 | `docs/FONT_RESEARCH.md` | font design, kits and owner-confirmed PCSX2 results |

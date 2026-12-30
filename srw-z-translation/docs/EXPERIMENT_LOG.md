@@ -1099,3 +1099,35 @@ niezależny test PCSX2 nie był wykonany w sandboxie. `complete=false` dotyczy
 jedynie niezależnego audytu kompletności katalogu 6 457 pozycji, nie raportowanego
 testu runtime. Nie generujemy kolejnych kandydatów. Dokumentacja projektu została
 zsynchronizowana z tą decyzją; szczegóły w `HD_EXTERNAL_IMPORT_2026-12-30.md`.
+
+## 2026-12-30 — PL1 source-bound checkpoint i fail-closed mówców
+
+**Potwierdzone (kod i testy):** dodano `tools/build_pl1_plan.py`,
+`tools/build_pl1_reading.py`, `tools/pl1_resolver.py` oraz
+`tests/test_pl1_resolver.py`; poprawiono parser wieloliniowych pól JP/PL w
+`tools/apply_pl_translation.py`. Surowe wskaźniki są diagnostyką, a resolver
+wymaga jawnie zatwierdzonych `validated_links`; bez nich zwraca
+`unvalidated_speaker_links` i nie przypisuje nazwy.
+
+**Potwierdzone (dane źródłowe):** zwrotka `Z_PL1.zip` ma SHA-256
+`615adfabcefcdb7d521a6a671b964d1dcac4663f5d1b3f819439fe88b1e9df0a`; `stage.bin`
+ma SHA-256
+`9c56d42f96df7b409ccf468b24412322ed627b9cbbd656864818a404d89240dc`.
+Test in-memory na jawnie wskazanych wejściach: **14 212 wpisów powiązanych,
+0 błędów wiązania źródła**; plan zawiera **13 700 wierszy** i jedną znaną
+kwarantannę (scena 31, element 363, `rec=28`, `off=69840`, różna liczba `$n`).
+Kontrola `(file, scene, element, rec, off, PL)` nie wykazała braków ani zmian;
+dodatkowy wypełniony wpis odpowiada tej kwarantannie. Słownik ma 288 wpisów
+aliasów z metadanymi `postać:` i unikalnymi kluczami `(JP alias, owner)` — to
+nie jest dowód własności COMPDATA/ZKN.
+
+**Potwierdzone (testy sandboxowe):** pełne
+`.venv-test/bin/python -m unittest discover -s srw-z-translation/tests -v`:
+**189 testów uruchomionych, OK, 2 pominięte**. Pięć nowych testów sprawdza
+fail-closed, zakres zatwierdzonych linków, wyjątek narracji i dokładnych
+właścicieli aliasów. To testy narzędziowe, nie test PCSX2.
+
+**Granice:** `reading/`, `srwz_czytanki_PL1.zip`, `patch-plan.json` i
+`quarantine.json` pozostają poza commitem i dystrybucją. Nie wykonano patcha
+obrazu, nowego ZIP-a ani runtime PL1; własność wskaźników i zachowanie w grze
+nadal wymagają walidacji. Szczegóły: `PL1_SOURCE_BOUNDING.md`.
