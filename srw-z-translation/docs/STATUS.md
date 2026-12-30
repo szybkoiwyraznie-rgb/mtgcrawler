@@ -84,26 +84,33 @@ hashes before processing.
 
 Patch surfaces implemented and verified end-to-end in `tools/build_z_patch.py`
 (one pass over the ISO, each member patched in memory, one patched ISO via
-`iso_pack.patch_iso`):
+`iso_pack.patch_iso`). **All 9 surfaces are complete, wired and verified.**
+A full build patches **10 ISO members** (including `SLPS_258.87`,
+`MTV_PROS.BIN`, `MTVZKNKW.bin`) with readback OK on every surface.
 
-- **STAGE.BIN** — 13,700 scene rows; greedy relocation; verified.
-- **COMPDATA.BN** — 2,986 pool strings (+313 pool quotes); 144,990 → 150,239 B.
+- **STAGE.BIN** — 24,863 scene rows (PL2 plan); greedy relocation; verified.
+- **COMPDATA.BN** — pool strings + pool quotes; repack preserves the 8848 B
+  free reserve; verified.
 - **SRVC.BIN/SEG** — 53,224 battle quotes byte-exact; size unchanged.
-- **MAPNAME.BIN** — 53/53 map names in place; 49,920 B unchanged.
-- **HSFC.BIN** — 72 synopsis lines → 84 writes; 250,112 → 249,843 B.
-- **MTVZKNPT.BIN (ZKN)** — 411 `CHAR` records; 411 `CHFN` + 300 `CHNN`
-  Polish names written (full spelling, menu-encoded, records rebuilt +
-  recompressed); 293,696 → 292,011 B; readback OK. Source:
-  `00_postacie.md` (`[Postać]`→`CHFN`, `[Alias]`→`CHNN`). `KW` and `Rt`
-  encyclopedia archives have no translation source yet.
+- **MAPNAME.BIN** — 195 map names in place; verified.
+- **HSFC.BIN** — stage synopses; verified.
+- **MTVZKNPT.BIN (ZKN)** — `CHAR`/`CHFN`/`CHNN` Polish names written; verified.
+- **MTVZKNKW.BIN (KW)** — 52 WORD + 52 SRCE written, readback OK (PL2).
+- **MTV_PROS.BIN** — 28 `rawt` fields across 14 records, readback OK.
+- **SLPS_258.87 (ELF)** — boot ELF UI strings, in-place SJIS, readback OK.
 
-Remaining surfaces: **SLPS_258.87** (boot ELF UI strings, in-place SJIS) and
-**MtV_ProS.BIN** (opening narration, 28 `rawt` → 19 narrative elements;
-writer unimplemented). After those: full real-ISO build, verify, self-contained
-deliverable + czytanki, upload to Drive.
+**Self-contained patcher Deliverable** — `tools/build_z_deliverable.py` builds
+`build/SRW_Z_PATCHER.zip` (39 files): `PATCHER.bat`/`PATCHER.ps1` launcher
+(OE/Y style: double-click, locate ISO, verify manifest, write `*_PL.iso`),
+`MANIFEST.txt` (SHA-256 of every file), the PL2 `plan/patch-plan.json`, all
+13 `widoki/*.md`, and the vendored toolkit under `narzedzia/` (stdlib only,
+**no external dependencies, no network**). The packaged patcher was run
+against a real test ISO: **9/9 surfaces applied, 0 problems, patched ISO
+readback OK**.
 
 **Test suite, 2026-12-30 re-run** (local venv `.venv-test`, Python 3.11.2,
-numpy/pillow/xxhash installed): 189 tests, **189 pass**. The one historical
+numpy/pillow/xxhash installed): **194 tests, 194 pass** (189 + 5 new
+deliverable tests in `tests/test_z_deliverable.py`). The one historical
 failure, `test_q18_robots.RealRecordTests.test_pool_can_be_repacked_without_changes`,
 asserted a pre-measurement pool reserve of 22000 B against the actual Drive
 `compdata.bn`, whose measured free reserve is **8848 B** (3,435 pool entries,
@@ -111,6 +118,13 @@ pool `0x61680–0x7ff00`, end `0x7dc70`, slack 116,208). The test was skipped
 when the file was absent, so the stale expectation only surfaced once the real
 file was fetched. **Fixed 2026-12-30**: the assertion now pins the measured
 8848 B reserve, and the suite is fully green.
+
+**Czytanki (reading editions)** — generator generalized for PL2
+(`tools/build_pl1_reading.py`, 10 scenes → episodes 00–09, 24,863 rendered
+lines, plan cross-checked); output built under `local/reading/pl2`.
+**Holding per owner request**: Czytanki will be assembled in full OE format
+and scope only after the patcher deliverable is delivered. The current build
+is a skeleton, not the final OE-style package.
 
 ## Source documents
 
