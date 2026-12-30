@@ -80,6 +80,28 @@ them and never commit proprietary game binaries. Extracted text and non-binary
 indices may be committed under the root policy. Record Drive IDs, sizes and
 hashes before processing.
 
+## Translation surface progress (2026-12-30)
+
+Patch surfaces implemented and verified end-to-end in `tools/build_z_patch.py`
+(one pass over the ISO, each member patched in memory, one patched ISO via
+`iso_pack.patch_iso`):
+
+- **STAGE.BIN** — 13,700 scene rows; greedy relocation; verified.
+- **COMPDATA.BN** — 2,986 pool strings (+313 pool quotes); 144,990 → 150,239 B.
+- **SRVC.BIN/SEG** — 53,224 battle quotes byte-exact; size unchanged.
+- **MAPNAME.BIN** — 53/53 map names in place; 49,920 B unchanged.
+- **HSFC.BIN** — 72 synopsis lines → 84 writes; 250,112 → 249,843 B.
+- **MTVZKNPT.BIN (ZKN)** — 411 `CHAR` records; 411 `CHFN` + 300 `CHNN`
+  Polish names written (full spelling, menu-encoded, records rebuilt +
+  recompressed); 293,696 → 292,011 B; readback OK. Source:
+  `00_postacie.md` (`[Postać]`→`CHFN`, `[Alias]`→`CHNN`). `KW` and `Rt`
+  encyclopedia archives have no translation source yet.
+
+Remaining surfaces: **SLPS_258.87** (boot ELF UI strings, in-place SJIS) and
+**MtV_ProS.BIN** (opening narration, 28 `rawt` → 19 narrative elements;
+writer unimplemented). After those: full real-ISO build, verify, self-contained
+deliverable + czytanki, upload to Drive.
+
 **Test suite, 2026-12-30 re-run** (local venv `.venv-test`, Python 3.11.2,
 numpy/pillow/xxhash installed): 189 tests, 188 pass, 1 failure. The single
 failure is `test_q18_robots.RealRecordTests.test_pool_can_be_repacked_without_changes`

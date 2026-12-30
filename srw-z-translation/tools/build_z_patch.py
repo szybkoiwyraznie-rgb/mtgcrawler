@@ -52,6 +52,7 @@ import compdata_surface  # noqa: E402
 import srvc_surface  # noqa: E402
 import mapname_surface  # noqa: E402
 import hsfc_surface  # noqa: E402
+import zkn_surface  # noqa: E402
 
 # ISO member paths (owner tree, upper-case identifiers in the image).
 STAGE_MEMBER = 'DATA/STAGE.BIN'
@@ -60,6 +61,7 @@ SRVC_MEMBER = 'BTL/SRVC.BIN'
 SRVC_SEG_MEMBER = 'BTL/SRVC.SEG'
 MAPNAME_MEMBER = 'MAP/MAPNAME.BIN'
 HSFC_MEMBER = 'DATA/HSFC.BIN'
+ZKN_PT_MEMBER = 'DATA/MTVZKNPT.BIN'
 ELF_MEMBER = 'SLPS_258.87'
 ZKN_MEMBERS = ('DATA/MTVZKNKW.BIN', 'DATA/MTVZKNPT.BIN', 'DATA/MTVZKNRT.BIN')
 PROS_MEMBER = 'DATA/MTV_PROS.BIN'
@@ -292,6 +294,40 @@ def run(args):
         if hsfc_new is not None:
             patch[HSFC_MEMBER] = hsfc_new
             log(f'  HSFC.BIN patched: {len(hsfc_blob)} -> {len(hsfc_new)} B')
+
+    # --- ZKN (encyclopedia character names, MtVZknPt.bin) -----------------
+    log('\n[surface] DATA/MTVZKNPT.BIN — encyclopedia character names')
+    md_00 = md_dir / '00_postacie.md'
+    if md_00.exists():
+        postac_entries, alias_entries = zkn_surface.parse_postacie_md(
+            md_00.read_text(encoding='utf-8'))
+        log(f'  {len(postac_entries)} postać, {len(alias_entries)} alias entries')
+        try:
+            zkn_blob = iso_pack.read_member(iso, ZKN_PT_MEMBER)
+        except ValueError as exc:
+            log(f'  MTVZKNPT.BIN not in ISO: {exc}')
+            report['surfaces']['MTVZKNPT.BIN'] = {'applied': False,
+                                                  'error': str(exc)}
+        else:
+            zkn_new, zkn_info = zkn_surface.apply_zkn(
+                zkn_blob, postac_entries, alias_entries, log=log)
+            report['refused'].extend(
+                {'file': '00_postacie.md', 'jp': jp[:80], 'tag': tag,
+                 'reason': why}
+                for jp, tag, why in zkn_info['skipped'])
+            report['surfaces']['MTVZKNPT.BIN'] = {
+                'applied': zkn_new is not None,
+                'chfn': zkn_info.get('chfn', 0),
+                'chnn': zkn_info.get('chnn', 0),
+                'skipped': len(zkn_info['skipped']),
+                'new_size': zkn_info.get('new_size')}
+            if zkn_new is not None:
+                patch[ZKN_PT_MEMBER] = zkn_new
+                log(f'  MTVZKNPT.BIN patched: {len(zkn_blob)} -> {len(zkn_new)} B')
+    else:
+        log('  00_postacie.md not found — skipping ZKN surface')
+        report['surfaces']['MTVZKNPT.BIN'] = {'applied': False,
+                                             'error': 'no 00_postacie.md'}
 
     if args.dry_run:
         log('\n--dry-run: skipping ISO write.')
