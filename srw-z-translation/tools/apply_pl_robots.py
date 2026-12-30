@@ -67,6 +67,15 @@ _PRIVATE = {g['char']: g['code'] for g in _FONT['glyphs']}
 CONTROL_LO, CONTROL_HI = 0x2E, 0x3D
 
 
+import re as _re
+
+# Fullwidth forms and CJK punctuation the game font draws directly
+# (the JP pool text itself carries them, e.g. '％', '＜', '－'); they
+# are encodable as cp932 two-byte sequences and are NOT menu control
+# codes, so Polish text may keep them verbatim.
+_EXTRA_OK = _re.compile(r'[\uFF00-\uFF65\u3001-\u303F\u2018-\u201F\u2014\u2015]')
+
+
 def encode_menu(text: str) -> bytes:
     """Encode one Polish string for the COMPDATA menu reader.
 
@@ -89,6 +98,9 @@ def encode_menu(text: str) -> bytes:
             out += bytes([code >> 8, code & 0xFF])
         elif o < 0x80:
             out.append(o)
+        elif _EXTRA_OK.match(ch):
+            # fullwidth punctuation/symbols the game font draws as-is
+            out += ch.encode('cp932')
         else:
             raise ValueError(f'{ch!r} is not drawable by the Polish font '
                              f'(kana/kanji must be translated, not copied)')

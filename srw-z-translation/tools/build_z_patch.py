@@ -48,6 +48,7 @@ sys.path.insert(0, str(HERE / 'vendor' / 'retro-trans' / 'tools'))
 import iso_pack  # noqa: E402
 
 import apply_pl_translation as stage_apply  # noqa: E402
+import compdata_surface  # noqa: E402
 
 # ISO member paths (owner tree, upper-case identifiers in the image).
 STAGE_MEMBER = 'DATA/STAGE.BIN'
@@ -162,6 +163,36 @@ def run(args):
         'applied': new_blob is not None, 'rows': len(writer_rows),
         'refused': len(refused), 'stats': stats}
 
+    # --- COMPDATA.BN (names/titles/bios/UI pool) ---------------------------
+    log('\n[surface] DATA/COMPDATA.BN — names, titles, descriptions')
+    md_dir = Path(args.md_dir)
+    comp_files = [md_dir / n for n in
+                  ('03_roboty.md', '04_bronie.md', '05_umiejetnosci.md',
+                   '07_przedmioty.md', '08_interfejs.md')]
+    comp_entries = compdata_surface.collect_entries(comp_files)
+    log(f'  {len(comp_entries)} filled PL entries from COMPDATA views')
+    try:
+        comp_blob = iso_pack.read_member(iso, COMPDATA_MEMBER)
+    except ValueError as exc:
+        log(f'  COMPDATA.BN not in ISO: {exc}')
+        report['surfaces']['COMPDATA.BN'] = {'applied': False,
+                                             'error': str(exc)}
+    else:
+        comp_new, comp_info = compdata_surface.apply_compdata(
+            comp_blob, comp_entries, log=log)
+        report['refused'].extend(
+            {'file': src, 'jp': jp[:80], 'reason': why}
+            for jp, src, why in comp_info['skipped'])
+        report['surfaces']['COMPDATA.BN'] = {
+            'applied': comp_new is not None,
+            'written': comp_info.get('applied', 0),
+            'skipped': len(comp_info['skipped']),
+            'new_size': comp_info.get('new_size')}
+        if comp_new is not None:
+            patch[COMPDATA_MEMBER] = comp_new
+            log(f'  COMPDATA.BN patched: {len(comp_blob)} -> '
+                f'{len(comp_new)} B')
+
     if args.dry_run:
         log('\n--dry-run: skipping ISO write.')
     else:
@@ -185,6 +216,9 @@ def main():
     ap.add_argument('--iso', required=True, help='Original SRW Z ISO')
     ap.add_argument('--plan', required=True,
                     help='patch-plan.json (imported Z_PL1 return)')
+    ap.add_argument('--md-dir',
+                    default=str(HERE / 'translations' / 'pl1' / 'PL' / 'widoki'),
+                    help='Directory with the returned view MD files')
     ap.add_argument('--out', default=None,
                     help='Output ISO (default: <iso stem>_PL.iso)')
     ap.add_argument('--report', default='build_report.json',

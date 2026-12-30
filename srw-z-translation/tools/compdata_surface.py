@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""COMPDATA.BN surface — write all Polish pool text in one repack.
+
+COMPDATA.BN is one banlz record (524,032 B) at hardcoded RAM
+``0x006D6800`` with a string pool (``0x61680..0x7FF00``, ~3,435 entries,
+8-byte aligned) referenced by absolute RAM pointers.  Fields that grow
+are handled by repacking the whole pool and rewriting every pointer
+(tools/compdata_pool.py); the record keeps its exact length.
+
+This module imports every translation view whose text lives in the
+COMPDATA pool:
+
+* ``03_roboty.md``   — mech names and series names;
+* ``04_bronie.md``   — weapon names (short/long, shared pool strings);
+* ``05_umiejetnosci.md`` — ability names and help-panel descriptions;
+* ``07_przedmioty.md``   — item/part names and descriptions;
+* ``08_interfejs.md``    — UI/stat strings that live in the pool.
+
+Matching handles two shapes:
+
+* **whole-string** — the element's JP text is exactly a pool string
+  (names, single-line fields);
+* **line-wise** — the element's JP text is one line of a multi-line
+  pool string (help panels; the translator package splits them line by
+  line).  The pool string is rebuilt with the matching lines replaced,
+  the other lines kept verbatim.
+
+Whitespace variants are tolerated: the JP pool text uses ideographic
+spaces and bare spacing, the translator MD may differ.  A JP line that
+occurs in several pool strings is written to all of them (identical JP
+line, identical PL by contract).
+
+The patched member is recompressed with the fast greedy banlz encoder:
+the ISO member is replaced wholesale by :func:`iso_pack.patch_iso`, so
+the compressed size does not need to fit the original extent span.
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE / 'tools'))
+sys.path.insert(0, str(HERE / 'vendor' / 'retro-trans' / 'tools'))
+
+import banlz                # noqa: E402
+import compdata_pool as cpool  # noqa: E402
+import apply_pl_translation as apt  # noqa: E402
+from apply_pl_robots import encode_menu, load_record  # noqa: E402
+
+_WS = re.compile(r'[\s　]+')
+
+
+def _norm(text: str) -> str:
+    """Collapse all whitespace variants (JP pool text uses ideographic
+    spaces and bare spacing; translator MD may differ)."""
+    return _WS.sub('', text)
+
+
+def collect_entries(md_paths):
+    """Filled ``PL:`` entries from the given MD files.
+
+    Returns ``[(jp_text, pl_text, source_file)]`` in file/element order.
+    """
+    out = []
+    for md in md_paths:
+        if not md.exists():
+            continue
+        for e in apt.parse_md_pl(md.read_text(encoding='utf-8')):
+            jp = (e.get('jp_body') or '').strip()
+            pl = (e.get('pl') or '').strip()
+            if jp and pl:
+                out.append((jp, pl, md.name))
+    return out
+
+
+def load_record_bytes(blob: bytes) -> bytes:
+    items = list(banlz.decompress_all(blob))
+    if not items:
+        raise SystemExit('COMPDATA: no banlz record in the input')
+    return bytes(items[0][1])
+
+
+def _apply_to_pool_string(text: str, pl_lines: dict[int, str]) -> str:
+    """Rebuild one pool string with the given lines replaced.
+
+    ``pl_lines`` maps line index -> Polish replacement.  Lines not
+    listed stay verbatim.
+    """
+    lines = text.split('\n')
+    out = []
+    for i, line in enumerate(lines):
+        out.append(pl_lines.get(i, line))
+    return '\n'.join(out)
+
+
+def apply_compdata(compdata_blob: bytes, entries, log=print):
+    """Patch the COMPDATA record in memory.
+
+    ``entries`` is a list of ``(jp_text, pl_text, source)``.
+    Returns ``(new_blob, info)`` where ``info`` counts applied/skipped/
+    refused and lists skip reasons; ``new_blob`` is None when nothing
+    changed.
+    """
+    rec = load_record_bytes(compdata_blob)
+    pool_entries = cpool.pool_mod.entries(rec)
+    by_off = {off: text for off, text, _slot in pool_entries}
+
+    # whole-string index: normalized JP text -> offsets
+    by_text: dict[str, list[int]] = {}
+    for off, text, _slot in pool_entries:
+        try:
+            key = text.decode('cp932')
+        except UnicodeDecodeError:
+            continue
+        by_text.setdefault(_norm(key), []).append(off)
+
+    # line index: (normalized line) -> list of (offset, line_idx)
+    by_line: dict[str, list[tuple[int, int]]] = {}
+    for off, text, _slot in pool_entries:
+        try:
+            key = text.decode('cp932')
+        except UnicodeDecodeError:
+            continue
+        for i, line in enumerate(key.split('\n')):
+            by_line.setdefault(_norm(line), []).append((off, i))
+
+    replace: dict[int, bytes] = {}
+    # per-offset line replacements {off: {line_idx: pl_line}}
+    line_repl: dict[int, dict[int, str]] = {}
+    applied, skipped = 0, []
+    for jp, pl, src in entries:
+        jp_lines = jp.split('\n')
+        if len(jp_lines) == 1:
+            # whole-string shape first; if the single line is a line of
+            # multi-line strings, fall through to line-wise matching.
+            offsets = by_text.get(_norm(jp))
+            if offsets:
+                try:
+                    body = encode_menu(pl)
+                except ValueError as exc:
+                    skipped.append((jp, src, f'niekodowalne menu: {exc}'))
+                    continue
+                for off in offsets:
+                    if off not in replace:
+                        replace[off] = body
+                        applied += 1
+                continue
+            if _norm(jp) not in by_line:
+                skipped.append((jp, src, 'tekst JP nie w poolu COMPDATA'))
+                continue
+            targets = by_line[_norm(jp)]
+            try:
+                body = encode_menu(pl)
+            except ValueError as exc:
+                skipped.append((jp, src, f'niekodowalne menu: {exc}'))
+                continue
+            for off, i in targets:
+                lr = line_repl.setdefault(off, {})
+                if i in lr and lr[i] != pl:
+                    skipped.append((jp, src,
+                                    f'konflikt: linia {i} wpisu {off:#x} '
+                                    f'została już przepisana na inny PL'))
+                    continue
+                lr[i] = pl
+                applied += 1
+        else:
+            # multi-line element: match every line, rebuild the strings
+            # that contain all of them in order.
+            cand_offs = None
+            missing = False
+            for jline in jp_lines:
+                n = _norm(jline)
+                if n not in by_line:
+                    skipped.append((jp, src,
+                                    f'linia {jline[:20]!r} nie w poolu'))
+                    missing = True
+                    break
+                found = {off for off, _ in by_line[n]}
+                cand_offs = found if cand_offs is None else (cand_offs & found)
+            if missing or not cand_offs:
+                continue
+            for off in cand_offs:
+                lr = line_repl.setdefault(off, {})
+                lines = by_off[off].decode('cp932').split('\n')
+                pos = 0
+                ok = True
+                for jline in jp_lines:
+                    while pos < len(lines) and _norm(lines[pos]) != _norm(jline):
+                        pos += 1
+                    if pos >= len(lines):
+                        ok = False
+                        break
+                    if pos in lr and lr[pos] != pl:
+                        skipped.append((jp, src,
+                                        f'konflikt: linia {pos} wpisu '
+                                        f'{off:#x} nadpisana'))
+                        ok = False
+                        break
+                    lr[pos] = pl
+                    pos += 1
+                if ok:
+                    applied += 1
+
+    # rebuild every touched pool string
+    for off, lr in line_repl.items():
+        text = by_off[off].decode('cp932')
+        new_text = _apply_to_pool_string(text, lr)
+        try:
+            body = new_text.encode('cp932')
+        except UnicodeEncodeError:
+            skipped.append((text[:40], 'line-wise',
+                            'zestawienie linii niekodowalne cp932'))
+            continue
+        replace[off] = body
+
+    if not replace:
+        log(f'COMPDATA: nothing to change ({len(entries)} entries checked)')
+        return None, {'applied': 0, 'skipped': skipped}
+
+    new_rec, plan = cpool.repack(rec, replace)
+    grown = sum(len(b) - len(by_off[off])
+                for off, b in replace.items())
+    log(f'COMPDATA: {applied} pool string(s) written (+{grown} B), '
+        f'pool ends {plan["end"]:#x}, {plan["free"]} B free')
+
+    blob = banlz.compress_record(new_rec)
+    # readback: decompress what we will write and compare to the record
+    chk = list(banlz.decompress_all(blob))
+    if not chk or bytes(chk[0][1]) != new_rec:
+        raise SystemExit('COMPDATA readback failed after recompress')
+    log(f'COMPDATA: recompressed {len(compdata_blob)} -> {len(blob)} B '
+        f'(greedy), readback OK')
+    info = {'applied': applied, 'skipped': skipped,
+            'grown': grown, 'free': plan['free'],
+            'new_size': len(blob)}
+    return blob, info
+
+
+if __name__ == '__main__':
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--compdata', type=Path,
+                    default=HERE / 'local' / 'inputs' / 'data' / 'compdata.bn')
+    ap.add_argument('--md-dir', type=Path,
+                    default=HERE / 'translations' / 'pl1' / 'PL' / 'widoki')
+    ap.add_argument('--out', type=Path)
+    args = ap.parse_args()
+
+    files = [args.md_dir / n for n in
+             ('03_roboty.md', '04_bronie.md', '05_umiejetnosci.md',
+              '07_przedmioty.md', '08_interfejs.md')]
+    entries = collect_entries(files)
+    print(f'{len(entries)} filled PL entries from COMPDATA-bound views')
+    blob = args.compdata.read_bytes()
+    new, info = apply_compdata(blob, entries)
+    for jp, src, why in info['skipped'][:20]:
+        print(f'  skip [{src}] {jp[:40]!r}: {why}')
+    if new is not None and args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_bytes(new)
+        print(f'wrote {args.out} ({len(new)} B)')
