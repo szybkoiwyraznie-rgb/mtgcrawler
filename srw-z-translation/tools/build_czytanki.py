@@ -4,9 +4,10 @@
     python tools/build_czytanki.py                    # -> build/czytanki/srwz_czytanki_PL_v1.0.zip
     python tools/build_czytanki.py --out FOLDER --version 1.1
 
-Pięć plików, tak jak w ostatnim wydaniu OE (v4.16):
+Sześć plików, układ jak w OE/Y plus osobne teksty systemowe:
   README.md                        zakres, zasady odczytu, spis misji
-  srwz_scenariusz_PL.md            cały przetłumaczony scenariusz w jednym pliku
+  srwz_scenariusz_PL.md            scenariusz fabularny (bez wstawek technicznych)
+  srwz_system_i_samouczki.md       teksty systemowe, zapowiedzi i samouczki
   srwz_mech_catalog_PL.md          katalog maszyn: parametry, ruch, uzbrojenie
   srwz_pilot_catalog_PL.md         katalog postaci: parametry, umiejętności, Duchy
   srwz_mission_deployments.md      pod każdą misją: grupy, karty maszyn i pilotów, hasła, serie
@@ -164,9 +165,17 @@ class Book:
             s['part'] = f', część {"abc".index(m[1]) + 1}' if m else ''
         return out
 
+    def extra(self, s):
+        """Teksty systemowe i samouczki idą do osobnego pliku, nie do scenariusza."""
+        return s['n'] == 1 or 'samouczek' in s['route']
+
+    def hero(self, s):
+        """W Czytance $n/$F to Setsuko tylko w jej prologu; wszędzie indziej Rand."""
+        return 'Setsuko' if 'Setsuko' in s['route'] and 'prolog' in s['route'] else 'Rand'
+
     def heading(self, s):
         if s['ep'] is None:
-            return 'Teksty systemowe i zapowiedzi' if s['n'] == 1 else f"Samouczek ({s['file'][:-4]})" if 'samouczek' in s['route'] else s['route']
+            return 'Teksty systemowe i zapowiedzi' if s['n'] == 1 else 'Samouczek' if 'samouczek' in s['route'] else s['route']
         if 'samouczek' in s['route']:
             return f"Samouczek: {s['title']}"
         r = s['route']
@@ -174,75 +183,180 @@ class Book:
                'Gallia, ' if r == 'Gallia' else 'ścieżka A, ' if r.startswith('ścieżka A') else
                'ścieżka B, ' if r.startswith('ścieżka B') else 'ZEUTH, ' if r.startswith('ZEUTH') else 'ZAFT, ' if r.startswith('ZAFT') else '')
         if 'wybór' in r or 'rozgałęzienia' in r:
-            return f"Rozgałęzienie po odcinku {s['ep']} — {s['title']} ({s['file'][:-4]})"
+            return f"Rozgałęzienie po odcinku {s['ep']} — {s['title']}"
         return f"{who}odcinek {s['ep']}{s['part']} — {s['title']}"
 
-    def say(self, text):
+    def say(self, text, s=None):
         for a, b in TOKENS.items():
             text = text.replace(a, b)
+        if s:
+            text = text.replace('{bohater}', self.hero(s))
         return re.sub(r'《(.*?)》', r'*\1*', re.sub(r'<-?\d+>', '', text)).replace('\n', ' ').strip()
 
+    def line(self, s, e, data, quote=False):
+        """Jedna kwestia: `**Imię:** tekst` albo cytat warunkowy."""
+        off = s['off'].get(e['n'])
+        who = e['meta'].get('mówi', '').strip()
+        full = data['mowcy'].get(str(off), '')
+        name = '???' if who == '？？？' else TOKENS.get(who) or (self.person(who, full) if who else '')
+        if name == '{bohater}':
+            name = self.hero(s)
+        if not e['pl']:
+            text = f'**{name}:** *(brak przekładu)*'
+            return text if not quote else '> ' + text, False
+        pl = self.say(e['pl'], s)
+        opts = re.findall(r'「([^」]*)」', pl)
+        if len(opts) > 1:
+            rows = [f'**{name or "Wybór"}:**'] + [f'- {o}' for o in opts]
+            if quote:
+                rows = ['> ' + r for r in rows]
+            return '\n'.join(rows), True
+        if e['label'] == 'Narracja' or e['jp'].startswith('（'):
+            pl = pl.strip('（）')
+            text = f'**{name}:** *({pl.replace("*", "")})*' if name else pl
+        else:
+            text = f'**{name}:** {pl}' if name else pl
+        return ('> ' + text if quote else text), True
+
+    def place(self, cap):
+        return (self.v.find(cap) or cap).strip('–～- ')
+
+    def scene_body(self, s):
+        """Jedna misja: przerywniki z podpisami miejsc, mapa, dialogi warunkowe."""
+        data = self.d['sceny'][str(s['rec'])]
+        mowa, cond = data.get('mowa', {}), set(data.get('warunkowe', []))
+        first_type1 = min((g for t, g in mowa.values() if t == 1), default=None)
+        cond.discard(first_type1)
+        rows = []
+        for e in s['items']:
+            off = s['off'].get(e['n'])
+            typ, grupa = mowa.get(str(off), [None, None])
+            jp = e['jp']
+            if typ == 0 and '「' not in jp and '（' not in jp:
+                kind = 'skip'
+            elif typ == 1 and grupa in cond:
+                kind = 'cond'
+            elif typ == 1:
+                kind = 'map'
+            else:
+                kind = 'story'
+            rows.append((off if off is not None else 10 ** 9, kind, grupa, e))
+        map_off = [o for o, k, _, _ in rows if k in ('map', 'cond')]
+        missing = count = 0
+
+        def take(e, quote=False):
+            nonlocal missing, count
+            text, ok = self.line(s, e, data, quote=quote)
+            missing += not ok
+            count += ok
+            return text
+
+        def note(e):
+            nonlocal missing, count
+            count += bool(e['pl'])
+            missing += not e['pl']
+
+        def render(chunk, cap_lo, cap_hi):
+            caps = [c for c in data['podpisy'] if cap_lo <= c[0] <= cap_hi]
+            near, out = [], []
+            for off, kind, grupa, e in chunk:
+                while caps and caps[0][0] < off:
+                    near and out.append('\n'.join(near) + '\n')
+                    near = []
+                    out.append(f"### {self.place(caps.pop(0)[1])}\n")
+                if kind == 'skip':
+                    note(e)
+                else:
+                    near.append(take(e, quote=(kind == 'cond')))
+            near and out.append('\n'.join(near) + '\n')
+            while caps:
+                out.append(f"### {self.place(caps.pop(0)[1])}\n")
+            return out
+
+        if not map_off:
+            return render(rows, 0, 10 ** 9), count, missing
+        first_map, last_map = min(map_off), max(map_off)
+        before = [(o, k, g, e) for o, k, g, e in rows if o < first_map]
+        maps = [(o, k, g, e) for o, k, g, e in rows if first_map <= o <= last_map]
+        after = [(o, k, g, e) for o, k, g, e in rows if o > last_map]
+        conds = [(o, k, g, e) for o, k, g, e in maps if k == 'cond']
+        first_cond = min((o for o, k, _, _ in conds), default=None)
+        mand_pre = [(o, k, g, e) for o, k, g, e in maps if k != 'cond' and (first_cond is None or o < first_cond)]
+        mand_post = [(o, k, g, e) for o, k, g, e in maps if k != 'cond' and first_cond is not None and o >= first_cond]
+        out = render(before, 0, first_map - 1)
+        if maps:
+            out.append('### Mapa taktyczna\n')
+            out += render(mand_pre, first_map, (first_cond - 1) if first_cond is not None else last_map)
+            if conds:
+                out += ['#### Dialogi warunkowe\n',
+                        'Kwestie zależne od przebiegu walki (starcie konkretnych jednostek, zestrzelenie i podobne). '
+                        'W tej sekcji nie ma kolejności gry — każde zdarzenie jest osobnym blokiem.\n']
+                by = defaultdict(list)
+                for row in conds:
+                    by[row[2]].append(row)
+                for g in sorted(by):
+                    out += render(by[g], 1, 0)          # bez podpisów miejsc — to dymki z bitwy
+            out += render(mand_post, first_cond or first_map, last_map)
+        out += render(after, last_map + 1, 10 ** 9)
+        return out, count, missing
+
     def scenario(self):
-        done = [s for s in self.scenes if s['full']]
-        out = [f'# Super Robot Wars Z — scenariusz do czytania ({TEXTS.name.upper()})\n', f'*{len(done)} scen · Czytanki v{self.version}*\n',
-               'Cały scenariusz w jednym pliku; zestawienie jednostek i profili jest w osobnym pliku `srwz_mission_deployments.md`. '
+        story_scenes = [s for s in self.scenes if s['full'] and not self.extra(s)]
+        out = [f'# Super Robot Wars Z — scenariusz do czytania ({TEXTS.name.upper()})\n',
+               f'*{len(story_scenes)} scen · Czytanki v{self.version}*\n',
+               'Scenariusz fabularny w jednym pliku. Teksty systemowe i samouczki są w `srwz_system_i_samouczki.md`, '
+               'zestawienie jednostek w `srwz_mission_deployments.md`. '
                'Narracje otwierające gry stoją przed pierwszym odcinkiem każdej trasy.\n',
-               '**Uwaga dla czytelnika:** sceny i dialogi sytuacyjne stoją w kolejności danych gry. Kwestie zależne od wyborów gracza, '
-               'składu oddziału albo przebiegu walki są podane razem, bez warunków, bo dane ich nie opisują. '
-               '`{bohater}` to imię postaci gracza, a `[nazwa oddziału]` nazwa, którą gracz nadał oddziałowi.\n', '---\n']
+               '**Uwaga dla czytelnika:** dialogi przerywników i obowiązkowe kwestie z mapy stoją w kolejności danych gry. '
+               'Dialogi warunkowe (walka dwóch jednostek, zestrzelenie i podobne) są zebrane w sekcji *Dialogi warunkowe* '
+               'w środku odcinka, bez kolejności wewnątrz sekcji, bo dane nie podają wyzwalacza. '
+               'W prologu Setsuko imię bohatera to Setsuko; we wszystkich pozostałych misjach — Rand. '
+               '`[nazwa oddziału]` to nazwa, którą gracz nadał oddziałowi.\n', '---\n']
         story = defaultdict(list)
         for e in self.v.of('00_narracje_prologu.md'):
             m = re.search(r'\(vpro (\d+)\)', e['meta'].get('źródło', ''))
             story[int(m[1])].append(e['pl'])
         count = missing = 0
         for s in self.scenes:
-            if not s['full']:
+            if not s['full'] or self.extra(s):
                 continue
             out.append(f"# {self.heading(s)}\n")
-            out.append(f"*{s['route'][:1].upper() + s['route'][1:]} · {s['file']}*\n")
             for k in PROLOGUE.get(s['file'], ()):
                 out += ['## Narracja otwierająca\n'] + prose(story.pop(k))
-            data = self.d['sceny'][str(s['rec'])]
-            caps, near = list(data['podpisy']), []
-            for e in s['items']:
-                off = s['off'].get(e['n'])
-                while caps and off is not None and caps[0][0] < off:
-                    c = caps.pop(0)[1]
-                    pl = (self.v.find(c) or c).strip('–～- ')
-                    near and out.append('\n'.join(near) + '\n')
-                    near = []
-                    out.append(f'### {pl}\n')
-                who = e['meta'].get('mówi', '').strip()
-                full = data['mowcy'].get(str(off), '')
-                name = '???' if who == '？？？' else TOKENS.get(who) or (self.person(who, full) if who else '')
-                if not e['pl']:
-                    missing += 1
-                    near.append(f'**{name}:** *(brak przekładu)*')
-                    continue
-                pl, count = self.say(e['pl']), count + 1
-                opts = re.findall(r'「([^」]*)」', pl)
-                if len(opts) > 1:
-                    near.append(f'**{name or "Wybór"}:**')
-                    near += [f'- {o}' for o in opts]
-                elif e['label'] == 'Narracja' or e['jp'].startswith('（'):
-                    pl = pl.strip('（）')
-                    near.append(f'**{name}:** *({pl.replace("*", "")})*' if name else pl)
-                else:
-                    near.append(f'**{name}:** {pl}' if name else pl)
-            near and out.append('\n'.join(near) + '\n')
+            body, n, m = self.scene_body(s)
+            out += body
+            count, missing = count + n, missing + m
             out.append('---\n')
         out += ['# Pozostałe narracje\n', 'Teksty przerywników między odcinkami, w kolejności danych gry. '
                 'Dane nie mówią, po którym odcinku gra je pokazuje, więc stoją tu osobno.\n']
         for k in sorted(story):
             out += [f'## Narracja {k}\n'] + prose(story[k])
         out.append('---\n')
-        rest = [s for s in self.scenes if not s['full']]
+        rest = [s for s in self.scenes if not s['full'] and not self.extra(s)]
         if rest:
             out += ['# Czego jeszcze nie ma w scenariuszu\n',
                     'Te sceny nie mają kompletnego przekładu, więc nie wchodzą do tego wydania.\n',
                     '\n'.join(f"- {self.heading(s)}: {s['filled']} z {s['all']} kwestii" for s in rest) + '\n',
                     *([f'Gra zawiera też {204 - len(self.scenes)} dalszych scen, których tłumacz jeszcze nie oddał.\n'] if len(self.scenes) < 204 else [])]
-        self.stat = dict(sceny=len(done), kwestie=count, braki=missing)
+        self.stat = dict(sceny=len(story_scenes), kwestie=count, braki=missing)
+        return '\n'.join(out)
+
+    def extras(self):
+        """Teksty systemowe, zapowiedzi i samouczki — poza scenariuszem fabularnym."""
+        rows = [s for s in self.scenes if s['full'] and self.extra(s)]
+        out = [f'# Super Robot Wars Z — teksty systemowe i samouczki ({TEXTS.name.upper()})\n',
+               f'*{len(rows)} scen · Czytanki v{self.version}*\n',
+               'Menu, zapowiedzi i samouczki gry. Nie są częścią scenariusza fabularnego.\n', '---\n']
+        n = m = 0
+        for s in rows:
+            out.append(f"# {self.heading(s)}\n")
+            body, a, b = self.scene_body(s)
+            out += body
+            n, m = n + a, m + b
+            out.append('---\n')
+        self.stat['system'] = n
+        self.stat['braki'] += m
+        self.stat['kwestie'] += n
         return '\n'.join(out)
 
     # ------------------------------------------------------------- karty
@@ -492,12 +606,13 @@ class Book:
         return '\n'.join(out)
 
     def readme(self, nm, np):
-        done, rest = [s for s in self.scenes if s['full']], [s for s in self.scenes if not s['full']]
+        done, rest = [s for s in self.scenes if s['full'] and not self.extra(s)], [s for s in self.scenes if not s['full']]
         gaps = ', '.join(f'{k}: {len(v)}' for k, v in sorted(self.gaps.items()))
         return '\n'.join((
             f'# Czytanki SRW Z — zwrotka {TEXTS.name.upper()}, wydanie v{self.version}\n',
-            f"Skład i układ są takie jak w Czytankach SRW OE i SRW Y. Wydanie obejmuje {self.stat['sceny']} scen z kompletnym przekładem ({self.stat['kwestie']} kwestii).\n",
-            '- [srwz_scenariusz_PL.md](srwz_scenariusz_PL.md) — cały scenariusz w jednym pliku',
+            f"Skład i układ są takie jak w Czytankach SRW OE i SRW Y. Wydanie obejmuje {self.stat['sceny']} scen fabularnych z kompletnym przekładem ({self.stat['kwestie']} kwestii).\n",
+            '- [srwz_scenariusz_PL.md](srwz_scenariusz_PL.md) — scenariusz fabularny',
+            '- [srwz_system_i_samouczki.md](srwz_system_i_samouczki.md) — teksty systemowe, zapowiedzi i samouczki',
             f'- [srwz_mech_catalog_PL.md](srwz_mech_catalog_PL.md) — katalog maszyn ({nm})',
             f'- [srwz_pilot_catalog_PL.md](srwz_pilot_catalog_PL.md) — katalog postaci ({np})',
             f"- [srwz_mission_deployments.md](srwz_mission_deployments.md) — zestawienie jednostek i profili pod misjami ({self.stat['jednostki']} wpisów jednostek)\n",
@@ -513,7 +628,8 @@ PROLOGUE = {'stg_001.bin': (1,), 'stg_010.bin': (2,)}
 
 def build(version):
     b = Book(version)
-    files = {'srwz_scenariusz_PL.md': b.scenario(), 'srwz_mech_catalog_PL.md': b.mech_catalog(),
+    files = {'srwz_scenariusz_PL.md': b.scenario(), 'srwz_system_i_samouczki.md': b.extras(),
+             'srwz_mech_catalog_PL.md': b.mech_catalog(),
              'srwz_pilot_catalog_PL.md': b.pilot_catalog(), 'srwz_mission_deployments.md': b.deployments()}
     files['README.md'] = b.readme(len(b.real_mechs()), len(b.real_pilots()))
     # litery i cyfry pełnej szerokości mają sens tylko w grze

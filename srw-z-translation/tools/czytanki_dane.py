@@ -2,6 +2,7 @@
 """Odczyt danych do Czytanek SRW Z z oryginalnego ISO (tylko do odczytu).
 
     python tools/czytanki_dane.py --iso "SRWZ.iso"        # -> data/czytanki-dane.json
+    python tools/czytanki_dane.py --stage STAGE.BIN       # dopisz indeks dymków do istniejącego json
 
 Wynik to same liczby, japońskie nazwy i numery, bez plików gry. Generator Czytanek
 (``build_czytanki.py``) działa potem bez ISO. Układ rekordów zmierzony 2026-12-31
@@ -52,6 +53,46 @@ import srwz_disc as disc                                              # noqa: E4
 MECH, PILOT = 0x4CAE4, 0x2160
 ROWS, GUNS = 0x2A430, 0x328A0
 SKILLS, SPIRITS = 0x2FB470, 0x2FBD10       # tablice w programie (48 B i 16 B na wpis)
+
+
+def talk_index(rec: bytes) -> tuple[dict, list[int]]:
+    """Polecenia dialogu w rekordzie sceny: offset napisu -> [typ, grupa].
+
+    Typ 1 to dymek na mapie bitwy, typ 2 — przerywnik, typ 0 — hasło albo krótka
+    odpowiedź. Grupa rośnie po znaczniku 0x4B (koniec zdarzenia). Grupy mapy
+    z najwyżej czterema kwestiami typu 1 traktujemy jako warunkowe (starcie,
+    zestrzelenie); dokładnego wyzwalacza dane nie podają.
+    """
+    texts = {o: t.decode('cp932') for o, t, _ in sb.stage_strings(rec)}
+    talks = []
+    for at in range(0, len(rec) - 31, 16):
+        w = struct.unpack_from('<8I', rec, at)
+        if w[0] > 4 or w[5] or not w[4]:
+            continue
+        o = w[4] - sb.STAGE_BASE
+        if 0 <= o < len(rec) and o in texts and '\n' in texts[o]:
+            talks.append((at, w[0], o))
+    if not talks:
+        return {}, []
+    ends = []
+    for at in range(talks[0][0], talks[-1][0] + 64, 16):
+        if at + 16 <= len(rec) and struct.unpack_from('<4I', rec, at) == (0x4B, 0, 0, 0):
+            ends.append(at)
+    out, grupa, te, sizes = {}, 0, 0, defaultdict(int)
+    seen = set()
+    for at, typ, o in talks:
+        if o in seen:
+            continue
+        while te < len(ends) and ends[te] < at:
+            grupa += 1
+            te += 1
+        out[o] = [typ, grupa]
+        seen.add(o)
+        if typ == 1:
+            sizes[grupa] += 1
+    # Pierwsza grupa mapy to zwykle wstęp do bitwy, nawet gdy jest krótka.
+    start = min(sizes, default=None)
+    return out, sorted(g for g, n in sizes.items() if n <= 4 and g != start)
 
 
 def deployment(d: bytes) -> list[list[dict]]:
@@ -129,11 +170,30 @@ def abilities(comp: bytes, get) -> dict:
                 overskill={n: [text(0x4C944), text(0x4CA90 + 4 * n)] for n in range(1, 15)})
 
 
+def refresh_talks(stage: Path, dst: Path):
+    """Dopisz indeks dymków z gotowego STAGE.BIN, bez reszty ISO."""
+    data = json.loads(dst.read_text(encoding='utf-8'))
+    for n, rec in enumerate(sb.Archive(stage.read_bytes()).recs):
+        mowa, warunek = talk_index(rec)
+        s = data['sceny'].setdefault(str(n), {})
+        s['mowa'] = {str(o): v for o, v in mowa.items()}
+        s['warunkowe'] = warunek
+    dst.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    nmap = sum(1 for s in data['sceny'].values() for t, _ in s.get('mowa', {}).values() if t == 1)
+    print(dst, dst.stat().st_size, 'B; dymki na mapie', nmap)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--iso', required=True)
+    ap.add_argument('--iso')
+    ap.add_argument('--stage', type=Path, help='tylko odśwież indeks dymków z STAGE.BIN')
     ap.add_argument('--out', default=HERE.parent / 'data/czytanki-dane.json', type=Path)
     a = ap.parse_args()
+    if a.stage:
+        refresh_talks(a.stage, a.out)
+        return
+    if not a.iso:
+        raise SystemExit('podaj --iso albo --stage')
     d = disc.Disc(a.iso)
     elf = d.check()
     comp = bytes(next(iter(banlz.decompress_all(d.read('DATA/COMPDATA.BN'))))[1])
@@ -195,7 +255,9 @@ def main():
                 if len(own) == 1:
                     who[off] = [t.split('\n')[0], own.pop()]
         waves = deployment(rec)
-        out['sceny'][n] = dict(podpisy=caps, mowcy=who, fale=waves, trudnosc=difficulty(rec, len(waves)) if waves else [])
+        mowa, warunek = talk_index(rec)
+        out['sceny'][n] = dict(podpisy=caps, mowcy=who, fale=waves, trudnosc=difficulty(rec, len(waves)) if waves else [],
+                               mowa={str(o): v for o, v in mowa.items()}, warunkowe=warunek)
     owners = defaultdict(set)                 # zostają tylko imiona, które nosi więcej niż jedna osoba
     for s in out['sceny'].values():
         for alias, full in s['mowcy'].values():

@@ -112,7 +112,8 @@ class Czytanki(unittest.TestCase):
 
     def test_sklad_jak_w_OE(self):
         self.assertEqual(sorted(self.files), ['README.md', 'srwz_mech_catalog_PL.md', 'srwz_mission_deployments.md',
-                                              'srwz_pilot_catalog_PL.md', 'srwz_scenariusz_PL.md'])
+                                              'srwz_pilot_catalog_PL.md', 'srwz_scenariusz_PL.md',
+                                              'srwz_system_i_samouczki.md'])
 
     def test_bez_japonskiego_i_surowych_kodow(self):
         for n, t in self.files.items():
@@ -122,6 +123,35 @@ class Czytanki(unittest.TestCase):
     def test_wszystkie_kwestie_wydanych_scen(self):
         self.assertEqual(self.book.stat['braki'], 0)
         self.assertEqual(self.book.stat['kwestie'], sum(s['all'] for s in self.book.scenes if s['full']))
+
+    def test_scenariusz_bez_wstawek_technicznych(self):
+        t = self.files['srwz_scenariusz_PL.md']
+        self.assertNotRegex(t, r'stg_\S+\.bin')
+        self.assertNotIn('*Setsuko (prolog)', t)
+        self.assertIn('# Teksty systemowe i zapowiedzi', self.files['srwz_system_i_samouczki.md'])
+        self.assertNotIn('# Teksty systemowe i zapowiedzi', t)
+        self.assertIn('Samouczek', self.files['srwz_system_i_samouczki.md'])
+
+    def test_bohater_setsuko_w_prologu_reszta_rand(self):
+        t = self.files['srwz_scenariusz_PL.md']
+        prolog = t.split('# Rand, odcinek 1')[0]
+        self.assertIn('**Setsuko:**', prolog)
+        self.assertNotIn('{bohater}', prolog)
+        rest = t.split('# Rand, odcinek 1', 1)[1]
+        self.assertIn('**Rand:**', rest)
+        self.assertNotIn('**Setsuko:**', rest.split('# ')[0])  # pierwsza misja Randa
+
+    def test_mapa_taktyczna_i_dialogi_warunkowe(self):
+        t = self.files['srwz_scenariusz_PL.md']
+        self.assertIn('### Mapa taktyczna', t)
+        self.assertIn('#### Dialogi warunkowe', t)
+        self.assertIn('\n> **', t)
+        first = t.split('# Setsuko, odcinek 1', 1)[1].split('\n# ', 1)[0]
+        self.assertLess(first.index('### Mapa taktyczna'), first.index('#### Dialogi warunkowe'))
+        self.assertIn('### ', first.split('#### Dialogi warunkowe', 1)[1])  # przerywnik po mapie
+        # krótki wstęp mapy nie jest wrzucany do warunkowych (inaczej sekcja stałaby na starcie bitwy)
+        self.assertNotIn('### Mapa taktyczna\n\n#### Dialogi warunkowe', t)
+        self.assertNotIn('{bohater}', t)
 
     def test_uzbrojenie_wedlug_tablicy_gry(self):
         """Przypisanie „po kolei” myliło się u 395 maszyn; te trzy to wykrywają."""
