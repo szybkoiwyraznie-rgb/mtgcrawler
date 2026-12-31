@@ -39,8 +39,10 @@ i porównany z ekranami gry (Gunleon, Gundam X Divider, Gachico, Rand, Garrod):
     liście *0x5952d8 z gettera nakładki +0xB0), typ 5 to bitwa na mapie. Przerywniki 17 przed
     pierwszym 5 to otwarcie (Rand odc. 1: bazar id 1, potem mapa, potem id 2).
   wstęp mapy: pierwszy jal 0x17a960 w nakładce (start_event) ze skryptem VM; op 15 to numer
-    zdarzenia = grupa dymków. Rand odc. 1: mapy 0–2 aż do „解体だ！！”. Reszta typu 1 to
-    dialogi warunkowe (dołączenie, starcie, zestrzelenie).
+    zdarzenia = grupa dymków. Rand odc. 1: mapy 0–2 aż do „解体だ！！”.
+  koniec mapy: w skrypcie start_event, który ma op 31 (stan zwycięstwa, ELF 0x177b60),
+    op 15 po ostatniej komendzie ≥5000 (animacja walki). Rand odc. 1: grupy 7–9
+    (Crusher → Czarny Krzyż Południa). Reszta typu 1 to dialogi warunkowe.
 """
 from __future__ import annotations
 
@@ -71,10 +73,11 @@ def talk_index(rec: bytes) -> tuple[dict, list[int]]:
 
     Typ 1 to dymek na mapie bitwy, typ 2 — przerywnik, typ 0 — hasło albo krótka
     odpowiedź. Grupa rośnie po znaczniku 0x4B (koniec zdarzenia). Wstęp bitwy to
-    grupy z pierwszego start_event (0x17a960) w nakładce; reszta typu 1 to
+    grupy z pierwszego start_event (0x17a960) w nakładce; koniec mapy — op 15
+    po ost. komendzie ≥5000 w skrypcie z op 31 (zwycięstwo). Reszta typu 1 to
     dialogi warunkowe (dołączenie, starcie, zestrzelenie). Bez start_event:
-    pierwsza grupa mapy zostaje wstępem, a grupy z najwyżej czterema kwestiami
-    typu 1 — warunkowymi. Dokładnego wyzwalacza dane nie podają.
+    pierwsza grupa mapy zostaje wstępem,
+    a grupy z najwyżej czterema kwestiami typu 1 — warunkowymi.
     """
     texts = {o: t.decode('cp932') for o, t, _ in sb.stage_strings(rec)}
     talks = []
@@ -104,10 +107,11 @@ def talk_index(rec: bytes) -> tuple[dict, list[int]]:
         if typ == 1:
             sizes[grupa] += 1
     intro = set(_intro_maps(rec))
+    end = set(_ending_maps(rec)) - intro
     if intro:
-        return out, sorted(g for g in sizes if g not in intro)
+        return out, sorted(g for g in sizes if g not in intro and g not in end)
     start = min(sizes, default=None)
-    return out, sorted(g for g, n in sizes.items() if n <= 4 and g != start)
+    return out, sorted(g for g, n in sizes.items() if n <= 4 and g != start and g not in end)
 
 
 def _simm(w):
@@ -153,6 +157,50 @@ def _intro_maps(rec: bytes) -> list[int]:
                 if maps:
                     return maps
     return []
+
+
+def _ending_maps(rec: bytes) -> list[int]:
+    """Op 15 na końcu skryptu ze zwycięstwem (op 31): po ostatniej komendzie ≥5000.
+
+    Interpreter 0x176c80: op 31 ustawia stan bitwy na 2 (ELF 0x177b60). Rec 13
+    skrypt 0x3d50 gra 4–9, a po animacji 5000+ zostaje 7, 8, 9 (Crusher →
+    Czarny Krzyż). Kolejność jak w skrypcie, bez powtórzeń.
+    """
+    reg, out, have = {}, [], set()
+    for o in range(0, min(len(rec), 0x2000) - 4, 4):
+        w = struct.unpack_from('<I', rec, o)[0]
+        op, rs, rt = w >> 26, w >> 21 & 31, w >> 16 & 31
+        imm = _simm(w)
+        if op == 15:
+            reg[rt] = (w & 0xFFFF) << 16
+        elif op == 9 and rs in reg:
+            reg[rt] = reg[rs] + imm
+        elif op == 9 and rs == 0:
+            reg[rt] = imm
+        elif w == START_EVENT:
+            a0 = reg.get(4)
+            if not a0 or not (sb.STAGE_BASE <= a0 < sb.STAGE_BASE + len(rec)):
+                continue
+            ops, start = [], a0 - sb.STAGE_BASE
+            for at in range(start, min(len(rec) - 15, start + 0x2000), 16):
+                ww = struct.unpack_from('<4I', rec, at)
+                ops.append(ww)
+                if ww[0] == 11 and ww[1] == 0:
+                    break
+            if not any(x[0] == 31 for x in ops):
+                continue
+            last_hi = max((i for i, x in enumerate(ops) if x[0] >= 5000), default=-1)
+            for x in ops[last_hi + 1:]:
+                if x[0] == 15 and x[1] < 64 and x[2] == 0 and x[1] not in have:
+                    have.add(x[1])
+                    out.append(x[1])
+    return out
+
+
+def ending_groups(rec: bytes) -> list[int]:
+    """Grupy dymków końca mapy, bez wstępu bitwy."""
+    intro = set(_intro_maps(rec))
+    return [g for g in _ending_maps(rec) if g not in intro]
 
 
 def _thunk_va(rec: bytes, off: int) -> int | None:
@@ -383,6 +431,7 @@ def refresh_talks(stage: Path, dst: Path):
         s['mowa'] = {str(o): v for o, v in mowa.items()}
         s['warunkowe'] = warunek
         s['otwarcie'] = opening_groups(rec, mowa)
+        s['zakonczenie'] = ending_groups(rec)
         s['gracz'] = player_units(rec)
     dst.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     nmap = sum(1 for s in data['sceny'].values() for t, _ in s.get('mowa', {}).values() if t == 1)
@@ -464,7 +513,8 @@ def main():
         mowa, warunek = talk_index(rec)
         out['sceny'][n] = dict(podpisy=caps, mowcy=who, fale=waves, trudnosc=difficulty(rec, len(waves)) if waves else [],
                                mowa={str(o): v for o, v in mowa.items()}, warunkowe=warunek,
-                               otwarcie=opening_groups(rec, mowa), gracz=player_units(rec))
+                               otwarcie=opening_groups(rec, mowa), zakonczenie=ending_groups(rec),
+                               gracz=player_units(rec))
     owners = defaultdict(set)                 # zostają tylko imiona, które nosi więcej niż jedna osoba
     for s in out['sceny'].values():
         for alias, full in s['mowcy'].values():

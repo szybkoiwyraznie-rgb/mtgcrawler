@@ -236,11 +236,10 @@ class Book:
         JT 0x434140; Rand odc. 1: bazar id 1, potem Geraba na mapie, potem id 2).
         Podpisy ～…～ zostają na swoich offsetach, więc kolejny etap przerywnika
         (aukcja Garroda) ma własny nagłówek. Wstęp mapy to grupy spoza
-        ``warunkowe`` (pierwszy start_event nakładki); reszta dymków typu 1 idzie
-        do dialogów warunkowych jako osobne bloki, bez cytowania. Zejście z mapy
-        (przerywnik 17 po typie 5) znów dostaje nagłówek miejsca — ten sam, co
-        ostatni podpis, gdy w zejściu nie ma nowego ～…～ (Rand odc. 1: bazar,
-        od podziękowania Mel).
+        ``warunkowe`` (pierwszy start_event nakładki); ``zakonczenie`` to op 15
+        po ost. komendzie ≥5000 w skrypcie z op 31 (zwycięstwo). Stoi po
+        warunkowych, jeszcze na mapie, pod ``#### Zakończenie mapy``. Zejście
+        (przerywnik 17 po typie 5): własny ～…～ albo ``### Koniec mapy taktycznej``.
         """
         data = self.d['sceny'][str(s['rec'])]
         mowa, cond = data.get('mowa', {}), set(data.get('warunkowe', []))
@@ -248,12 +247,13 @@ class Book:
         cond.discard(first_type1)
         missing = count = 0
         out, near = [], []
-        map_on = seen_cond = dumped = post_on = False
-        last_place = None
-        pending = defaultdict(list)
+        map_on = seen_cond = dumped = post_on = ended = False
+        pending, end_lines = defaultdict(list), defaultdict(list)
         caps = list(data['podpisy'])
         open_list = list(data.get('otwarcie', []))
         opening = set(open_list)
+        end_list = list(data.get('zakonczenie', []))
+        ending = set(end_list)
 
         def tg(e):
             off = s['off'].get(e['n'])
@@ -284,21 +284,38 @@ class Book:
                 out.append('\n'.join(pending[g]) + '\n')
             dumped = True
 
+        def dump_ending():
+            nonlocal ended
+            dump_cond()
+            if ended:
+                return
+            ended = True
+            blocks = ['\n'.join(end_lines[g]) + '\n' for g in end_list if end_lines.get(g)]
+            if not blocks:
+                return
+            flush()
+            out.append('#### Zakończenie mapy\n')
+            out.extend(blocks)
+
         def emit(e, *, map_ok=True):
-            nonlocal map_on, seen_cond, last_place, post_on
+            nonlocal map_on, seen_cond, post_on
             off, typ, g = tg(e)
             skip = typ == 0 and '「' not in e['jp'] and '（' not in e['jp']
             is_cond = typ == 1 and g in cond
+            will_post = map_on and typ in (0, 2) and g not in opening and not post_on
             cap_here = False
             while caps and off is not None and caps[0][0] <= off:
-                if map_on:
+                if will_post:
+                    dump_ending()
+                elif map_on:
                     dump_cond()
                 flush()
-                last_place = self.place(caps.pop(0)[1])
-                out.append(f"### {last_place}\n")
+                out.append(f"### {self.place(caps.pop(0)[1])}\n")
                 cap_here = True
             if is_cond:
                 seen_cond = True
+                return
+            if typ == 1 and g in ending:
                 return
             if map_ok and typ == 1 and not map_on:
                 flush()
@@ -306,11 +323,12 @@ class Book:
                 map_on = True
             if seen_cond:
                 dump_cond()
-            if map_on and typ in (0, 2) and g not in opening and not post_on:
+            if will_post:
                 post_on = True
-                if not cap_here and last_place:
+                dump_ending()
+                if not cap_here:
                     flush()
-                    out.append(f"### {last_place}\n")
+                    out.append('### Koniec mapy taktycznej\n')
             if skip:
                 count += bool(e['pl'])
                 missing += not e['pl']
@@ -322,6 +340,8 @@ class Book:
             skip = typ == 0 and '「' not in e['jp'] and '（' not in e['jp']
             if not skip and typ == 1 and g in cond:
                 pending[g].append(take(e))
+            elif not skip and typ == 1 and g in ending:
+                end_lines[g].append(take(e))
 
         for g in open_list:
             for e in s['items']:
@@ -332,7 +352,7 @@ class Book:
             if tg(e)[2] in opening:
                 continue
             emit(e)
-        dump_cond()
+        dump_ending()
         flush()
         while caps:
             out.append(f"### {self.place(caps.pop(0)[1])}\n")
@@ -350,7 +370,8 @@ class Book:
                'strumień poleceń nakładki, nie kolejność bloków w pliku. '
                'Kolejny etap przerywnika — zmiana miejsca — ma własny nagłówek. '
                'Po wstępie bitwy idą dialogi warunkowe (dołączenie, starcie, zestrzelenie; bez kolejności wewnątrz '
-               'sekcji — gra nie podaje wyzwalacza), potem zejście z mapy z nagłówkiem miejsca. '
+               'sekcji — gra nie podaje wyzwalacza), potem stałe zakończenie mapy (`#### Zakończenie mapy`), potem zejście '
+               '(`### Koniec mapy taktycznej`, chyba że przerywnik ma własny podpis miejsca). '
                'W prologu Setsuko imię bohatera to Setsuko; we wszystkich pozostałych misjach — Rand. '
                '`[nazwa oddziału]` to nazwa, którą gracz nadał oddziałowi.\n', '---\n']
         story = defaultdict(list)

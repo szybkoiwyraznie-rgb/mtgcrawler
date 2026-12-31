@@ -181,12 +181,14 @@ class Czytanki(unittest.TestCase):
         self.assertEqual(d['13']['otwarcie'], [15])
         self.assertEqual(d['1']['otwarcie'], [35])
         self.assertEqual(d['33']['otwarcie'], [])
-        self.assertEqual(d['13']['warunkowe'], [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])
+        self.assertEqual(d['13']['zakonczenie'], [7, 8, 9])
+        self.assertEqual(d['13']['warunkowe'], [3, 4, 5, 6, 10, 11, 12, 13, 14])
         self.assertNotIn(0, d['13']['warunkowe'])
         self.assertNotIn(2, d['13']['warunkowe'])
+        self.assertNotIn(7, d['13']['warunkowe'])
 
     def test_rand_odc1_bazar_przed_mapa(self):
-        """Gra: narracja, Breaker, nagłówek bazaru, Garrod, mapa do rozbiórki, warunkowe, zejście."""
+        """Gra: narracja, Breaker, nagłówek bazaru, Garrod, mapa do rozbiórki, warunkowe, koniec, zejście."""
         t = self.files['srwz_scenariusz_PL.md']
         rand1 = t.split('# Rand, odcinek 1 —', 1)[1].split('\n# ', 1)[0]
         self.assertLess(rand1.index('siostrzyczko'), rand1.index('### Zora, bazar'))
@@ -195,7 +197,8 @@ class Czytanki(unittest.TestCase):
         mapa = rand1.split('### Mapa taktyczna', 1)[1]
         spoken = [ln for ln in mapa.split('\n') if ln.startswith('**')]
         self.assertTrue(spoken[0].startswith('**Geraba:**'), spoken[0])
-        wstep, war = mapa.split('#### Dialogi warunkowe', 1)
+        wstep, rest = mapa.split('#### Dialogi warunkowe', 1)
+        war, kon = rest.split('#### Zakończenie mapy', 1)
         self.assertIn('DO ROZBIÓRKI!!', wstep)
         self.assertNotIn('Ognisty pilot', wstep)
         self.assertNotIn('Kwestie zależne', war)
@@ -203,9 +206,14 @@ class Czytanki(unittest.TestCase):
         self.assertIn('Szlag by to', war)
         self.assertIn('**Garrod:** Licho wie', war)
         self.assertIn('**Rand:** Bieda w kieszeni', war)
-        self.assertLess(war.index('Bieda w kieszeni'), war.index('### Zora, bazar'))
-        self.assertLess(war.index('### Zora, bazar'), war.index('Dziękujemy'))
-        po = [ln for ln in war.split('### Zora, bazar', 1)[1].split('\n') if ln.startswith('**')]
+        self.assertIn('Uoooooooch', war)
+        self.assertNotIn('The Crusher jeden', war)
+        self.assertNotIn('Czarny Krzyż Południa', war)
+        self.assertIn('The Crusher jeden', kon)
+        self.assertLess(kon.index('The Crusher jeden'), kon.index('Czarny Krzyż Południa'))
+        self.assertLess(kon.index('Czarny Krzyż Południa'), kon.index('### Koniec mapy taktycznej'))
+        self.assertLess(kon.index('### Koniec mapy taktycznej'), kon.index('Dziękujemy'))
+        po = [ln for ln in kon.split('### Koniec mapy taktycznej', 1)[1].split('\n') if ln.startswith('**')]
         self.assertTrue(po and po[0].startswith('**Mel:**') and 'Dziękujemy' in po[0], po[:1])
         self.assertNotIn('siostrzyczko', mapa)
 
