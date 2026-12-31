@@ -6,8 +6,9 @@ separate completed translation project.
 
 ## Patcher i Czytanki — stan na 2026-12-31
 
-Obowiązująca ścieżka to zaimportowany zewnętrzny patcher **v1.2**
-(`tools/srwz_build.py`, `tools/build_patcher_zip.py`, `tools/build_czytanki.py`).
+Obowiązująca ścieżka to patcher **v1.3** (czcionka DejaVu Sans Mono; baza to
+zaimportowany v1.2: `tools/srwz_build.py`, `tools/build_patcher_zip.py`,
+`tools/build_czytanki.py`).
 Bundel zgłasza test w emulatorze Play! od startu do początku drugiej misji Randa;
 **test właściciela w PCSX2 jeszcze przed nami.** Szczegóły: [`PATCHER.md`](PATCHER.md).
 Pokwitowanie importu z Drive: [`PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](PATCHER_EXTERNAL_IMPORT_2026-12-31.md)

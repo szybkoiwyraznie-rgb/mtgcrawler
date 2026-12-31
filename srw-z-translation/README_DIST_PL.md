@@ -31,6 +31,10 @@ CO JEST PO POLSKU
   - menu na mapie, w walce i między misjami, okna pomocy, encyklopedia, streszczenia odcinków,
     narracje przerywników
 
+NOWE W 1.3
+  - czcionka DejaVu Sans Mono zamiast ściśniętego DejaVu Sans: szersze litery (m, W, M)
+    i polskie znaki bez uciętych krawędzi
+
 NOWE W 1.2
   - teksty z pliku 14_brakujace.md: rzadkie kwestie bitewne, dłuższe biogramy, streszczenia
     odcinków, hasła i napisy bazaru
