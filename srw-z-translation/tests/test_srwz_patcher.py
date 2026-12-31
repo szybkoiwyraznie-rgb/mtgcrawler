@@ -134,19 +134,37 @@ class Czytanki(unittest.TestCase):
 
     def test_bohater_setsuko_w_prologu_reszta_rand(self):
         t = self.files['srwz_scenariusz_PL.md']
-        prolog = t.split('# Rand, odcinek 1')[0]
+        prolog = t.split('# Rand, odcinek 1 —', 1)[0]
         self.assertIn('**Setsuko:**', prolog)
         self.assertNotIn('{bohater}', prolog)
-        rest = t.split('# Rand, odcinek 1', 1)[1]
-        self.assertIn('**Rand:**', rest)
-        self.assertNotIn('**Setsuko:**', rest.split('# ')[0])  # pierwsza misja Randa
+        rand1 = t.split('# Rand, odcinek 1 —', 1)[1].split('\n# ', 1)[0]
+        self.assertIn('**Rand:**', rand1)
+        self.assertNotIn('**Setsuko:**', rand1)
+
+    def test_rand_odc1_to_geraba_nie_aquarion(self):
+        """Numery kwestii powtarzają się między scenami; dict po n brał Aquariona z późniejszego odcinka."""
+        t = self.files['srwz_scenariusz_PL.md']
+        rand1 = t.split('# Rand, odcinek 1 —', 1)[1].split('\n# ', 1)[0]
+        self.assertIn('## Narracja otwierająca', rand1)
+        spoken = [ln for ln in rand1.split('\n') if ln.startswith('**')]
+        self.assertTrue(spoken, rand1[:400])
+        self.assertTrue(spoken[0].startswith('**Geraba:**') or spoken[0].startswith('**Breaker'), spoken[0])
+        self.assertIn('Gunleon', rand1)
+        self.assertNotIn('**Apollo:**', rand1)
+        self.assertNotIn('**Sirius:**', rand1)
+        self.assertNotIn('Aquarion', rand1)
+        dep = self.files['srwz_mission_deployments.md']
+        block = dep.split('### Rand, odcinek 1', 1)[1].split('\n### ', 1)[0]
+        self.assertIn('7 jednostek', block)
+        self.assertIn('Geraba', block)
+        self.assertNotIn('**Apollo:**', block)
 
     def test_mapa_taktyczna_i_dialogi_warunkowe(self):
         t = self.files['srwz_scenariusz_PL.md']
         self.assertIn('### Mapa taktyczna', t)
         self.assertIn('#### Dialogi warunkowe', t)
         self.assertIn('\n> **', t)
-        first = t.split('# Setsuko, odcinek 1', 1)[1].split('\n# ', 1)[0]
+        first = t.split('# Setsuko, odcinek 1 —', 1)[1].split('\n# ', 1)[0]
         self.assertLess(first.index('### Mapa taktyczna'), first.index('#### Dialogi warunkowe'))
         self.assertIn('### ', first.split('#### Dialogi warunkowe', 1)[1])  # przerywnik po mapie
         # krótki wstęp mapy nie jest wrzucany do warunkowych (inaczej sekcja stałaby na starcie bitwy)

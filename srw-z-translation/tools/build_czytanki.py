@@ -147,17 +147,21 @@ class Book:
         for f in sorted((TEXTS / 'sceny').glob('*.md')):
             text = f.read_text(encoding='utf-8')
             heads = list(re.finditer(r'^## Scena (\d+)/\d+ — (\S+)\n(?:- odcinek: .*\n)?- trasa: (.*)\n(?:- odcinek gry: (.*)\n)?', text, re.M))
-            items = {e['n']: e for e in parse(f)}
+            parsed = parse(f)
             starts = [m.start() for m in heads] + [len(text)]
+            at = 0
             for k, m in enumerate(heads):
                 n = int(m[1])
                 own = [int(x) for x in re.findall(r'^(\d+)\. \[', text[starts[k]:starts[k + 1]], re.M)]
+                chunk, at = parsed[at:at + len(own)], at + len(own)
+                if [e['n'] for e in chunk] != own:
+                    raise SystemExit(f'{f.name} scena {n}: numery kwestii nie zgadzają się z plikiem')
                 ep = re.match(r'(\d+) „(.*?)["”]', m[4] or '')
                 title = ep and (self.v.find(ep[2]) or self.v.find('　' + ep[2]))
                 s = info[n]
                 out.append(dict(n=n, rec=s['record'], file=m[2], route=m[3], ep=ep and int(ep[1]),
                                 title=TITLES.get(title, title), jp=ep and ep[2],
-                                items=[{**items[i], 'pl': items[i]['pl'] or rows[n].get(i, {}).get('pl', '')} for i in own],
+                                items=[{**e, 'pl': e['pl'] or rows[n].get(e['n'], {}).get('pl', '')} for e in chunk],
                                 off={i: r['off'] for i, r in rows[n].items()},
                                 full=s['empty'] == 0, filled=s['entries'] - s['empty'], all=s['entries']))
         for s in out:                                 # stg_003a, stg_003b: części jednego odcinka
@@ -201,6 +205,8 @@ class Book:
         name = '???' if who == '？？？' else TOKENS.get(who) or (self.person(who, full) if who else '')
         if name == '{bohater}':
             name = self.hero(s)
+        if JP.search(name):                     # w polu mówcy bywa warunek zdarzenia, nie imię
+            name = ''
         if not e['pl']:
             text = f'**{name}:** *(brak przekładu)*'
             return text if not quote else '> ' + text, False
@@ -222,27 +228,27 @@ class Book:
         return (self.v.find(cap) or cap).strip('–～- ')
 
     def scene_body(self, s):
-        """Jedna misja: przerywniki z podpisami miejsc, mapa, dialogi warunkowe."""
+        """Kwestie w kolejności pliku sceny; podpisy miejsc wstawiane po offsecie.
+
+        Typ 1 to dymek z mapy — nagłówek *Mapa taktyczna* stoi przy pierwszej takiej
+        kwestii, bez przenoszenia wcześniejszych przerywników. Krótkie grupy mapy
+        (warunkowe) schodzą do cytatów w miejscu, w którym w danych się zaczynają.
+        """
         data = self.d['sceny'][str(s['rec'])]
         mowa, cond = data.get('mowa', {}), set(data.get('warunkowe', []))
         first_type1 = min((g for t, g in mowa.values() if t == 1), default=None)
         cond.discard(first_type1)
-        rows = []
-        for e in s['items']:
-            off = s['off'].get(e['n'])
-            typ, grupa = mowa.get(str(off), [None, None])
-            jp = e['jp']
-            if typ == 0 and '「' not in jp and '（' not in jp:
-                kind = 'skip'
-            elif typ == 1 and grupa in cond:
-                kind = 'cond'
-            elif typ == 1:
-                kind = 'map'
-            else:
-                kind = 'story'
-            rows.append((off if off is not None else 10 ** 9, kind, grupa, e))
-        map_off = [o for o, k, _, _ in rows if k in ('map', 'cond')]
+        caps = list(data['podpisy'])
         missing = count = 0
+        out, near = [], []
+        map_on = False
+        pending = defaultdict(list)
+        dumped = False
+
+        def flush():
+            if near:
+                out.append('\n'.join(near) + '\n')
+                near.clear()
 
         def take(e, quote=False):
             nonlocal missing, count
@@ -251,53 +257,45 @@ class Book:
             count += ok
             return text
 
-        def note(e):
-            nonlocal missing, count
-            count += bool(e['pl'])
-            missing += not e['pl']
+        def dump_cond():
+            nonlocal dumped
+            if dumped or not pending:
+                return
+            flush()
+            out.append('#### Dialogi warunkowe\n')
+            out.append('Kwestie zależne od przebiegu walki (starcie konkretnych jednostek, zestrzelenie i podobne). '
+                       'W tej sekcji nie ma kolejności gry — każde zdarzenie jest osobnym blokiem.\n')
+            for g in sorted(pending):
+                out.append('\n'.join(pending[g]) + '\n')
+            dumped = True
 
-        def render(chunk, cap_lo, cap_hi):
-            caps = [c for c in data['podpisy'] if cap_lo <= c[0] <= cap_hi]
-            near, out = [], []
-            for off, kind, grupa, e in chunk:
-                while caps and caps[0][0] < off:
-                    near and out.append('\n'.join(near) + '\n')
-                    near = []
-                    out.append(f"### {self.place(caps.pop(0)[1])}\n")
-                if kind == 'skip':
-                    note(e)
-                else:
-                    near.append(take(e, quote=(kind == 'cond')))
-            near and out.append('\n'.join(near) + '\n')
-            while caps:
+        for e in s['items']:
+            off = s['off'].get(e['n'])
+            typ, grupa = mowa.get(str(off), [None, None]) if off is not None else (None, None)
+            jp = e['jp']
+            skip = typ == 0 and '「' not in jp and '（' not in jp
+            is_cond = typ == 1 and grupa in cond
+            while caps and off is not None and caps[0][0] < off:
+                dump_cond()
+                flush()
                 out.append(f"### {self.place(caps.pop(0)[1])}\n")
-            return out
-
-        if not map_off:
-            return render(rows, 0, 10 ** 9), count, missing
-        first_map, last_map = min(map_off), max(map_off)
-        before = [(o, k, g, e) for o, k, g, e in rows if o < first_map]
-        maps = [(o, k, g, e) for o, k, g, e in rows if first_map <= o <= last_map]
-        after = [(o, k, g, e) for o, k, g, e in rows if o > last_map]
-        conds = [(o, k, g, e) for o, k, g, e in maps if k == 'cond']
-        first_cond = min((o for o, k, _, _ in conds), default=None)
-        mand_pre = [(o, k, g, e) for o, k, g, e in maps if k != 'cond' and (first_cond is None or o < first_cond)]
-        mand_post = [(o, k, g, e) for o, k, g, e in maps if k != 'cond' and first_cond is not None and o >= first_cond]
-        out = render(before, 0, first_map - 1)
-        if maps:
-            out.append('### Mapa taktyczna\n')
-            out += render(mand_pre, first_map, (first_cond - 1) if first_cond is not None else last_map)
-            if conds:
-                out += ['#### Dialogi warunkowe\n',
-                        'Kwestie zależne od przebiegu walki (starcie konkretnych jednostek, zestrzelenie i podobne). '
-                        'W tej sekcji nie ma kolejności gry — każde zdarzenie jest osobnym blokiem.\n']
-                by = defaultdict(list)
-                for row in conds:
-                    by[row[2]].append(row)
-                for g in sorted(by):
-                    out += render(by[g], 1, 0)          # bez podpisów miejsc — to dymki z bitwy
-            out += render(mand_post, first_cond or first_map, last_map)
-        out += render(after, last_map + 1, 10 ** 9)
+            if skip:
+                count += bool(e['pl'])
+                missing += not e['pl']
+                continue
+            if is_cond:
+                pending[grupa].append(take(e, quote=True))
+                continue
+            if typ == 1 and not map_on:
+                flush()
+                out.append('### Mapa taktyczna\n')
+                map_on = True
+            dump_cond()
+            near.append(take(e))
+        dump_cond()
+        flush()
+        while caps:
+            out.append(f"### {self.place(caps.pop(0)[1])}\n")
         return out, count, missing
 
     def scenario(self):
@@ -307,9 +305,10 @@ class Book:
                'Scenariusz fabularny w jednym pliku. Teksty systemowe i samouczki są w `srwz_system_i_samouczki.md`, '
                'zestawienie jednostek w `srwz_mission_deployments.md`. '
                'Narracje otwierające gry stoją przed pierwszym odcinkiem każdej trasy.\n',
-               '**Uwaga dla czytelnika:** dialogi przerywników i obowiązkowe kwestie z mapy stoją w kolejności danych gry. '
-               'Dialogi warunkowe (walka dwóch jednostek, zestrzelenie i podobne) są zebrane w sekcji *Dialogi warunkowe* '
-               'w środku odcinka, bez kolejności wewnątrz sekcji, bo dane nie podają wyzwalacza. '
+               '**Uwaga dla czytelnika:** kwestie stoją w kolejności pliku sceny (tak jak w pakiecie tłumacza). '
+               'Nagłówek *Mapa taktyczna* oznacza pierwszą kwestię graną dymkiem na mapie; nie przestawia wcześniejszych '
+               'przerywników. Dialogi warunkowe (starcie, zestrzelenie) są zebrane w osobną sekcję w miejscu, w którym '
+               'w danych się zaczynają, bez kolejności wewnątrz sekcji — gra nie podaje wyzwalacza. '
                'W prologu Setsuko imię bohatera to Setsuko; we wszystkich pozostałych misjach — Rand. '
                '`[nazwa oddziału]` to nazwa, którą gracz nadał oddziałowi.\n', '---\n']
         story = defaultdict(list)
@@ -511,6 +510,12 @@ class Book:
                 continue
             data = self.d['sceny'][str(s['rec'])]
             out.append(f"### {self.heading(s)}\n")
+            n_keys = sum(len(w) for w in data['fale'])
+            n_units = sum(len(q['jednostki']) for w in data['fale'] for q in w)
+            if n_units:
+                out.append(f"W tabeli wejść tej misji jest {n_keys} kluczy ({n_units} jednostek). "
+                           "To wrogowie, goście i posiłki zapisane w rekordzie sceny. Skład, który gracz "
+                           "wystawia z hangaru, nie stoi w tej tabeli.\n")
             sides, mechs, pilots, series = defaultdict(Counter), {}, {}, set()
             tier = {}                                   # fala -> (numer zestawu, poziom trudności)
             for k, trio in enumerate(data['trudnosc']):
@@ -575,7 +580,10 @@ class Book:
                 who = e['meta'].get('mówi', '').strip()
                 if who and who not in ('？？？',) and not who.startswith('$'):
                     full = data['mowcy'].get(str(s['off'].get(e['n'])), '')
-                    talk.setdefault(self.person(who, full), (who, full))
+                    name = self.person(who, full)
+                    if JP.search(name):          # warunek zdarzenia w polu mówcy, nie imię
+                        continue
+                    talk.setdefault(name, (who, full))
             have = {n for _, n in pilots}
             only = {n: x for n, x in talk.items() if not any(n == h or n in h.split() for h in have)}
             if only:
