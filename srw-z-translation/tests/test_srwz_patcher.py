@@ -148,7 +148,7 @@ class Czytanki(unittest.TestCase):
         self.assertIn('## Narracja otwierająca', rand1)
         spoken = [ln for ln in rand1.split('\n') if ln.startswith('**')]
         self.assertTrue(spoken, rand1[:400])
-        self.assertTrue(spoken[0].startswith('**Geraba:**') or spoken[0].startswith('**Breaker'), spoken[0])
+        self.assertTrue(spoken[0].startswith('**Breaker:**'), spoken[0])
         self.assertIn('Gunleon', rand1)
         self.assertNotIn('**Apollo:**', rand1)
         self.assertNotIn('**Sirius:**', rand1)
@@ -174,22 +174,23 @@ class Czytanki(unittest.TestCase):
         self.assertNotIn('### Mapa taktyczna\n\n#### Dialogi warunkowe', t)
         self.assertNotIn('{bohater}', t)
 
-    def test_rand_odc1_mapa_potem_warunkowe_potem_bazar(self):
-        """Po wstępie mapy: warunkowe, stały dialog końca mapy, dopiero potem off-map z podpisem."""
+    def test_rand_odc1_bazar_przed_mapa(self):
+        """Gra: narracja, bazar (Breaker, potem Garrod), mapa (Geraba), warunkowe, zwycięstwo, zejście."""
         t = self.files['srwz_scenariusz_PL.md']
         rand1 = t.split('# Rand, odcinek 1 —', 1)[1].split('\n# ', 1)[0]
-        intro = rand1.split('#### Dialogi warunkowe', 1)[0]
-        war = rand1.split('#### Dialogi warunkowe', 1)[1].split('### Zora, bazar', 1)[0]
-        off = rand1.split('### Zora, bazar', 1)[1]
-        self.assertIn('Tym oto Gunleonem', intro)
-        self.assertNotIn('Bieda w kieszeni', intro)
+        self.assertLess(rand1.index('siostrzyczko'), rand1.index('### Mapa taktyczna'))
+        self.assertLess(rand1.index('Szanowni państwo'), rand1.index('### Mapa taktyczna'))
+        self.assertLess(rand1.index('siostrzyczko'), rand1.index('Szanowni państwo'))
+        mapa = rand1.split('### Mapa taktyczna', 1)[1]
+        spoken = [ln for ln in mapa.split('\n') if ln.startswith('**')]
+        self.assertTrue(spoken[0].startswith('**Geraba:**'), spoken[0])
+        self.assertLess(mapa.index('Tym oto Gunleonem'), mapa.index('#### Dialogi warunkowe'))
+        war = mapa.split('#### Dialogi warunkowe', 1)[1]
         self.assertIn('> **Garrod:** Licho wie', war)
         self.assertIn('**Rand:** Bieda w kieszeni', war)
         self.assertNotIn('> **Rand:** Bieda w kieszeni', war)
-        self.assertNotIn('siostrzyczko', war)
-        self.assertLess(rand1.index('Bieda w kieszeni'), rand1.index('### Zora, bazar'))
-        self.assertIn('siostrzyczko', off)
-        self.assertLess(off.find('siostrzyczko'), off.find('Szanowni państwo'))
+        self.assertLess(war.index('Bieda w kieszeni'), war.index('Dziękujemy'))
+        self.assertNotIn('siostrzyczko', mapa)
 
     def test_uzbrojenie_wedlug_tablicy_gry(self):
         """Przypisanie „po kolei” myliło się u 395 maszyn; te trzy to wykrywają."""

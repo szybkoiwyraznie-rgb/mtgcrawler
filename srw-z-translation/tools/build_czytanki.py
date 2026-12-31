@@ -228,14 +228,13 @@ class Book:
         return (self.v.find(cap) or cap).strip('–～- ')
 
     def scene_body(self, s):
-        """Kwestie w kolejności pliku sceny; podpisy miejsc przy starcie bloku, nie w środku.
+        """Kwestie w kolejności gry, nie w kolejności napisów w rekordzie.
 
-        Typ 1 to dymek z mapy — nagłówek *Mapa taktyczna* stoi przy pierwszej takiej
-        kwestii, bez przenoszenia wcześniejszych przerywników. Krótkie grupy mapy
-        (warunkowe) schodzą do cytatów po wstępie bitwy, przed kwestią zwycięstwa
-        i przed zejściem z mapy. Podpis, który w danych siedzi w środku grupy,
-        stoi na jej początku (w Rand odc. 1: *Zora, bazar* przed pierwszym dymkiem
-        poza mapą, nie w połowie bazaru).
+        W STAGE.BIN dymki mapy (typ 1) stoją przed przerywnikami (typ 0/2), ale gra
+        często odtwarza pierwszy przerywnik *przed* bitwą (Rand odc. 1: bazar, potem
+        Geraba na mapie). Gdy po ostatniej grupie mapy są co najmniej dwa bloki
+        przerywnika, pierwszy idzie przed *Mapą taktyczną*, ostatni — po zwycięstwie.
+        Warunkowe (krótkie grupy mapy) są po wstępie bitwy, przed stałą kwestią końca.
         """
         data = self.d['sceny'][str(s['rec'])]
         mowa, cond = data.get('mowa', {}), set(data.get('warunkowe', []))
@@ -245,6 +244,7 @@ class Book:
         out, near = [], []
         map_on = seen_cond = dumped = False
         pending = defaultdict(list)
+        caps = list(data['podpisy'])
 
         def tg(e):
             off = s['off'].get(e['n'])
@@ -253,20 +253,26 @@ class Book:
             t, g = mowa.get(str(off), [None, None])
             return off, t, g
 
-        spans = {}
-        for e in s['items']:
-            off, _, g = tg(e)
-            if off is None or g is None:
-                continue
-            lo, hi = spans.get(g, (off, off))
-            spans[g] = (min(lo, off), max(hi, off))
-        caps = []
-        for off, text in data['podpisy']:
-            for lo, hi in spans.values():
-                if lo < off < hi:
-                    off = lo
-                    break
-            caps.append([off, text])
+        last1 = None
+        for i, e in enumerate(s['items']):
+            if tg(e)[1] == 1:
+                last1 = i
+        trail, seen = [], set()
+        if last1 is not None:
+            for e in s['items'][last1 + 1:]:
+                typ, g = tg(e)[1], tg(e)[2]
+                if g is None or g in seen:
+                    continue
+                seen.add(g)
+                if typ in (0, 2):
+                    trail.append(g)
+        opening = {trail[0]} if len(trail) >= 2 else set()
+        open_off = [tg(e)[0] for e in s['items'] if tg(e)[2] in opening and tg(e)[0] is not None]
+        if open_off:
+            lo, hi = min(open_off), max(open_off)
+            for cap in caps:
+                if lo < cap[0] <= hi:
+                    cap[0] = lo
 
         def flush():
             if near:
@@ -292,13 +298,8 @@ class Book:
                 out.append('\n'.join(pending[g]) + '\n')
             dumped = True
 
-        for e in s['items']:                                          # z góry, także grupy po zwycięstwie w pliku
-            off, typ, g = tg(e)
-            skip = typ == 0 and '「' not in e['jp'] and '（' not in e['jp']
-            if not skip and typ == 1 and g in cond:
-                pending[g].append(take(e, quote=True))
-
-        for e in s['items']:
+        def emit(e, *, map_ok=True):
+            nonlocal map_on, seen_cond
             off, typ, g = tg(e)
             skip = typ == 0 and '「' not in e['jp'] and '（' not in e['jp']
             is_cond = typ == 1 and g in cond
@@ -310,17 +311,32 @@ class Book:
             if skip:
                 count += bool(e['pl'])
                 missing += not e['pl']
-                continue
+                return
             if is_cond:
                 seen_cond = True
-                continue
-            if typ == 1 and not map_on:
+                return
+            if map_ok and typ == 1 and not map_on:
                 flush()
                 out.append('### Mapa taktyczna\n')
                 map_on = True
             if seen_cond:
                 dump_cond()
             near.append(take(e))
+
+        for e in s['items']:
+            off, typ, g = tg(e)
+            skip = typ == 0 and '「' not in e['jp'] and '（' not in e['jp']
+            if not skip and typ == 1 and g in cond:
+                pending[g].append(take(e, quote=True))
+
+        for e in s['items']:
+            if tg(e)[2] in opening:
+                emit(e, map_ok=False)
+        flush()
+        for e in s['items']:
+            if tg(e)[2] in opening:
+                continue
+            emit(e)
         dump_cond()
         flush()
         while caps:
@@ -334,9 +350,9 @@ class Book:
                'Scenariusz fabularny w jednym pliku. Teksty systemowe i samouczki są w `srwz_system_i_samouczki.md`, '
                'zestawienie jednostek w `srwz_mission_deployments.md`. '
                'Narracje otwierające gry stoją przed pierwszym odcinkiem każdej trasy.\n',
-               '**Uwaga dla czytelnika:** kwestie stoją w kolejności pliku sceny (tak jak w pakiecie tłumacza). '
-               'Nagłówek *Mapa taktyczna* oznacza pierwszą kwestię graną dymkiem na mapie; nie przestawia wcześniejszych '
-               'przerywników. Po wstępie bitwy idą dialogi warunkowe (starcie, zestrzelenie; bez kolejności wewnątrz '
+               '**Uwaga dla czytelnika:** kolejność jest jak w grze, nie jak napisy w rekordzie sceny. '
+               'Przerywnik otwierający (w Rand odc. 1: bazar) stoi przed *Mapą taktyczną*, nawet gdy w pliku jest później. '
+               'Po wstępie bitwy idą dialogi warunkowe (starcie, zestrzelenie; bez kolejności wewnątrz '
                'sekcji — gra nie podaje wyzwalacza), potem stała kwestia końca mapy, potem zejście z mapy. '
                'W prologu Setsuko imię bohatera to Setsuko; we wszystkich pozostałych misjach — Rand. '
                '`[nazwa oddziału]` to nazwa, którą gracz nadał oddziałowi.\n', '---\n']
