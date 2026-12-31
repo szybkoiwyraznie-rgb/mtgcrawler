@@ -157,6 +157,9 @@ class Czytanki(unittest.TestCase):
         block = dep.split('### Rand, odcinek 1', 1)[1].split('\n### ', 1)[0]
         self.assertIn('7 jednostek', block)
         self.assertIn('Geraba', block)
+        self.assertIn('Gunleon', block)
+        self.assertIn('**Jednostki gracza:**', block)
+        self.assertNotIn('wystawia z hangaru', block)
         self.assertNotIn('**Apollo:**', block)
 
     def test_mapa_taktyczna_i_dialogi_warunkowe(self):
@@ -170,6 +173,23 @@ class Czytanki(unittest.TestCase):
         # krótki wstęp mapy nie jest wrzucany do warunkowych (inaczej sekcja stałaby na starcie bitwy)
         self.assertNotIn('### Mapa taktyczna\n\n#### Dialogi warunkowe', t)
         self.assertNotIn('{bohater}', t)
+
+    def test_rand_odc1_mapa_potem_warunkowe_potem_bazar(self):
+        """Po wstępie mapy: warunkowe, stały dialog końca mapy, dopiero potem off-map z podpisem."""
+        t = self.files['srwz_scenariusz_PL.md']
+        rand1 = t.split('# Rand, odcinek 1 —', 1)[1].split('\n# ', 1)[0]
+        intro = rand1.split('#### Dialogi warunkowe', 1)[0]
+        war = rand1.split('#### Dialogi warunkowe', 1)[1].split('### Zora, bazar', 1)[0]
+        off = rand1.split('### Zora, bazar', 1)[1]
+        self.assertIn('Tym oto Gunleonem', intro)
+        self.assertNotIn('Bieda w kieszeni', intro)
+        self.assertIn('> **Garrod:** Licho wie', war)
+        self.assertIn('**Rand:** Bieda w kieszeni', war)
+        self.assertNotIn('> **Rand:** Bieda w kieszeni', war)
+        self.assertNotIn('siostrzyczko', war)
+        self.assertLess(rand1.index('Bieda w kieszeni'), rand1.index('### Zora, bazar'))
+        self.assertIn('siostrzyczko', off)
+        self.assertLess(off.find('siostrzyczko'), off.find('Szanowni państwo'))
 
     def test_uzbrojenie_wedlug_tablicy_gry(self):
         """Przypisanie „po kolei” myliło się u 395 maszyn; te trzy to wykrywają."""
@@ -195,6 +215,7 @@ class Czytanki(unittest.TestCase):
     def test_strony_i_zdolnosci(self):
         rand = self.book.d['sceny']['13']['fale'][0]                  # odcinek 1 Randa: sami wrogowie
         self.assertEqual({q['strona'] for q in rand}, {12})
+        self.assertEqual(self.book.d['sceny']['13']['gracz'][0][0][:3], [748, 713, 5])  # Gunleon / Rand
         gun = next(m for m in self.book.d['mechy'] if m['nazwa'] == 'ガンレオン')
         self.assertEqual((gun['czesci'], gun['zdolnosci']['sprzet']), (2, [3]))      # 2 sloty, naprawa
         self.assertIn('**Sojusznicy sterowani przez grę:**', self.files['srwz_mission_deployments.md'])

@@ -30,6 +30,10 @@ i porównany z ekranami gry (Gunleon, Gundam X Divider, Gachico, Rand, Garrod):
     fale po 8 B: pierwsza jednostka i liczba jednostek
   strona klucza (kolor znacznika sprawdzony w grze): 0 gracz, 1-3 sojusznicy sterowani przez grę
     (niebieski), 4-7 strona trzecia (żółty), 8-11 (zielony), 12-15 wróg (czerwony)
+  stały skład gracza: kod sceny woła 0x1b02a0 z adresem tablicy (4 B nagłówka, potem rekordy
+    po 24 B: mech, 0xFFFF, para znacznika załogi, pilot, 0xFFFF, poziom…). To jednostki, które
+    scena sama wpisuje (start i posiłki), nie wybór z hangaru. Para (100, 100) to drugi pilot
+    przy poprzedniej maszynie. Rand odc. 1: Gunleon/Rand+Mel, Gundam X Divider/Garrod, Gachico/Gain.
 """
 from __future__ import annotations
 
@@ -93,6 +97,58 @@ def talk_index(rec: bytes) -> tuple[dict, list[int]]:
     # Pierwsza grupa mapy to zwykle wstęp do bitwy, nawet gdy jest krótka.
     start = min(sizes, default=None)
     return out, sorted(g for g, n in sizes.items() if n <= 4 and g != start)
+
+
+REGISTER = 0x0C000000 | (0x1B02A0 >> 2)     # jal 0x1b02a0 — scena wpisuje stały skład gracza
+
+
+def _reg_a0(d: bytes, jal: int) -> int | None:
+    """Wartość a0 tuż przed jal: lui/addiu albo addiu z zera."""
+    reg, a0 = {}, None
+    for o in range(max(0, jal - 80), jal, 4):
+        w = struct.unpack_from('<I', d, o)[0]
+        op, rs, rt = w >> 26, w >> 21 & 31, w >> 16 & 31
+        imm = (w & 0xFFFF) - ((w & 0x8000) << 1)
+        if op == 15:
+            reg[rt] = (w & 0xFFFF) << 16
+        elif op == 9 and rs in reg:
+            reg[rt] = reg[rs] + imm
+        elif op == 9 and rs == 0:
+            reg[rt] = imm
+        if 4 in reg:
+            a0 = reg[4]
+    return a0
+
+
+def player_units(d: bytes) -> list:
+    """Stały skład i posiłki gracza z wywołań 0x1b02a0 (nie wybór z hangaru).
+
+    Każda paczka to lista ``[mech, pilot, poziom, [załoga…]]``. Pusta paczka odpada.
+    """
+    out = []
+    for o in range(0, len(d) - 3, 4):
+        if struct.unpack_from('<I', d, o)[0] != REGISTER:
+            continue
+        a0 = _reg_a0(d, o)
+        if not a0:
+            continue
+        at = a0 - sb.STAGE_BASE
+        if not (0 <= at < len(d) - 28):
+            continue
+        at += 4                                          # nagłówek 4 B, potem rekordy 24 B
+        batch = []
+        while at + 24 <= len(d):
+            w = struct.unpack_from('<12H', d, at)
+            if w[1] != 0xFFFF or w[5] != 0xFFFF or w[0] in (0, 0xFFFF):
+                break
+            if w[2] == 100 and w[3] == 100 and batch and w[4] != 0xFFFF:
+                batch[-1][3].append(w[4])
+            elif w[4] != 0xFFFF:
+                batch.append([w[0], w[4], w[6], []])
+            at += 24
+        if batch:
+            out.append(batch)
+    return out
 
 
 def deployment(d: bytes) -> list[list[dict]]:
@@ -178,6 +234,7 @@ def refresh_talks(stage: Path, dst: Path):
         s = data['sceny'].setdefault(str(n), {})
         s['mowa'] = {str(o): v for o, v in mowa.items()}
         s['warunkowe'] = warunek
+        s['gracz'] = player_units(rec)
     dst.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     nmap = sum(1 for s in data['sceny'].values() for t, _ in s.get('mowa', {}).values() if t == 1)
     print(dst, dst.stat().st_size, 'B; dymki na mapie', nmap)
@@ -257,7 +314,7 @@ def main():
         waves = deployment(rec)
         mowa, warunek = talk_index(rec)
         out['sceny'][n] = dict(podpisy=caps, mowcy=who, fale=waves, trudnosc=difficulty(rec, len(waves)) if waves else [],
-                               mowa={str(o): v for o, v in mowa.items()}, warunkowe=warunek)
+                               mowa={str(o): v for o, v in mowa.items()}, warunkowe=warunek, gracz=player_units(rec))
     owners = defaultdict(set)                 # zostają tylko imiona, które nosi więcej niż jedna osoba
     for s in out['sceny'].values():
         for alias, full in s['mowcy'].values():

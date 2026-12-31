@@ -67,4 +67,5 @@ Rozstawienie misji: kod sceny ustawia trzy adresy (0x595258 jednostki po 22 B, 0
 Pierwszy bajt klucza to strona, sprawdzona w emulatorze po kolorze znacznika: 0 gracz, 1-3 sojusznicy sterowani przez grę,
 4-7 strona trzecia (żółta), 8-11 zielona, 12-15 wróg. Bajt 24 to szyk; nazwa ma więc najwyżej 22 znaki.
 Fale zależne od trudności: zdarzenie 4 (HARD, NORMAL, EASY). Zdolności i miejsca na części: bajty 31, 37-43 rekordu maszyny.
-Nieodczytane: tury i warunki wejścia fal.
+Stały skład gracza: scena woła 0x1b02a0 z tablicą (4 B nagłówka + rekordy 24 B). To start i posiłki wpisane przez scenę,
+nie wybór z hangaru. Nieodczytane: tury i warunki wejścia fal.

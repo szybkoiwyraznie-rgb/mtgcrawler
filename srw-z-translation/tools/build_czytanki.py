@@ -228,22 +228,45 @@ class Book:
         return (self.v.find(cap) or cap).strip('–～- ')
 
     def scene_body(self, s):
-        """Kwestie w kolejności pliku sceny; podpisy miejsc wstawiane po offsecie.
+        """Kwestie w kolejności pliku sceny; podpisy miejsc przy starcie bloku, nie w środku.
 
         Typ 1 to dymek z mapy — nagłówek *Mapa taktyczna* stoi przy pierwszej takiej
         kwestii, bez przenoszenia wcześniejszych przerywników. Krótkie grupy mapy
-        (warunkowe) schodzą do cytatów w miejscu, w którym w danych się zaczynają.
+        (warunkowe) schodzą do cytatów po wstępie bitwy, przed kwestią zwycięstwa
+        i przed zejściem z mapy. Podpis, który w danych siedzi w środku grupy,
+        stoi na jej początku (w Rand odc. 1: *Zora, bazar* przed pierwszym dymkiem
+        poza mapą, nie w połowie bazaru).
         """
         data = self.d['sceny'][str(s['rec'])]
         mowa, cond = data.get('mowa', {}), set(data.get('warunkowe', []))
         first_type1 = min((g for t, g in mowa.values() if t == 1), default=None)
         cond.discard(first_type1)
-        caps = list(data['podpisy'])
         missing = count = 0
         out, near = [], []
-        map_on = False
+        map_on = seen_cond = dumped = False
         pending = defaultdict(list)
-        dumped = False
+
+        def tg(e):
+            off = s['off'].get(e['n'])
+            if off is None:
+                return None, None, None
+            t, g = mowa.get(str(off), [None, None])
+            return off, t, g
+
+        spans = {}
+        for e in s['items']:
+            off, _, g = tg(e)
+            if off is None or g is None:
+                continue
+            lo, hi = spans.get(g, (off, off))
+            spans[g] = (min(lo, off), max(hi, off))
+        caps = []
+        for off, text in data['podpisy']:
+            for lo, hi in spans.values():
+                if lo < off < hi:
+                    off = lo
+                    break
+            caps.append([off, text])
 
         def flush():
             if near:
@@ -269,14 +292,19 @@ class Book:
                 out.append('\n'.join(pending[g]) + '\n')
             dumped = True
 
+        for e in s['items']:                                          # z góry, także grupy po zwycięstwie w pliku
+            off, typ, g = tg(e)
+            skip = typ == 0 and '「' not in e['jp'] and '（' not in e['jp']
+            if not skip and typ == 1 and g in cond:
+                pending[g].append(take(e, quote=True))
+
         for e in s['items']:
-            off = s['off'].get(e['n'])
-            typ, grupa = mowa.get(str(off), [None, None]) if off is not None else (None, None)
-            jp = e['jp']
-            skip = typ == 0 and '「' not in jp and '（' not in jp
-            is_cond = typ == 1 and grupa in cond
-            while caps and off is not None and caps[0][0] < off:
-                dump_cond()
+            off, typ, g = tg(e)
+            skip = typ == 0 and '「' not in e['jp'] and '（' not in e['jp']
+            is_cond = typ == 1 and g in cond
+            while caps and off is not None and caps[0][0] <= off:
+                if map_on:
+                    dump_cond()
                 flush()
                 out.append(f"### {self.place(caps.pop(0)[1])}\n")
             if skip:
@@ -284,13 +312,14 @@ class Book:
                 missing += not e['pl']
                 continue
             if is_cond:
-                pending[grupa].append(take(e, quote=True))
+                seen_cond = True
                 continue
             if typ == 1 and not map_on:
                 flush()
                 out.append('### Mapa taktyczna\n')
                 map_on = True
-            dump_cond()
+            if seen_cond:
+                dump_cond()
             near.append(take(e))
         dump_cond()
         flush()
@@ -307,8 +336,8 @@ class Book:
                'Narracje otwierające gry stoją przed pierwszym odcinkiem każdej trasy.\n',
                '**Uwaga dla czytelnika:** kwestie stoją w kolejności pliku sceny (tak jak w pakiecie tłumacza). '
                'Nagłówek *Mapa taktyczna* oznacza pierwszą kwestię graną dymkiem na mapie; nie przestawia wcześniejszych '
-               'przerywników. Dialogi warunkowe (starcie, zestrzelenie) są zebrane w osobną sekcję w miejscu, w którym '
-               'w danych się zaczynają, bez kolejności wewnątrz sekcji — gra nie podaje wyzwalacza. '
+               'przerywników. Po wstępie bitwy idą dialogi warunkowe (starcie, zestrzelenie; bez kolejności wewnątrz '
+               'sekcji — gra nie podaje wyzwalacza), potem stała kwestia końca mapy, potem zejście z mapy. '
                'W prologu Setsuko imię bohatera to Setsuko; we wszystkich pozostałych misjach — Rand. '
                '`[nazwa oddziału]` to nazwa, którą gracz nadał oddziałowi.\n', '---\n']
         story = defaultdict(list)
@@ -496,7 +525,7 @@ class Book:
                '## Zakres i zasady odczytu\n', '\n'.join((
                    '- **Źródło:** tablice jednostek, kluczy i wejść zapisane w rekordzie sceny, czytane tak jak robi to gra.',
                    '- **Strony:** podział na sojuszników, wrogów i stronę trzecią pochodzi z danych klucza. To strona w chwili wejścia; wydarzenie w misji może ją później zmienić.',
-                   '- **Jednostki gracza:** własny skład gra bierze z zapisu gracza i jego wyboru, więc nie ma go w danych misji. Bohaterowie wymienieni wśród sojuszników to goście prowadzeni przez grę.',
+                   '- **Jednostki gracza:** stały skład i posiłki, które kod sceny sam wpisuje (wywołanie 0x1b02a0).',
                    '- **Wejścia:** numer oznacza osobne wystawienie jednostek (początek misji albo wydarzenie) w kolejności danych. Warunków i tury wejścia nie odczytano.',
                    '- **Trudność:** gra wybiera wariant wejścia według liczby punktów SR. Gdy skład zależy od poziomu, liczba kluczy stoi osobno dla EASY, NORMAL i HARD.',
                    '- **Parametry:** są bazowe. Przy powtórzonej nazwie w misji pokazano jeden rekord, ten z największą ilością danych.',
@@ -512,10 +541,14 @@ class Book:
             out.append(f"### {self.heading(s)}\n")
             n_keys = sum(len(w) for w in data['fale'])
             n_units = sum(len(q['jednostki']) for w in data['fale'] for q in w)
-            if n_units:
-                out.append(f"W tabeli wejść tej misji jest {n_keys} kluczy ({n_units} jednostek). "
-                           "To wrogowie, goście i posiłki zapisane w rekordzie sceny. Skład, który gracz "
-                           "wystawia z hangaru, nie stoi w tej tabeli.\n")
+            n_player = sum(len(b) for b in data.get('gracz') or ())
+            if n_units or n_player:
+                bits = []
+                if n_player:
+                    bits.append(f'stały skład gracza ({n_player})')
+                if n_units:
+                    bits.append(f'{n_keys} kluczy ({n_units} jednostek) po stronie przeciwnika i gości')
+                out.append('W rekordzie sceny: ' + ' oraz '.join(bits) + '.\n')
             sides, mechs, pilots, series = defaultdict(Counter), {}, {}, set()
             tier = {}                                   # fala -> (numer zestawu, poziom trudności)
             for k, trio in enumerate(data['trudnosc']):
@@ -544,6 +577,31 @@ class Book:
                     side = next(t for top, t in SIDES if q['strona'] < top)
                     for level in tier[w][1] if w in tier else ['']:
                         entries[side][order[w], text + (f' — grupa: {label}' if label else '')][level] += 1
+            for bi, batch in enumerate(data.get('gracz') or (), 1):
+                for row in batch:
+                    m, p, lv, crew = row[0], row[1], row[2], row[3] if len(row) > 3 else []
+                    if not (0 <= m < len(self.d['mechy']) and 0 <= p < len(self.d['piloci'])):
+                        continue
+                    mech, pilot = self.d['mechy'][m], self.d['piloci'][p]
+                    if not mech['nazwa'] or '透明' in mech['nazwa'] or 'ダミー' in mech['nazwa']:
+                        continue
+                    mn, pn = self.tr(mech['nazwa'], 'maszyny'), self.pilot_name(pilot)[0]
+                    mechs.setdefault((mech['seria'], mn), []).append(mech)
+                    pilots.setdefault((pilot['seria'], pn), []).append(pilot)
+                    series |= {mech['seria'], pilot['seria']}
+                    extra = []
+                    for sp in crew:
+                        if not 0 <= sp < len(self.d['piloci']):
+                            continue
+                        sub = self.d['piloci'][sp]
+                        sn = self.pilot_name(sub)[0]
+                        extra.append(sn)
+                        pilots.setdefault((sub['seria'], sn), []).append(sub)
+                        series.add(sub['seria'])
+                    text = f'**{mn}** — pilot główny: {pn}' + (f', LV {lv}' if lv else '')
+                    if extra:
+                        text += ' — załoga: ' + ', '.join(extra)
+                    entries['Jednostki gracza'][bi, text][''] += 1
             for _, side in SIDES:
                 if side not in entries:
                     continue
