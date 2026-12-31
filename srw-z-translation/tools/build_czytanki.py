@@ -237,7 +237,10 @@ class Book:
         Podpisy ～…～ zostają na swoich offsetach, więc kolejny etap przerywnika
         (aukcja Garroda) ma własny nagłówek. Wstęp mapy to grupy spoza
         ``warunkowe`` (pierwszy start_event nakładki); reszta dymków typu 1 idzie
-        do dialogów warunkowych jako osobne bloki, bez cytowania.
+        do dialogów warunkowych jako osobne bloki, bez cytowania. Zejście z mapy
+        (przerywnik 17 po typie 5) znów dostaje nagłówek miejsca — ten sam, co
+        ostatni podpis, gdy w zejściu nie ma nowego ～…～ (Rand odc. 1: bazar,
+        od podziękowania Mel).
         """
         data = self.d['sceny'][str(s['rec'])]
         mowa, cond = data.get('mowa', {}), set(data.get('warunkowe', []))
@@ -245,7 +248,8 @@ class Book:
         cond.discard(first_type1)
         missing = count = 0
         out, near = [], []
-        map_on = seen_cond = dumped = False
+        map_on = seen_cond = dumped = post_on = False
+        last_place = None
         pending = defaultdict(list)
         caps = list(data['podpisy'])
         open_list = list(data.get('otwarcie', []))
@@ -281,19 +285,18 @@ class Book:
             dumped = True
 
         def emit(e, *, map_ok=True):
-            nonlocal map_on, seen_cond
+            nonlocal map_on, seen_cond, last_place, post_on
             off, typ, g = tg(e)
             skip = typ == 0 and '「' not in e['jp'] and '（' not in e['jp']
             is_cond = typ == 1 and g in cond
+            cap_here = False
             while caps and off is not None and caps[0][0] <= off:
                 if map_on:
                     dump_cond()
                 flush()
-                out.append(f"### {self.place(caps.pop(0)[1])}\n")
-            if skip:
-                count += bool(e['pl'])
-                missing += not e['pl']
-                return
+                last_place = self.place(caps.pop(0)[1])
+                out.append(f"### {last_place}\n")
+                cap_here = True
             if is_cond:
                 seen_cond = True
                 return
@@ -303,6 +306,15 @@ class Book:
                 map_on = True
             if seen_cond:
                 dump_cond()
+            if map_on and typ in (0, 2) and g not in opening and not post_on:
+                post_on = True
+                if not cap_here and last_place:
+                    flush()
+                    out.append(f"### {last_place}\n")
+            if skip:
+                count += bool(e['pl'])
+                missing += not e['pl']
+                return
             near.append(take(e))
 
         for e in s['items']:
@@ -338,7 +350,7 @@ class Book:
                'strumień poleceń nakładki, nie kolejność bloków w pliku. '
                'Kolejny etap przerywnika — zmiana miejsca — ma własny nagłówek. '
                'Po wstępie bitwy idą dialogi warunkowe (dołączenie, starcie, zestrzelenie; bez kolejności wewnątrz '
-               'sekcji — gra nie podaje wyzwalacza), potem zejście z mapy. '
+               'sekcji — gra nie podaje wyzwalacza), potem zejście z mapy z nagłówkiem miejsca. '
                'W prologu Setsuko imię bohatera to Setsuko; we wszystkich pozostałych misjach — Rand. '
                '`[nazwa oddziału]` to nazwa, którą gracz nadał oddziałowi.\n', '---\n']
         story = defaultdict(list)

@@ -203,7 +203,10 @@ class Czytanki(unittest.TestCase):
         self.assertIn('Szlag by to', war)
         self.assertIn('**Garrod:** Licho wie', war)
         self.assertIn('**Rand:** Bieda w kieszeni', war)
-        self.assertLess(war.index('Bieda w kieszeni'), war.index('Dziękujemy'))
+        self.assertLess(war.index('Bieda w kieszeni'), war.index('### Zora, bazar'))
+        self.assertLess(war.index('### Zora, bazar'), war.index('Dziękujemy'))
+        po = [ln for ln in war.split('### Zora, bazar', 1)[1].split('\n') if ln.startswith('**')]
+        self.assertTrue(po and po[0].startswith('**Mel:**') and 'Dziękujemy' in po[0], po[:1])
         self.assertNotIn('siostrzyczko', mapa)
 
     def test_uzbrojenie_wedlug_tablicy_gry(self):
