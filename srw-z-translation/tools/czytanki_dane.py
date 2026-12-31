@@ -179,7 +179,7 @@ def main():
         rows = []
         for rec in sb.Archive(d.read(f'DATA/MTVZKN{name}.BIN')).recs:
             c = {k: v.rstrip(b'\0').decode('cp932', 'replace') for k, v in sb.zkn_chunks(rec)[0]}
-            rows.append({k: c[k] for k in ('CHFN', 'CHNN', 'RBTN', 'WORD', 'PRDC', 'SRCE', 'DSCR') if c.get(k)})
+            rows.append({k: c[k] for k in ('CHFN', 'CHNN', 'RBTN', 'WORD', 'PRDC', 'SRCE', 'DSCR', 'DSC2', 'HEIT', 'WEIT', 'PLTN') if c.get(k)})
         out['encyklopedia'][kind] = rows
     ids = sb.speaker_ids(comp, sb.Archive(d.read('DATA/MTVZKNPT.BIN')).recs)
     for n, rec in enumerate(sb.Archive(d.read('DATA/STAGE.BIN')).recs):

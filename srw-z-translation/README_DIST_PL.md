@@ -31,6 +31,10 @@ CO JEST PO POLSKU
   - menu na mapie, w walce i między misjami, okna pomocy, encyklopedia, streszczenia odcinków,
     narracje przerywników
 
+NOWE W 1.2
+  - teksty z pliku 14_brakujace.md: rzadkie kwestie bitewne, dłuższe biogramy, streszczenia
+    odcinków, hasła i napisy bazaru
+
 NOWE W 1.1
   - polskie nazwy oddziałów we wszystkich misjach (w 1.0 większość została po japońsku)
   - podpisy, cele i oddziały także w misjach, których dialogi czekają na przekład

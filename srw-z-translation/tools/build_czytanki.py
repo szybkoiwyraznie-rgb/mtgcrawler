@@ -29,6 +29,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+from srwz_build import measure                                       # noqa: E402
 from srwz_views import Views, newest, norm, parse                             # noqa: E402
 
 BASE = HERE.parent
@@ -91,9 +92,7 @@ class Book:
         self.version = version
         self.v = Views(TEXTS / 'widoki')
         self.d = json.loads((BASE / 'data/czytanki-dane.json').read_text(encoding='utf-8'))
-        self.bios = {}
-        for e in self.v.of('01_biosy.md') + self.v.of('09_encyklopedia.md', 'Definicja') + self.v.of('14_brakujace.md', 'Biogram'):
-            self.bios.setdefault(norm(e['jp']), e['pl'])
+        self.bios = self.v.bios()
         self.series = [self.v.find(s.replace(' ', '　')) or self.v.find(s) for s in SERIES[:-1]] + ['Original']
         self.gaps = defaultdict(set)
         enc = self.d['encyklopedia']
@@ -120,11 +119,22 @@ class Book:
         return 'brak wpisu w słowniku postaci' if not jp else 'Original' if 'オリジナル' in jp else self.v.find(jp) or jp
 
     def bio(self, entry):
-        t = entry.get('DSCR', '') if entry else ''
-        pl = self.bios.get(norm(t)) if t else None
-        if t and not pl:
-            self.gaps['opisy encyklopedii'].add(entry.get('CHFN') or entry.get('RBTN') or entry.get('WORD') or '?')
-        return ' '.join(pl.split()) if pl else None
+        """Najdłuższy opis z encyklopedii gry, który ma polski tekst (gra trzyma krótszy i dłuższy)."""
+        texts = sorted((t for t in ((entry or {}).get('DSCR'), (entry or {}).get('DSC2')) if t), key=len, reverse=True)
+        pls = [self.bios.get(norm(t)) for t in texts]
+        if texts and not pls[0]:
+            self.gaps['dłuższe opisy encyklopedii' if any(pls) else 'opisy encyklopedii'].add(
+                entry.get('CHFN') or entry.get('RBTN') or entry.get('WORD') or '?')
+        return next((' '.join(p.split()) for p in pls if p), None)
+
+    def size(self, entry):
+        """Wzrost, masa i pilot z encyklopedii maszyn."""
+        out = [f'**{name}:** {measure(entry[tag])}' for name, tag in (('Wysokość', 'HEIT'), ('Masa', 'WEIT')) if (entry or {}).get(tag)]
+        if (entry or {}).get('PLTN'):
+            jp = entry['PLTN']
+            pl = next(iter(self.v.names.get(norm(jp), {}).values()), None) or self.v.find(jp)
+            out += [f'**Pilot w encyklopedii:** {pl}'] if pl else []
+        return ' · '.join(out)
 
     # ------------------------------------------------------------- sceny
     def _scenes(self):
@@ -264,6 +274,9 @@ class Book:
         text = bio and entry and self.bio(entry)
         if text:
             out += ['**Encyklopedia:**\n', text + '\n']
+        facts = bio and self.size(entry)
+        if facts:
+            out.append(facts + '\n')
         out.append(table(['Parametr', 'Wartość bazowa'], '<>', [
             ('HP', m['hp']), ('EN', m['en']), ('Pancerz', m['pancerz']), ('Mobilność', m['zwrotnosc']),
             ('Celność', m['celownik'])]) + '\n')
@@ -374,7 +387,7 @@ class Book:
                    '- **Wejścia:** numer oznacza osobne wystawienie jednostek (początek misji albo wydarzenie) w kolejności danych. Warunków i tury wejścia nie odczytano.',
                    '- **Trudność:** gra wybiera wariant wejścia według liczby punktów SR. Gdy skład zależy od poziomu, liczba kluczy stoi osobno dla EASY, NORMAL i HARD.',
                    '- **Parametry:** są bazowe. Przy powtórzonej nazwie w misji pokazano jeden rekord, ten z największą ilością danych.',
-                   '- **Encyklopedia:** opis stoi przy pierwszym wystąpieniu w dokumencie, a przy następnych jest pomijany.',
+                   '- **Encyklopedia:** opis stoi przy pierwszym wystąpieniu w dokumencie, a przy następnych jest pomijany. Gdy gra ma krótszą i dłuższą wersję opisu, podajemy dłuższą.',
                    '- **Hasła:** pod misją stoją hasła słownika gry, których japoński tytuł występuje w jej dialogach.',
                    '- **Braki:** gdy rekord nie ma danych, sekcja się nie pojawia.')) + '\n',
                '## Katalog misji\n']

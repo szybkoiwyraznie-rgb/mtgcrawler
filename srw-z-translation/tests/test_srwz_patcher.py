@@ -132,6 +132,18 @@ class Czytanki(unittest.TestCase):
         self.assertTrue(any('カットバックドロップターン' in w for w in by['ニルヴァーシュ']))
         self.assertFalse(any('カットバックドロップターン' in w for w in by['アクエリオンルナ']))
 
+    def test_dluzszy_opis_ma_pierwszenstwo(self):
+        b, old = self.book, self.book.bios
+        b.bios = {'krótki': 'Krótko.', 'dużodłuższyopis': 'Dużo dłużej.'}
+        try:
+            self.assertEqual(b.bio({'CHFN': 'x', 'DSCR': 'krótki', 'DSC2': 'dużo dłuższy opis'}), 'Dużo dłużej.')
+            del b.bios['dużodłuższyopis']                     # bez przekładu dłuższej wersji zostaje krótsza
+            self.assertEqual(b.bio({'CHFN': 'x', 'DSCR': 'krótki', 'DSC2': 'dużo dłuższy opis'}), 'Krótko.')
+        finally:
+            b.bios = old
+            b.gaps.pop('dłuższe opisy encyklopedii', None)
+        self.assertEqual(b.size({'HEIT': '１８．０ｍ', 'WEIT': '２０．０ｔ'}), '**Wysokość:** 18,0 m · **Masa:** 20,0 t')
+
     def test_strony_i_zdolnosci(self):
         rand = self.book.d['sceny']['13']['fale'][0]                  # odcinek 1 Randa: sami wrogowie
         self.assertEqual({q['strona'] for q in rand}, {12})

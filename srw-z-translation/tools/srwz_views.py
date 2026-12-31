@@ -135,6 +135,15 @@ class Views:
     def of(self, file: str, label: str | None = None):
         return [e for e in self.entries.get(file, ()) if e['pl'] and (label is None or e['label'] == label)]
 
+    def bios(self) -> dict[str, str]:
+        """Opisy encyklopedii (krótsze i dłuższe wersje): tekst japoński -> polski."""
+        rows = self.of('01_biosy.md') + self.of('09_encyklopedia.md', 'Definicja')
+        rows += self.of('14_brakujace.md', 'Biogram') + self.of('14_brakujace.md', 'Hasło')
+        out = {}
+        for e in rows:
+            out.setdefault(norm(e['jp']), e['pl'])
+        return out
+
     def lines(self, jp: str):
         """Napis wielowierszowy złożony z kilku osobno tłumaczonych fragmentów."""
         rows, out, i, hit = jp.split('\n'), [], 0, False

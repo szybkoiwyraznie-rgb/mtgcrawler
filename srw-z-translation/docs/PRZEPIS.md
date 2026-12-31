@@ -14,6 +14,10 @@ python tools/pakiet_tlumacza.py --iso GRA.iso --version 27           # następna
 python -m unittest discover -s tests
 ```
 
+Dane liczbowe i japońskie opisy do Czytanek są w `data/czytanki-dane.json`. Po zmianie `tools/czytanki_dane.py` odśwież je:
+`python tools/czytanki_dane.py --iso GRA.iso`. Gra trzyma dwie wersje opisów encyklopedii; Czytanki pokazują dłuższą,
+a krótszą tylko wtedy, gdy dłuższa nie ma przekładu.
+
 Przed budową podnieś `VERSION` w `tools/srwz_build.py`. Narzędzia same biorą najnowszy folder `translations/plN`
 i niczego nie nadpisują.
 

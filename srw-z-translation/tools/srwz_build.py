@@ -30,7 +30,7 @@ import zkn                                                            # noqa: E4
 from srwz_font import EncodeError, encode_dialog, encode_menu, encode_quote, width  # noqa: E402
 from srwz_views import Views, brackets, newest, norm                          # noqa: E402
 
-VERSION = '1.1'
+VERSION = '1.2'
 JP = re.compile(r'[぀-ヿ一-鿿]')
 PRINTF = re.compile(rb'%[-0-9.l]*[a-zA-Z]')
 STAGE_BASE = 0x7566F0        # rekord sceny w RAM (nakładka 0x756700 minus 16 B nagłówka)
@@ -481,9 +481,7 @@ def zkn_pack(rec, head, chunks):
 
 def build_zkn(blob, views, rep, name):
     arc, stat, top = Archive(blob), Counter(), 0
-    bios = defaultdict(list)
-    for e in views.of('01_biosy.md') + views.of('09_encyklopedia.md', 'Definicja') + views.of('14_brakujace.md', 'Biogram'):
-        bios[norm(e['jp'])].append(e['pl'])
+    bios = views.bios()
     for i, rec in enumerate(arc.recs):
         chunks, head = zkn_chunks(rec)
         full = norm(dict(chunks).get('CHFN', b'').rstrip(b'\0').decode('cp932'))
@@ -495,7 +493,7 @@ def build_zkn(blob, views, rep, name):
             text = d.rstrip(b'\0').decode('cp932')
             pl = None
             if tag in ('DSCR', 'DSC2'):
-                pl = bios.get(norm(text), [None])[0]
+                pl = bios.get(norm(text))
                 if pl:
                     # wiersz japoński ma stałą szerokość, polski łamiemy do tej samej
                     w = {'KW': 48, 'RT': 52, 'PT': 32}[name]
