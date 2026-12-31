@@ -28,9 +28,9 @@ import srwz_disc as disc                                              # noqa: E4
 import srwz_font as font                                              # noqa: E402
 import zkn                                                            # noqa: E402
 from srwz_font import EncodeError, encode_dialog, encode_menu, encode_quote, width  # noqa: E402
-from srwz_views import Views, brackets, norm                          # noqa: E402
+from srwz_views import Views, brackets, newest, norm                          # noqa: E402
 
-VERSION = '1.0'
+VERSION = '1.1'
 JP = re.compile(r'[぀-ヿ一-鿿]')
 PRINTF = re.compile(rb'%[-0-9.l]*[a-zA-Z]')
 STAGE_BASE = 0x7566F0        # rekord sceny w RAM (nakładka 0x756700 minus 16 B nagłówka)
@@ -193,14 +193,39 @@ def place(jp, pl):
             (cols(m[2]) + cols(m[3].replace('～', '一')) / 2) * 11 / 13 - cols(pl) / 2)) + pl      # odstęp ma 13 px, znak JP 22 px
 
 
+DEPLOY = (0x595258, 0x595260, 0x595268)    # tu kod sceny wpisuje adresy tablic jednostek, kluczy i fal
+
+
+def deploy_tables(d: bytes) -> list[int] | None:
+    """Położenie trzech tablic rozstawienia: jednostki, klucze, fale.
+
+    Kod sceny wpisuje ich adresy (lui/addiu/sw) do 0x595258, 0x595260 i 0x595268."""
+    reg, got = {}, {}
+    for o in range(0, len(d) - 3, 4):
+        w = struct.unpack_from('<I', d, o)[0]
+        op, rs, rt = w >> 26, w >> 21 & 31, w >> 16 & 31
+        imm = (w & 0xFFFF) - ((w & 0x8000) << 1)
+        if op == 15:
+            reg[rt] = (w & 0xFFFF) << 16
+        elif op == 9 and rs in reg:
+            reg[rt] = reg[rs] + imm
+        elif op == 43 and rs in reg and reg[rs] + imm in DEPLOY and rt in reg:
+            got.setdefault(reg[rs] + imm, reg[rt] - STAGE_BASE)
+    at = [got.get(a) for a in DEPLOY]
+    return at if None not in at and 0 < at[0] < at[1] < at[2] < len(d) else None
+
+
 def build_stage(blob, plan, views, ids, rep):
     arc, by = Archive(blob), defaultdict(dict)
     for r in plan:
         by[r['rec']][r['off']] = r
     stat, big = Counter(), []
-    for rec, rows in sorted(by.items()):
-        raw = arc.recs[rec]
-        strings = stage_strings(raw)
+    for rec, raw in enumerate(arc.recs):          # także sceny bez dialogów w planie: podpisy, cele, oddziały
+        rows = by.get(rec, {})
+        at = deploy_tables(raw)
+        teams = range(at[1], at[1] + 29 * (max(struct.unpack_from('<H', raw, o)[0]
+                                               for o in range(at[0], at[1] - 21, 22)) + 1)) if at else range(0)
+        strings = [t for t in stage_strings(raw) if t[0] not in teams]
         ptr = stage_pointers(raw, strings)
         known = {o for o, _, _ in strings}
         for off in set(rows) - known:
@@ -243,6 +268,8 @@ def build_stage(blob, plan, views, ids, rep):
                 move.append((off, new))
             elif len(new) < slot:
                 out[off:off + slot] = new.ljust(slot, b'\0')
+            elif 0 < len(short := encode_menu(views.short.get(norm(old.decode('cp932')), ''))) < slot:
+                out[off:off + slot] = short.ljust(slot, b'\0')
             else:
                 rep['sceny_bez_wskaznika'].append(dict(rec=rec, off=off, jp=old.decode('cp932'), brak=len(new) + 1 - slot))
         for off, new in sorted(move, key=lambda m: -len(m[1])):
@@ -258,16 +285,20 @@ def build_stage(blob, plan, views, ids, rep):
             out[at:at + len(new)] = new
             for p in ptr[off]:
                 struct.pack_into('<I', out, p, STAGE_BASE + at)
-        # nazwy oddziałów w tabelach rozstawienia: pola po 24 B
-        for m in re.finditer(rb'([\x01-\x1f])((?:[\x81-\x9f\xe0-\xef][\x40-\xfc]){2,11})\0', raw):
-            at, name = m.start(2), m[2].decode('cp932', 'replace')
-            if (raw[at + len(m[2]):at + 24].strip(b'\0') or m[1] == b'\n' or ptr.get(at)
-                    or not re.fullmatch(r'[ァ-ヶー・一-鿿０-９Ａ-Ｚぁ-ん]+', name)):
+        # nazwy oddziałów: pole 23 B we wpisie klucza (29 B); bajt za nim to już szyk
+        for o in teams[1::29]:
+            old = raw[o:o + 23].split(b'\0')[0]
+            name = old.decode('cp932', 'replace')
+            if not old or raw[o - 1] > 15 or raw[o + len(old):o + 23].strip(b'\0') or not JP.search(name) and not re.search('[Ａ-Ｚ]', name):
                 continue
             pl = views.find(name) or next(iter(views.names.get(norm(name), {}).values()), None)
             new = encode_menu(pl) if pl else b''
-            if new and len(new) < 24 and out[at:at + 24] == raw[at:at + 24]:
-                out[at:at + 24] = new.ljust(24, b'\0')
+            if len(new) > 22 and norm(name) in views.short:
+                new = encode_menu(views.short[norm(name)])
+            if out[o:o + 23] != raw[o:o + 23]:
+                raise BuildError(f'STAGE rekord {rec}: nazwa oddziału pod {o:#x} nachodzi na inny napis')
+            if new and len(new) < 23:
+                out[o:o + 23] = new.ljust(23, b'\0')
                 stat['oddziały'] += 1
             else:
                 rep['oddzialy_bez_przekladu'][name] += 1
@@ -412,6 +443,9 @@ def build_srvc(blob, seg, views, rep):
                     stat['kwestie'] += 1
                 elif JP.search(text):
                     rep['cytaty_bez_przekladu'][text] += 1
+                    rep['cytaty_bloki'].setdefault(text, [])
+                    if k not in rep['cytaty_bloki'][text]:
+                        rep['cytaty_bloki'][text].append(k)
                 where[o] = len(body)
                 body += raw + b'\0'
             struct.pack_into('<I', head, idx + 8 * i + 4, where[o])
@@ -448,7 +482,7 @@ def zkn_pack(rec, head, chunks):
 def build_zkn(blob, views, rep, name):
     arc, stat, top = Archive(blob), Counter(), 0
     bios = defaultdict(list)
-    for e in views.of('01_biosy.md') + views.of('09_encyklopedia.md', 'Definicja'):
+    for e in views.of('01_biosy.md') + views.of('09_encyklopedia.md', 'Definicja') + views.of('14_brakujace.md', 'Biogram'):
         bios[norm(e['jp'])].append(e['pl'])
     for i, rec in enumerate(arc.recs):
         chunks, head = zkn_chunks(rec)
@@ -478,7 +512,7 @@ def build_zkn(blob, views, rep, name):
                 stat[tag] += 1
             else:
                 if JP.search(text):
-                    rep['encyklopedia_bez_przekladu'][f'{tag}: {text[:60]}'] += 1
+                    rep['encyklopedia_bez_przekladu'][f'{tag}: {text}'] += 1
                 out.append((tag, d))
         new = zkn_pack(rec, head, out)
         if zkn_chunks(new)[0] != out:
@@ -505,7 +539,7 @@ def build_hsfc(blob, views, rep):
             continue
         pl = [views.get(r) for r in rows if r.strip('\u3000 ')]
         if None in pl:
-            rep['streszczenia_bez_przekladu'][''.join(rows)] += 1
+            rep['streszczenia_bez_przekladu'].update(r for r, p in zip([r for r in rows if r.strip('\u3000 ')], pl) if p is None)
             continue
         lines = [' '.join(p.split()) for p in pl]
         if max(map(len, map(encode_menu, lines))) > 49 or max(map(cols, lines)) > 48:
@@ -594,6 +628,7 @@ def elf_refs(elf):
     return {k: [r + (users[r[1]] == 1,) if r[0] == 'c' else r for r in v] for k, v in refs.items()}
 
 
+TERRAIN = {c.encode('cp932') for c in '空陸海水宇一'}
 LONG_OK = {'セツコ'}                       # imię bohaterki ma bufor na nazwę wpisaną przez gracza
 COPY = {0x1A0D88, 0x1A07A8, 0x1A0980}      # strcpy, sprintf, strcat
 
@@ -640,7 +675,9 @@ def build_elf(elf, orig, views, rep, spare):
                     nxt = min(nxt, pos + (end - pos + 8 & ~7))
                 used = refs.get(pos + VA, [])
                 if len(raw) < 4:              # dwa bajty to zwykle przypadek; tekst musi być używany i wyrównany
-                    pl = (views.signs.get(text) or views.find(text)) if used and pos % 8 == 0 else None
+                    slots = [orig[pos + 8 * k:pos + 8 * k + 8].rstrip(b'\0') for k in range(-3, 4)]
+                    terrain = text in '空陸海水宇一' and sum(x in TERRAIN for x in slots) >= 3      # szereg znaków terenu obok siebie
+                    pl = (views.signs.get(text) or views.find(text)) if (used or terrain) and pos % 8 == 0 else None
                 else:
                     pl = views.find(text)
                 if not pl and used and re.fullmatch('[空陸海水宇一]{2,4}', text):    # typy ruchu, np. 空陸
@@ -714,7 +751,7 @@ def build(iso, plan_path, views_dir, out, report, log=print):
     log('[OK] To jest oryginalne Super Robot Wars Z (SLPS-25887).')
     views = Views(views_dir)
     plan = json.loads(Path(plan_path).read_text(encoding='utf-8'))['rows']
-    rep = defaultdict(Counter, liczby={}, **{k: [] for k in (
+    rep = defaultdict(Counter, liczby={}, cytaty_bloki={}, **{k: [] for k in (
         'sceny_nie_miesci', 'sceny_bez_wskaznika', 'cytaty_za_dlugie', 'streszczenia_za_dlugie', 'program_format', 'program_dluzsze', 'program_za_dlugie')})
     elf = font.patch_elf(orig)
     log('[1/8] Czcionka z polskimi literami')
@@ -762,7 +799,7 @@ OPIS = {
     'sceny_bez_przekladu': 'napisy scen bez polskiego tekstu (końcówka fabuły i drobiazgi)',
     'cytaty_bez_przekladu': 'kwestie bitewne bez polskiego tekstu',
     'encyklopedia_bez_przekladu': 'pola encyklopedii bez polskiego tekstu',
-    'streszczenia_bez_przekladu': 'streszczenia odcinków bez polskiego tekstu',
+    'streszczenia_bez_przekladu': 'wiersze streszczeń odcinków bez polskiego tekstu',
     'sceny_nie_miesci': 'dialogi ucięte, bo nie mieszczą się w oknie',
     'cytaty_za_dlugie': 'kwestie bitewne pominięte jako za długie',
     'streszczenia_za_dlugie': 'streszczenia pominięte jako za długie',
@@ -780,7 +817,7 @@ def free_name(folder, stem, ext):
 
 def main():
     base = HERE.parent
-    data = base / 'translation' if (base / 'translation').is_dir() else base / 'translations/pl2'
+    data = base / 'translation' if (base / 'translation').is_dir() else newest(base / 'translations')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--iso', required=True, help='oryginalne ISO (tylko do odczytu)')
     ap.add_argument('--out', help='dokładna nazwa nowego ISO')

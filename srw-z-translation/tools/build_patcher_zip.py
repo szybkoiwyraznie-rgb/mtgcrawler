@@ -19,12 +19,17 @@ from __future__ import annotations
 import argparse
 import ast
 import hashlib
+import sys
 import zipfile
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent.parent
 TOOLS, VENDOR = BASE / 'tools', BASE / 'vendor/retro-trans/tools'
-PL2 = BASE / 'translations/pl2'
+sys.path.insert(0, str(TOOLS))
+
+from srwz_views import newest                                         # noqa: E402
+
+TEXTS = newest(BASE / 'translations')
 ENTRY = ('srwz_build', 'pick_path')
 BY_PATH = ('patch_renderer', 'patch_hwfont')       # ładowane po ścieżce w srwz_font.py
 GAME = {'.iso', '.bin', '.bn', '.elf', '.ps2', '.p2s', '.chd', '.png'}
@@ -54,8 +59,8 @@ def files(version: str) -> dict[str, bytes]:
         out[p.relative_to(BASE).as_posix()] = p.read_bytes().replace(b'\r\n', b'\n')
     out['vendor/retro-trans/LICENSE'] = (BASE / 'vendor/retro-trans/LICENSE').read_bytes()
     out['tools/srwz_atlas_pl.bin'] = (TOOLS / 'srwz_atlas_pl.bin').read_bytes()
-    out['translation/patch-plan.json'] = (PL2 / 'patch-plan.json').read_bytes()
-    for p in sorted((PL2 / 'widoki').glob('*.md')):
+    out['translation/patch-plan.json'] = (TEXTS / 'patch-plan.json').read_bytes()
+    for p in sorted((TEXTS / 'widoki').glob('*.md')):
         out[f'translation/widoki/{p.name}'] = p.read_bytes()
     bad = [n for n in out if Path(n).suffix.lower() in GAME and n != 'tools/srwz_atlas_pl.bin']
     if bad:
@@ -65,8 +70,6 @@ def files(version: str) -> dict[str, bytes]:
 
 
 def main() -> None:
-    import sys
-    sys.path.insert(0, str(TOOLS))
     from srwz_build import VERSION
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', default=BASE / 'build/release', type=Path)

@@ -21,7 +21,14 @@ i porównany z ekranami gry (Gunleon, Gundam X Divider, Gachico, Rand, Garrod):
     26 rodzaj (1 zwykła, 2 ALL, 4 TRI, 8 PLA, 16 łączona; 0 przy niezerowym bajcie 27 to MAP),
     32 bit 0 = P, bit 1 = wiązka, 33 (>>3) i 34 wymagana umiejętność i jej poziom
     (1 Newtype, 2 Newtype X, 3 technika refu, 4 Oversense)
-  jednostka w scenie, 22 B: 0 i 2 numery klucza, 4 mech, 8 pilot, 10 i 12 poziom
+    31 miejsca na części (0x36E898), 37 bariera, 38 pancerz, 39 sprzęt, 40 cechy (24 bity),
+    43 rodzaj uniku i Overskill (bajty mecha, kod ekranu maszyny 0x36D700)
+  rozstawienie: trzy tablice w rekordzie sceny (adresy ustawia jej kod):
+    jednostki po 22 B: 0 klucz, 4 mech, 8 pilot, 10 poziom, 14 ulepszenie, 16 część
+    klucze po 29 B: 0 strona, 1 nazwa, 24 szyk, 25 x, 26 y, 27 kierunek
+    fale po 8 B: pierwsza jednostka i liczba jednostek
+  strona klucza (kolor znacznika sprawdzony w grze): 0 gracz, 1-3 sojusznicy sterowani przez grę
+    (niebieski), 4-7 strona trzecia (żółty), 8-11 (zielony), 12-15 wróg (czerwony)
 """
 from __future__ import annotations
 
@@ -47,44 +54,79 @@ ROWS, GUNS = 0x2A430, 0x328A0
 SKILLS, SPIRITS = 0x2FB470, 0x2FBD10       # tablice w programie (48 B i 16 B na wpis)
 
 
-def units(d: bytes) -> list[list[tuple]]:
-    """Tabele jednostek: wpisy co 22 B, rozpoznane po zakresach pól i sąsiedztwie."""
-    ok = {}
-    for o in range(len(d) - 22):
-        v = struct.unpack_from('<11H', d, o)
-        if (v[0] < 130 and v[1] < 130 and 0 < v[2] < 806 and 0 < v[4] < 933 and 0 < v[5] == v[6] < 100
-                and v[7] <= 60 and v[8] < 400 and v[9] <= 4 and v[10] in (0, 1, 2, 128, 129, 130)
-                and (v[3] == 0xFDFD or v[3] < 933)):
-            ok[o] = v
-    keep = {o for o in ok if o + 22 in ok or o - 22 in ok or ok[o][3] == 0xFDFD}
-    chains, seen = [], set()
-    for o in sorted(keep):
-        if o not in seen:
-            t = [o]
-            while t[-1] + 22 in keep:
-                t.append(t[-1] + 22)
-            seen |= set(t)
-            chains.append(t)
-    used, out = set(), []
-    for t in sorted(chains, key=lambda t: -(len(t) + 5 * (ok[t[0]][3] == 0xFDFD))):
-        if t[0] not in used and t[-1] + 21 not in used:
-            used |= set(range(t[0], t[-1] + 22))
-            out.append(t)
-    return [[ok[o] for o in t] for t in sorted(out)]
+def deployment(d: bytes) -> list[list[dict]]:
+    """Fale -> klucze -> jednostki, czytane tak jak robi to gra (kod 0x17FE20 i 0x17F260)."""
+    at = sb.deploy_tables(d)
+    if not at:
+        return []
+    count, waves, o = (at[1] - at[0]) // 22, [], at[2]
+    rows = [struct.unpack_from('<11H', d, at[0] + 22 * i) for i in range(count)]
+    while waves == [] or waves[-1][1]:                    # fale dzielą tablicę bez reszty, ostatnia jest pusta
+        first, n = struct.unpack_from('<II', d, o)
+        if first != sum(waves[-1]) if waves else first:
+            raise SystemExit(f'nieznany układ fal: {first}, {n}')
+        waves.append((first, n))
+        o += 8
+    out = []
+    for first, n in waves[:-1]:
+        wave = []
+        for r in rows[first:first + n]:
+            e = d[at[1] + 29 * r[0]:at[1] + 29 * r[0] + 29]
+            if not wave or wave[-1]['nr'] != r[0]:
+                if e[0] > 15:
+                    raise SystemExit(f'nieznana strona klucza: {e[0]}')
+                wave.append(dict(nr=r[0], strona=e[0], nazwa=e[1:24].split(b'\0')[0].decode('cp932'), szyk=e[24] & 3, jednostki=[]))
+            wave[-1]['jednostki'].append([r[2], r[4], r[5], r[7], r[8]])
+        out.append(wave)
+    return out
 
 
-def squads(d: bytes) -> dict[int, str]:
-    """Nazwy kluczy: wpisy po 29 B (znacznik, nazwa 24 B, pozycja, kierunek)."""
-    runs, pos = [], -99
-    for m in re.finditer(rb'(?=([\x01-\x1f])((?:[\x81-\x9f\xe0-\xef][\x40-\xfc]){2,11})\0)', d):
-        at, name = m.start() + 1, m[2].decode('cp932', 'replace')
-        if d[at + len(m[2]):at + 24].strip(b'\0') or m[1] == b'\n' or not re.fullmatch(r'[ァ-ヶー・一-鿿０-９Ａ-Ｚぁ-ん]+', name):
+def difficulty(d: bytes, waves: int) -> list[list[int]]:
+    """Zestawy fal [HARD, NORMAL, EASY], z których gra wystawia jedną.
+
+    Start: kod sceny woła 0x180030 (numer fali w a0); przy trzech wariantach sprawdza przed każdym
+    wywołaniem poziom trudności (gp-0x7A48: 2 HARD, 1 NORMAL, 0 EASY). W trakcie misji: zdarzenie
+    4 (trzy numery) i po nim 5 (-1); kolejność argumentów z kodu 0x177120."""
+    word = lambda o: struct.unpack_from('<I', d, o)[0]
+    sets, calls, last = [], [], 0
+    for o in range(8, sb.deploy_tables(d)[0], 4):
+        if word(o) != 0x0C000000 | 0x180030 >> 2:
             continue
-        if at - pos != 29:
-            runs.append([])
-        runs[-1].append(name)
-        pos = at
-    return dict(enumerate(max(runs, key=len))) if runs else {}
+        num, cond = None, False
+        for p in range(o + 4, max(last, o - 64), -4):
+            w = word(p)
+            if num is None and w in (0x0000202D, 0x00002021, 0x00002025):          # move a0, zero
+                num = 0
+            elif num is None and w >> 16 == 0x2404:                                 # addiu a0, zero, n
+                num = w & 0xFFFF
+            cond |= w >> 26 in (32, 36) and w >> 21 & 31 == 28 and w & 0xFFFF == 0x85B8
+        last = o
+        if num is None or num >= waves:
+            continue
+        calls.append((num, cond))
+    k = 0
+    while k < len(calls):
+        trio = calls[k:k + 3]
+        if len(trio) == 3 and all(c for _, c in trio):
+            sets.append([n for n, _ in trio])
+            k += 3
+        else:
+            k += 1
+    for o in range(0, len(d) - 24, 4):
+        v = struct.unpack_from('<6i', d, o)
+        if v[0] == 4 and v[4:] == (5, -1) and all(0 <= x < waves for x in v[1:4]):
+            sets.append(list(v[1:4]))
+    return [x for k, x in enumerate(sets) if x not in sets[:k]]
+
+
+def abilities(comp: bytes, get) -> dict:
+    """Nazwy i opisy zdolności maszyn; te same tablice, z których gra składa ekran maszyny (kod 0x36D700)."""
+    text = lambda at: get(struct.unpack_from('<I', comp, at)[0]) or ''
+    pick = lambda names, descs, ids: {n: [text(names + 4 * n), text(descs + 4 * n)] for n in ids}
+    return dict(cechy=pick(0x4C8E0, 0x4C9B0, range(24)), bariera=pick(0x4C94C, 0x4CA20, range(1, 9)),
+                pancerz=pick(0x4C970, 0x4CA70, range(1, 5)), sprzet=pick(0x4C990, 0x4CA50, range(4)),
+                unik={1: [text(0x4C9A8), text(0x4CAD0)], 3: [text(0x4C940), text(0x4CA10)]},
+                overskill={n: [text(0x4C944), text(0x4CA90 + 4 * n)] for n in range(1, 15)})
 
 
 def main():
@@ -98,10 +140,11 @@ def main():
     entries = list(pool_mod.entries(comp))
     get = ci.make_resolver(entries, {s: i for i, (s, _, _) in enumerate(entries)})
     u16 = lambda b, o: struct.unpack_from('<H', b, o)[0]
+    u32 = lambda b, o: struct.unpack_from('<I', b, o)[0]
     cstr = lambda b, o: b[o:b.index(b'\0', o)].decode('cp932', 'replace')
     estr = lambda v: cstr(elf, v - sb.VA) if 0x3F0000 < v < 0x450000 else ''
 
-    out = {'mechy': [], 'piloci': [], 'umiejetnosci': [], 'duchy': [], 'encyklopedia': {}, 'sceny': {}}
+    out = {'mechy': [], 'piloci': [], 'umiejetnosci': [], 'duchy': [], 'zdolnosci': abilities(comp, get), 'encyklopedia': {}, 'sceny': {}}
     for i in range(806):
         r = comp[MECH + 68 * i:MECH + 68 * i + 68]
         guns = []
@@ -114,7 +157,9 @@ def main():
         out['mechy'].append(dict(
             nazwa=get(u16(r, 0) | u16(r, 2) << 16) or '', hp=struct.unpack_from('<I', r, 4)[0], en=u16(r, 8),
             celownik=u16(r, 10), zwrotnosc=u16(r, 12), pancerz=u16(r, 14), ruch=r[16], rozmiar=r[17], typ=r[32],
-            rangi=list(r[33:37]), pilot=u16(r, 46), seria=r[57], wpis=u16(r, 58), bron=guns))
+            rangi=list(r[33:37]), pilot=u16(r, 46), seria=r[57], wpis=u16(r, 58), bron=guns,
+            czesci=r[31], zdolnosci=dict(cechy=[k for k in range(24) if u32(r, 40) >> k & 1], bariera=r[37], pancerz=r[38],
+                                         sprzet=[k for k in range(4) if r[39] >> k & 1], unik=r[43] & 7, overskill=r[43] >> 3 & 15)))
     for i in range(933):
         r = comp[PILOT + 176 * i:PILOT + 176 * i + 176]
         out['piloci'].append(dict(
@@ -149,8 +194,8 @@ def main():
                 own = {ids.get(struct.unpack_from('<I', rec, p - 4)[0]) for p in ptr[off] if p >= 4} - {None}
                 if len(own) == 1:
                     who[off] = [t.split('\n')[0], own.pop()]
-        tab = [[[v[1], v[2], v[4], v[5]] for v in t] for t in units(rec)]
-        out['sceny'][n] = dict(podpisy=caps, mowcy=who, klucze=squads(rec), jednostki=tab)
+        waves = deployment(rec)
+        out['sceny'][n] = dict(podpisy=caps, mowcy=who, fale=waves, trudnosc=difficulty(rec, len(waves)) if waves else [])
     owners = defaultdict(set)                 # zostają tylko imiona, które nosi więcej niż jedna osoba
     for s in out['sceny'].values():
         for alias, full in s['mowcy'].values():
@@ -160,7 +205,7 @@ def main():
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     print(a.out, a.out.stat().st_size, 'B; mechy', len(out['mechy']), 'piloci', len(out['piloci']),
-          'jednostki w scenach', sum(len(t) for s in out['sceny'].values() for t in s['jednostki']))
+          'jednostki w scenach', sum(len(q['jednostki']) for s in out['sceny'].values() for f in s['fale'] for q in f))
 
 
 if __name__ == '__main__':

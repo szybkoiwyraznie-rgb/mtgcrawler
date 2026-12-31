@@ -36,6 +36,8 @@ Zmierzone zasady, których złamanie psuje grę:
 - **Czytnik menu traktuje bajty 0x2E–0x3D jak kody sterujące.** Cyfry, kropka i dwukropek idą kodami 2-bajtowymi.
 - **Okno dialogu na mapie bitwy jest węższe:** 32 kolumny zamiast 34.
 
+Instrukcja krok po kroku dla nowej zwrotki: [`PRZEPIS.md`](PRZEPIS.md).
+
 ## Teksty
 
 Dialogi: `translations/pl2/patch-plan.json`. Reszta: `translations/pl2/widoki/*.md`, dopasowana po japońskim tekście.
@@ -43,14 +45,12 @@ Dialogi: `translations/pl2/patch-plan.json`. Reszta: `translations/pl2/widoki/*.
 to uzupełnienia dopisane 2026-12-31 przez Claude'a, a nie zwrotka tłumacza; warto je przejrzeć.
 Skrócono też cztery dialogi, które nie mieściły się w oknie, i pięć etykiet menu.
 
-Bez polskiego tekstu zostaje: 7 392 napisy scen (końcówka fabuły), 1 348 rzadkich kwestii bitewnych,
-695 pól encyklopedii (głównie aktorzy), 59 streszczeń. Pełną listę daje raport budowy.
+Napisy, których nie było w paczce v25, zbiera `14_brakujace.md` (około 2,6 tys.). Pełną listę braków daje raport budowy.
 Po japońsku zostają też napisy narysowane na teksturach i nazwy terenu (`MAP/MAPMODEL.BIN`).
 
 ## Sprawdzone
 
-- Dwa niezależne przebiegi (repo i rozpakowana paczka) dały bajtowo to samo ISO, SHA-256
-  `7da781f16411330e91d2cf4f5ce2efaf2b2218b601c78ef83095f61edf383f3f`. Każdy plik ma odczyt zwrotny.
+- Każda budowa kończy się odczytem zwrotnym każdego pliku; paczka daje to samo ISO co repozytorium.
 - Emulator Play! (nie PCSX2): start, tytuł, obie trasy, narracje, mapa, pomoc, Back Log, cele, statusy, szyk, bitwa z animacją,
   koniec misji, przerwa między misjami, początek 2. misji Randa, opcje, zapis mapy na kartę pamięci.
   Zwycięstwo w pierwszej misji przyspieszono zmianą HP wroga w pamięci.
@@ -62,4 +62,9 @@ Układ rekordów jest opisany w `tools/czytanki_dane.py`. Najważniejsze: lista 
 `COMPDATA+0x2A430` (21 numerów po 2 B) wskazany przez u16 na początku rekordu maszyny, tak jak liczy to program (0x148500).
 Wcześniejsze dopasowanie „po kolei” z `compdata_index.py` jest błędne dla 395 z 806 maszyn; nie używać.
 Rangi terenu: 0=S, 1=A, 2=B, 3=C, 4=D (S wywnioskowane z najsilniejszych maszyn, reszta potwierdzona na ekranie).
-Nieodczytane: zdolności maszyn, liczba miejsc na części, strona (gracz/sojusznik/wróg) grup w scenach.
+
+Rozstawienie misji: kod sceny ustawia trzy adresy (0x595258 jednostki po 22 B, 0x595260 klucze po 29 B, 0x595268 fale po 8 B).
+Pierwszy bajt klucza to strona, sprawdzona w emulatorze po kolorze znacznika: 0 gracz, 1-3 sojusznicy sterowani przez grę,
+4-7 strona trzecia (żółta), 8-11 zielona, 12-15 wróg. Bajt 24 to szyk; nazwa ma więc najwyżej 22 znaki.
+Fale zależne od trudności: zdarzenie 4 (HARD, NORMAL, EASY). Zdolności i miejsca na części: bajty 31, 37-43 rekordu maszyny.
+Nieodczytane: tury i warunki wejścia fal.

@@ -62,10 +62,19 @@ def parse(path: Path) -> list[dict]:
     return out
 
 
+def newest(root) -> Path:
+    """Najnowszy folder tłumaczenia (translations/plN) z planem dialogów i widokami."""
+    found = [(int(p.name[2:]), p) for p in Path(root).glob('pl*')
+             if p.name[2:].isdigit() and (p / 'patch-plan.json').exists() and (p / 'widoki').is_dir()]
+    if not found:
+        raise SystemExit(f'Brak tłumaczenia w {root}')
+    return max(found)[1]
+
+
 class Views:
     #: pierwszeństwo, gdy ten sam japoński napis ma w plikach różne tłumaczenia
     ORDER = ('03_roboty.md', '06_spirity.md', '04_bronie.md', '05_umiejetnosci.md', '07_przedmioty.md',
-             '08_interfejs.md', '09_encyklopedia.md', '10_synopsy.md', '11_nazwy_map.md', '00_postacie.md', '12_uzupelnienia.md')
+             '08_interfejs.md', '09_encyklopedia.md', '10_synopsy.md', '11_nazwy_map.md', '00_postacie.md', '12_uzupelnienia.md', '14_brakujace.md')
 
     def __init__(self, folder):
         self.folder = Path(folder)
@@ -74,11 +83,14 @@ class Views:
             raise SystemExit(f'Brak plików z tłumaczeniem w {folder}')
         self.words, self.exact, self.conflicts = {}, {}, []
         self.signs = {}                       # pojedyncze znaki; tylko w programie, bo gdzie indziej to przypadkowe dane
+        self.terrain = {}                     # nazwy pól mapy; „海” na mapie to Morze, a w statystykach skrót
         self.short = {}                       # krótsze wersje tam, gdzie gra kopiuje napis do ciasnego bufora
         for f in self.ORDER:
             for e in self.entries.get(f, ()):
                 if e['label'] == 'Skrót':
                     self.short[norm(e['jp'])] = e['pl']
+                elif e['label'] == 'Teren':
+                    self.terrain[e['jp']] = e['pl']
                 elif e['label'] == 'Znak':
                     self.signs[e['jp']] = e['pl']
                 else:
@@ -89,7 +101,8 @@ class Views:
                 blocks = re.findall(r'\d+', e['meta'].get('blok') or e['meta'].get('bloki') or '')
                 for b in [int(x) for x in blocks] + [None]:
                     self.quotes.setdefault((b, norm(e['jp'])), e)
-        for e in self.entries.get('13_okrzyki_bitewne.md', ()):
+        for e in self.entries.get('13_okrzyki_bitewne.md', []) + [
+                e for e in self.entries.get('14_brakujace.md', ()) if e['label'] == 'Kwestia bitewna']:
             if e['jp'] and e['pl']:
                 self.quotes.setdefault((None, norm(e['jp'])), e)
         self.names = self._names()

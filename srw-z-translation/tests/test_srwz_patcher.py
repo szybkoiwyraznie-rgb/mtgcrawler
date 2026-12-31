@@ -12,6 +12,7 @@ PROJECT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(PROJECT / 'tools'), str(PROJECT / 'vendor/retro-trans/tools')]
 
 import build_czytanki as czytanki                                     # noqa: E402
+import importuj_zwrotke as zwrotka                                     # noqa: E402
 import build_patcher_zip as paczka                                    # noqa: E402
 import srwz_build as build                                            # noqa: E402
 import srwz_font as font                                              # noqa: E402
@@ -71,6 +72,7 @@ class Paczka(unittest.TestCase):
                          len(list((PROJECT / 'translations/pl2/widoki').glob('*.md'))))
         self.assertTrue(a['PATCH.bat'].isascii())
         self.assertNotIn(b'{WERSJA}', a['CZYTAJ_TO.txt'])
+        self.assertIn('translation/widoki/14_brakujace.md', a)
 
     def test_paczka_nie_nadpisuje_wersji(self):
         with tempfile.TemporaryDirectory() as t:
@@ -81,6 +83,26 @@ class Paczka(unittest.TestCase):
                     paczka.main()
             finally:
                 sys.argv = argv
+
+
+class Zwrotka(unittest.TestCase):
+    STARE = '# P\n\n1. [Dialog]\n   JP: 「あ」\n   PL: Stare\n\n2. [Dialog]\n   JP: 「い」\n   PL: Skrót\n'
+
+    def polacz(self, nowe, fixes=()):
+        return zwrotka.merge('x.md', nowe, self.STARE, dict(fixes), dict.fromkeys(('nowe', 'zmienione', 'z obecnego', 'poprawki'), 0))
+
+    def test_puste_pole_bierze_obecny_tekst(self):
+        out = self.polacz(self.STARE.replace('PL: Stare', 'PL:').replace('Skrót', 'Nowe'))
+        self.assertIn('PL: Stare\n', out)
+        self.assertIn('PL: Nowe\n', out)
+
+    def test_poprawka_przezywa_zwrotke_na_starej_paczce(self):
+        fix = {('x.md', '「い」'): dict(bylo='Długie', jest='Skrót')}
+        self.assertEqual(self.polacz(self.STARE.replace('Skrót', 'Długie'), fix), self.STARE)
+
+    def test_zmiana_japonskiego_przerywa(self):
+        with self.assertRaises(SystemExit):
+            self.polacz(self.STARE.replace('あ', 'う'))
 
 
 class Czytanki(unittest.TestCase):
@@ -109,6 +131,14 @@ class Czytanki(unittest.TestCase):
         self.assertTrue(any('ソーラー拳' in w for w in by['ソーラーアクエリオン']))
         self.assertTrue(any('カットバックドロップターン' in w for w in by['ニルヴァーシュ']))
         self.assertFalse(any('カットバックドロップターン' in w for w in by['アクエリオンルナ']))
+
+    def test_strony_i_zdolnosci(self):
+        rand = self.book.d['sceny']['13']['fale'][0]                  # odcinek 1 Randa: sami wrogowie
+        self.assertEqual({q['strona'] for q in rand}, {12})
+        gun = next(m for m in self.book.d['mechy'] if m['nazwa'] == 'ガンレオン')
+        self.assertEqual((gun['czesci'], gun['zdolnosci']['sprzet']), (2, [3]))      # 2 sloty, naprawa
+        self.assertIn('**Sojusznicy sterowani przez grę:**', self.files['srwz_mission_deployments.md'])
+        self.assertIn('Macierzyste zdolności maszyny', self.files['srwz_mech_catalog_PL.md'])
 
     def test_tabela_ma_rowne_kolumny(self):
         t = czytanki.table(['A', 'Opis'], '><', [[1, 'słowo ' * 30]], 40).split('\n')

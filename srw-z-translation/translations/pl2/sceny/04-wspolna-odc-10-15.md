@@ -18061,7 +18061,7 @@ _koniec sceny_
    limit: do 88 znaków
    JP: 「$n！ 本当に$nだ！」
    tokeny: zachowaj dokładnie: $n
-   PL: $n! To naprawdę ty!
+   PL: $n! To naprawdę ty, $n!
 364. [Dialog]
    mówi: $n
    limit: do 98 znaków

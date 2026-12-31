@@ -11,7 +11,7 @@ Pięć plików, tak jak w ostatnim wydaniu OE (v4.16):
   srwz_pilot_catalog_PL.md         katalog postaci: parametry, umiejętności, Duchy
   srwz_mission_deployments.md      pod każdą misją: grupy, karty maszyn i pilotów, hasła, serie
 
-ISO nie jest potrzebne: teksty są w ``translations/pl2``, a liczby w
+ISO nie jest potrzebne: teksty są w najnowszym ``translations/plN``, a liczby w
 ``data/czytanki-dane.json`` (odczyt: ``czytanki_dane.py --iso``). Czego dane nie
 mówią, tego w kartach nie ma; braki przekładu są oznaczone, nie zgadywane.
 """
@@ -29,10 +29,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from srwz_views import Views, norm, parse                             # noqa: E402
+from srwz_views import Views, newest, norm, parse                             # noqa: E402
 
 BASE = HERE.parent
-PL2 = BASE / 'translations/pl2'
+TEXTS = newest(BASE / 'translations')
 JP = re.compile(r'[぀-ヿ一-鿿]')
 # W grze tytuły mieszczą się w wąskim polu, w Czytance mogą być pełne.
 TITLES = {'Wędr. mechanik': 'Wędrowny mechanik', 'Odbić Inst. Fotonowy': 'Odbić Instytut Fotonowy',
@@ -81,34 +81,18 @@ def prose(texts):
     return [' '.join(p.split()) + '\n' for t in texts for p in re.split(r'\n\s*\n', t) if p.strip()]
 
 
-# Alias szeregowego pilota -> początek nazwy klucza jego frakcji.
-FACTIONS = {'連邦': '連邦', 'エゥーゴ': 'エゥーゴ', 'ティターンズ': 'ティターンズ', 'ザフト': 'ザフト', 'ブレーカー': 'ブレーカー',
-            'チラム': 'チラム', 'ベガ': 'ベガ', 'シベ鉄': 'シベ鉄', 'オーブ': 'オーブ', 'ＤＣ': 'ディアナ'}
-
-
-def label_check(data, pilots):
-    """Nazwy kluczy pokazujemy tylko tam, gdzie zgadzają się z frakcją szeregowych pilotów.
-
-    W części rekordów numer klucza wskazuje inną listę nazw i dawałby fałszywe pary."""
-    ok = 0
-    for tab in data['jednostki']:
-        for sq, _, p, _ in tab:
-            label = data['klucze'].get(str(sq), '')
-            want = next((v for k, v in FACTIONS.items() if pilots[p]['alias'].startswith(k)), None)
-            if want and label:
-                if want not in label:
-                    return False
-                ok += 1
-    return ok > 0
+# Kolor znacznika strony sprawdzony w grze; 1-3 sterują się same (faza wroga).
+SIDES = ((1, 'Jednostki gracza'), (4, 'Sojusznicy sterowani przez grę'), (8, 'Strona trzecia (żółty znacznik)'),
+         (12, 'Strona czwarta (zielony znacznik)'), (16, 'Wrogowie'))
 
 
 class Book:
     def __init__(self, version):
         self.version = version
-        self.v = Views(PL2 / 'widoki')
+        self.v = Views(TEXTS / 'widoki')
         self.d = json.loads((BASE / 'data/czytanki-dane.json').read_text(encoding='utf-8'))
         self.bios = {}
-        for e in self.v.of('01_biosy.md') + self.v.of('09_encyklopedia.md', 'Definicja'):
+        for e in self.v.of('01_biosy.md') + self.v.of('09_encyklopedia.md', 'Definicja') + self.v.of('14_brakujace.md', 'Biogram'):
             self.bios.setdefault(norm(e['jp']), e['pl'])
         self.series = [self.v.find(s.replace(' ', '　')) or self.v.find(s) for s in SERIES[:-1]] + ['Original']
         self.gaps = defaultdict(set)
@@ -144,12 +128,12 @@ class Book:
 
     # ------------------------------------------------------------- sceny
     def _scenes(self):
-        plan = json.loads((PL2 / 'patch-plan.json').read_text(encoding='utf-8'))
+        plan = json.loads((TEXTS / 'patch-plan.json').read_text(encoding='utf-8'))
         info, rows = {s['scene']: s for s in plan['scenes']}, defaultdict(dict)
         for r in plan['rows']:
             rows[r['scene']][r['element']] = r
         out = []
-        for f in sorted((PL2 / 'sceny').glob('*.md')):
+        for f in sorted((TEXTS / 'sceny').glob('*.md')):
             text = f.read_text(encoding='utf-8')
             heads = list(re.finditer(r'^## Scena (\d+)/\d+ — (\S+)\n(?:- odcinek: .*\n)?- trasa: (.*)\n(?:- odcinek gry: (.*)\n)?', text, re.M))
             items = {e['n']: e for e in parse(f)}
@@ -177,7 +161,8 @@ class Book:
             return f"Samouczek: {s['title']}"
         r = s['route']
         who = ('Setsuko, ' if 'Setsuko' in r else 'Rand, ' if 'Rand' in r else 'Pacyfik, ' if r == 'Pacyfik' else
-               'Gallia, ' if r == 'Gallia' else 'ścieżka A, ' if r.startswith('ścieżka A') else '')
+               'Gallia, ' if r == 'Gallia' else 'ścieżka A, ' if r.startswith('ścieżka A') else
+               'ścieżka B, ' if r.startswith('ścieżka B') else 'ZEUTH, ' if r.startswith('ZEUTH') else 'ZAFT, ' if r.startswith('ZAFT') else '')
         if 'wybór' in r or 'rozgałęzienia' in r:
             return f"Rozgałęzienie po odcinku {s['ep']} — {s['title']} ({s['file'][:-4]})"
         return f"{who}odcinek {s['ep']}{s['part']} — {s['title']}"
@@ -189,7 +174,7 @@ class Book:
 
     def scenario(self):
         done = [s for s in self.scenes if s['full']]
-        out = [f'# Super Robot Wars Z — scenariusz do czytania (PL2)\n', f'*{len(done)} scen · Czytanki v{self.version}*\n',
+        out = [f'# Super Robot Wars Z — scenariusz do czytania ({TEXTS.name.upper()})\n', f'*{len(done)} scen · Czytanki v{self.version}*\n',
                'Cały scenariusz w jednym pliku; zestawienie jednostek i profili jest w osobnym pliku `srwz_mission_deployments.md`. '
                'Narracje otwierające gry stoją przed pierwszym odcinkiem każdej trasy.\n',
                '**Uwaga dla czytelnika:** sceny i dialogi sytuacyjne stoją w kolejności danych gry. Kwestie zależne od wyborów gracza, '
@@ -246,7 +231,7 @@ class Book:
             out += ['# Czego jeszcze nie ma w scenariuszu\n',
                     'Te sceny nie mają kompletnego przekładu, więc nie wchodzą do tego wydania.\n',
                     '\n'.join(f"- {self.heading(s)}: {s['filled']} z {s['all']} kwestii" for s in rest) + '\n',
-                    'Gra zawiera też 119 dalszych scen, których tłumacz jeszcze nie oddał.\n']
+                    *([f'Gra zawiera też {204 - len(self.scenes)} dalszych scen, których tłumacz jeszcze nie oddał.\n'] if len(self.scenes) < 204 else [])]
         self.stat = dict(sceny=len(done), kwestie=count, braki=missing)
         return '\n'.join(out)
 
@@ -263,6 +248,14 @@ class Book:
         return table(['Miejsce', 'Nazwa', 'Moc bazowa', 'Zasięg', 'Trafienie', 'EN', 'Amunicja', 'Morale', 'Warunek', 'Zdolności'],
                      '><><>>>><<', rows)
 
+    def abilities(self, z):
+        t, rows = self.d['zdolnosci'], []
+        rows += [t['cechy'][str(k)] for k in z['cechy']]
+        rows += [t['unik'][str(z['unik'])]] if str(z['unik']) in t['unik'] else []
+        rows += [t[kind][str(z[kind])] for kind in ('overskill', 'bariera', 'pancerz') if z[kind]]
+        rows += [t['sprzet'][str(k)] for k in z['sprzet']]
+        return [[self.tr(n, 'zdolności'), ' '.join(self.tr(d, 'opisy zdolności').split())] for n, d in rows]
+
     def mech_card(self, m, level='##', bio=True):
         entry = self.d['encyklopedia']['maszyny'][m['wpis']] if m['wpis'] < len(self.d['encyklopedia']['maszyny']) else None
         out = [f"{level} {self.tr(m['nazwa'], 'maszyny')}\n"]
@@ -275,8 +268,11 @@ class Book:
             ('HP', m['hp']), ('EN', m['en']), ('Pancerz', m['pancerz']), ('Mobilność', m['zwrotnosc']),
             ('Celność', m['celownik'])]) + '\n')
         move = ', '.join(n for b, n in MOVE if m['typ'] & b) or 'brak danych'
-        out.append(f"**Ruch:** {m['ruch']} ({move}) · **Rozmiar:** {SIZE.get(m['rozmiar'], '?')}\n")
+        out.append(f"**Ruch:** {m['ruch']} ({move}) · **Rozmiar:** {SIZE.get(m['rozmiar'], '?')} · **Sloty części:** {m['czesci']}\n")
         out.append(f"**Teren:** {ranks(m['rangi'])}\n")
+        own = self.abilities(m['zdolnosci'])
+        if own:
+            out += [f'{level}# Macierzyste zdolności maszyny\n', table(['Zdolność', 'Opis'], '<<', own, 90) + '\n']
         if m['bron']:
             out += [f'{level}# Uzbrojenie i wymienione działania\n', self.weapons(m['bron']) + '\n']
         return '\n'.join(out)
@@ -327,7 +323,7 @@ class Book:
 
     def real_mechs(self):
         ok = [m for m in self.d['mechy'] if m['nazwa'] and m['hp'] and 'ダミー' not in m['nazwa'] and '予備' not in m['nazwa']]
-        return self.best(ok, lambda m: (m['seria'], self.tr(m['nazwa'], 'maszyny')), lambda m: (len(m['bron']), m['hp'] > 1))
+        return self.best(ok, lambda m: (m['seria'], self.tr(m['nazwa'], 'maszyny')), lambda m: (len(m['bron']), sum(map(bool, m['zdolnosci'].values())), m['hp'] > 1))
 
     def real_pilots(self):
         ok = [p for p in self.d['piloci'] if p['alias'] and '予備' not in p['alias'] and 'ダミー' not in p['alias'] and any(p['staty'])]
@@ -354,7 +350,8 @@ class Book:
             '- Rangi terenu: S najlepsza, potem A, B, C, D.',
             '- Uzbrojenie: `Trafienie` i `krytyk` to premie broni, `Morale` to wymagany próg. ALL, TRI i PLA to rodzaje ataku klucza; ALL trafia cały klucz, TRI wymaga szyku Tri, PLA to atak do wspólnego ostrzału. MAP to broń obszarowa, P działa także po ruchu, `wiązka` to atak wiązkowy.',
             '- Listy broni są przypisane do maszyn tak, jak robi to gra (tablica uzbrojenia w jej danych). Obejmują też bronie odblokowywane później.',
-            '- `Warunek` to umiejętność pilota i jej poziom, bez których broni nie da się użyć. Zdolności maszyn i liczby miejsc na części nie odczytano, więc na kartach ich nie ma.')),
+            '- `Warunek` to umiejętność pilota i jej poziom, bez których broni nie da się użyć.',
+            '- `Sloty części` to liczba części, które można założyć. Zdolności podano tak, jak pokazuje je ekran maszyny; Overskill każdej maszyny działa inaczej.')),
             self.real_mechs(), self.mech_card)
 
     def pilot_catalog(self):
@@ -369,11 +366,13 @@ class Book:
     def deployments(self):
         words = [(w.get('WORD', ''), w) for w in self.d['encyklopedia']['hasla'] if len(w.get('WORD', '')) > 1]
         out = ['# Predefiniowane rozmieszczenia w misjach: mechy i jednostki bojowe\n',
-               'Zestawienie misji zwrotki PL2, na wzór czytanki SRW OE i SRW Y: listy jednostek oraz profile maszyn i postaci pod każdą misją.\n',
+               f'Zestawienie misji zwrotki {TEXTS.name.upper()}, na wzór czytanki SRW OE i SRW Y: listy jednostek oraz profile maszyn i postaci pod każdą misją.\n',
                '## Zakres i zasady odczytu\n', '\n'.join((
-                   '- **Źródło:** tabele jednostek zapisane w rekordzie danej sceny. Każdy wpis podaje klucz, maszynę, pilota i poziom.',
-                   '- **Grupy:** tabela obejmuje wrogów, sojuszników i jednostki gracza wprowadzane przez wydarzenia. Strony (gracz, sojusznik, wróg) tabela nie podaje, więc jej nie zgadujemy. Nazwa klucza pochodzi z gry; stoi tylko w misjach, w których zgadza się z frakcją pilotów. Zwykły skład gracza gra bierze z jego zapisu i tu go nie ma.',
-                   '- **Fale:** kolejność i warunki wejścia nie są w tej tabeli zapisane; grupy z jednej misji nie muszą wystąpić jednocześnie.',
+                   '- **Źródło:** tablice jednostek, kluczy i wejść zapisane w rekordzie sceny, czytane tak jak robi to gra.',
+                   '- **Strony:** podział na sojuszników, wrogów i stronę trzecią pochodzi z danych klucza. To strona w chwili wejścia; wydarzenie w misji może ją później zmienić.',
+                   '- **Jednostki gracza:** własny skład gra bierze z zapisu gracza i jego wyboru, więc nie ma go w danych misji. Bohaterowie wymienieni wśród sojuszników to goście prowadzeni przez grę.',
+                   '- **Wejścia:** numer oznacza osobne wystawienie jednostek (początek misji albo wydarzenie) w kolejności danych. Warunków i tury wejścia nie odczytano.',
+                   '- **Trudność:** gra wybiera wariant wejścia według liczby punktów SR. Gdy skład zależy od poziomu, liczba kluczy stoi osobno dla EASY, NORMAL i HARD.',
                    '- **Parametry:** są bazowe. Przy powtórzonej nazwie w misji pokazano jeden rekord, ten z największą ilością danych.',
                    '- **Encyklopedia:** opis stoi przy pierwszym wystąpieniu w dokumencie, a przy następnych jest pomijany.',
                    '- **Hasła:** pod misją stoją hasła słownika gry, których japoński tytuł występuje w jej dialogach.',
@@ -385,36 +384,57 @@ class Book:
                 continue
             data = self.d['sceny'][str(s['rec'])]
             out.append(f"### {self.heading(s)}\n")
-            groups, mechs, pilots, series = defaultdict(list), {}, {}, set()
-            for tab in data['jednostki']:
-                for sq, m, p, lv in tab:
-                    mech, pilot = self.d['mechy'][m], self.d['piloci'][p]
-                    if not mech['nazwa'] or '透明' in mech['nazwa'] or 'ダミー' in mech['nazwa']:
+            sides, mechs, pilots, series = defaultdict(Counter), {}, {}, set()
+            tier = {}                                   # fala -> (numer zestawu, poziom trudności)
+            for k, trio in enumerate(data['trudnosc']):
+                for name, w in zip(('HARD', 'NORMAL', 'EASY'), trio):
+                    tier.setdefault(w, (k, []))[1].append(name)
+            order, seen = {}, {}
+            for w in range(len(data['fale'])):          # trzy warianty jednej fali to jedno wejście
+                key = ('t', tier[w][0]) if w in tier else ('f', w)
+                order[w] = seen.setdefault(key, len(seen) + 1)
+            entries = defaultdict(lambda: defaultdict(Counter))
+            for w, wave in enumerate(data['fale']):
+                for q in wave:
+                    crew = Counter()
+                    for m, p, lv, _, _ in q['jednostki']:
+                        mech, pilot = self.d['mechy'][m], self.d['piloci'][p]
+                        if not mech['nazwa'] or '透明' in mech['nazwa'] or 'ダミー' in mech['nazwa']:
+                            continue
+                        crew[self.tr(mech['nazwa'], 'maszyny'), self.pilot_name(pilot)[0], lv] += 1
+                        mechs.setdefault((mech['seria'], self.tr(mech['nazwa'], 'maszyny')), []).append(mech)
+                        pilots.setdefault((pilot['seria'], self.pilot_name(pilot)[0]), []).append(pilot)
+                        series |= {mech['seria'], pilot['seria']}
+                    if not crew:
                         continue
-                    groups[sq].append((mech, pilot, lv))
-                    mechs.setdefault((mech['seria'], self.tr(mech['nazwa'], 'maszyny')), []).append(mech)
-                    pilots.setdefault((pilot['seria'], self.pilot_name(pilot)[0]), []).append(pilot)
-                    series |= {mech['seria'], pilot['seria']}
-            named_groups = label_check(data, self.d['piloci'])
-            if groups:
-                out.append('**Grupy z danych misji:**\n')
-                lines = defaultdict(int)
-                for sq in sorted(groups):
-                    label = data['klucze'].get(str(sq), '') if named_groups else ''
-                    label = (self.v.find(label) or self.person(label)) if label else ''
-                    who = Counter((self.tr(m['nazwa'], 'maszyny'), self.pilot_name(p)[0], lv) for m, p, lv in groups[sq])
-                    crew = '; '.join(f'**{m}**{f" ×{n}" if n > 1 else ""} — pilot główny: {p}, LV {lv}' for (m, p, lv), n in who.items())
-                    lines[f'{crew}' + (f' — klucz: {label}' if label else '')] += 1
-                    stats[1] += len(groups[sq])
-                out.append('\n'.join(f"  - {t}{f' — kluczy: {n}' if n > 1 else ''}" for t, n in lines.items()) + '\n')
+                    text = '; '.join(f'**{m}**{f" ×{n}" if n > 1 else ""} — pilot główny: {p}, LV {lv}' for (m, p, lv), n in crew.items())
+                    label = q['nazwa'] and (self.v.find(q['nazwa']) or self.person(q['nazwa']))
+                    side = next(t for top, t in SIDES if q['strona'] < top)
+                    for level in tier[w][1] if w in tier else ['']:
+                        entries[side][order[w], text + (f' — grupa: {label}' if label else '')][level] += 1
+            for _, side in SIDES:
+                if side not in entries:
+                    continue
+                out.append(f'**{side}:**\n')
+                lines = []
+                for (w, text), levels in entries[side].items():
+                    n = set(levels.values())
+                    if '' in levels or (len(levels) == 3 and len(n) == 1):
+                        count = f' — kluczy: {n.pop()}' if max(n) > 1 else ''
+                    else:
+                        count = ' — kluczy: ' + ', '.join(f'{t} {levels[t]}' for t in ('EASY', 'NORMAL', 'HARD') if t in levels)
+                    lines.append((w, f'  - {text} — wejście {w}{count}'))
+                    stats[1] += max(levels.values()) * text.count('**') // 2
+                out.append('\n'.join(t for _, t in sorted(lines, key=lambda x: x[0])) + '\n')
+            if entries:
                 stats[0] += 1
             else:
-                out.append('**Grupy z danych misji:** rekord sceny nie zawiera tabeli jednostek.\n')
+                out.append('Rekord sceny nie zawiera tabeli jednostek.\n')
             out.append('---\n')
             if mechs:
                 out.append('#### Domyślne mechy i jednostki w misji\n')
                 for key, rows in sorted(mechs.items(), key=lambda x: x[0][1].lower()):
-                    m = max(rows, key=lambda m: len(m['bron']))
+                    m = max(rows, key=lambda m: (len(m['bron']), sum(map(bool, m['zdolnosci'].values()))))
                     out += [self.mech_card(m, bio=('m', key) not in shown), '---\n']
                     shown.add(('m', key))
                 out.append('#### Domyślni piloci w misji\n')
@@ -462,16 +482,16 @@ class Book:
         done, rest = [s for s in self.scenes if s['full']], [s for s in self.scenes if not s['full']]
         gaps = ', '.join(f'{k}: {len(v)}' for k, v in sorted(self.gaps.items()))
         return '\n'.join((
-            f'# Czytanki SRW Z — zwrotka PL2, wydanie v{self.version}\n',
+            f'# Czytanki SRW Z — zwrotka {TEXTS.name.upper()}, wydanie v{self.version}\n',
             f"Skład i układ są takie jak w Czytankach SRW OE i SRW Y. Wydanie obejmuje {self.stat['sceny']} scen z kompletnym przekładem ({self.stat['kwestie']} kwestii).\n",
             '- [srwz_scenariusz_PL.md](srwz_scenariusz_PL.md) — cały scenariusz w jednym pliku',
             f'- [srwz_mech_catalog_PL.md](srwz_mech_catalog_PL.md) — katalog maszyn ({nm})',
             f'- [srwz_pilot_catalog_PL.md](srwz_pilot_catalog_PL.md) — katalog postaci ({np})',
             f"- [srwz_mission_deployments.md](srwz_mission_deployments.md) — zestawienie jednostek i profili pod misjami ({self.stat['jednostki']} wpisów jednostek)\n",
-            'Liczby pochodzą z danych gry i są bazowe. Czego dane nie rozstrzygają (strony grup, warunki wejścia fal, zdolności maszyn, miejsca na części), tego dokumenty nie podają albo mówią o tym wprost.\n',
+            'Liczby pochodzą z danych gry i są bazowe. Warunków i tur wejścia posiłków nie odczytano, więc dokumenty ich nie podają.\n',
             f'Brakujący polski tekst zostaje po japońsku. Liczba takich nazw i opisów: {gaps or "brak"}.\n',
             '## Spis\n', '\n'.join('- ' + self.heading(s) for s in done) + '\n',
-            '## Poza wydaniem (przekład niekompletny)\n', '\n'.join(f"- {self.heading(s)}: {s['filled']} z {s['all']} kwestii" for s in rest) + '\n'))
+            *(['## Poza wydaniem (przekład niekompletny)\n', '\n'.join(f"- {self.heading(s)}: {s['filled']} z {s['all']} kwestii" for s in rest) + '\n'] if rest else [])))
 
 
 # Narracje 1 i 2 otwierają trasy (sprawdzone w grze). Miejsca pozostałych dane nie podają.

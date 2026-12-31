@@ -1,0 +1,65 @@
+[
+ {
+  "plik": "04-wspolna-odc-10-15.md",
+  "element": 363,
+  "jp": "「$n！ 本当に$nだ！」\n   tokeny: zachowaj dokładnie: $n",
+  "bylo": "$n! To naprawdę ty!",
+  "jest": "$n! To naprawdę ty, $n!"
+ },
+ {
+  "plik": "07-wspolna-odc-20-25.md",
+  "element": 26,
+  "jp": "「…今の$cに\n   日本の戦力が加われば、\n   最強の部隊が出来上がりますね」\n   tokeny: zachowaj dokładnie: $c",
+  "bylo": "…Jeśli dołączy jeszcze Japonia, $c będzie najsilniejszym oddziałem na świecie.",
+  "jest": "…Jeśli dołączy i Japonia, $c będzie najsilniejszym oddziałem świata."
+ },
+ {
+  "plik": "07-wspolna-odc-20-25.md",
+  "element": 136,
+  "jp": "「すぐにレーベンを通じて\n   双方の$cに\n   両隊の情報を送りなさい…！」\n   tokeny: zachowaj dokładnie: $c",
+  "bylo": "Niech Loewen natychmiast ostrzeże oba zespoły $c i poda im dane tych oddziałów…!",
+  "jest": "Niech Loewen zaraz ostrzeże oba zespoły $c i poda dane tych oddziałów…!"
+ },
+ {
+  "plik": "08-sciezka-a-odc-26-32.md",
+  "element": 534,
+  "jp": "「つきましては私は\n   このまま$cに随伴させて\n   もらおうと思っています」\n   tokeny: zachowaj dokładnie: $c",
+  "bylo": "Dlatego, jeśli drużyna $c się zgodzi, chciałbym ruszyć dalej razem z wami.",
+  "jest": "Dlatego, jeśli $c się zgodzi, chciałbym ruszyć dalej z wami."
+ },
+ {
+  "plik": "08-sciezka-a-odc-26-32.md",
+  "element": 388,
+  "jp": "「$c打倒の命令、\n   私も最後まで守ります。\n   連邦に与したオーブの軍人として！」\n   tokeny: zachowaj dokładnie: $c",
+  "bylo": "Kazano nam pokonać $c. Wytrwam do końca. Jak żołnierz Orbu, który służy Federacji!",
+  "jest": "Mamy pokonać $c. Wytrwam do końca. Jak żołnierz Orbu w służbie Federacji!"
+ },
+ {
+  "plik": "04_bronie.md",
+  "element": 265,
+  "jp": "格闘",
+  "bylo": "Atak wręcz",
+  "jest": "Wręcz"
+ },
+ {
+  "plik": "05_umiejetnosci.md",
+  "element": 270,
+  "jp": "能力",
+  "bylo": "Zdl.",
+  "jest": "Dane"
+ },
+ {
+  "plik": "05_umiejetnosci.md",
+  "element": 666,
+  "jp": "一括フォーメーション",
+  "bylo": "Szyk dla wszystkich",
+  "jest": "Szyk wszystkich"
+ },
+ {
+  "plik": "07_przedmioty.md",
+  "element": 1105,
+  "jp": "隊長効果",
+  "bylo": "Ef. dowódcy",
+  "jest": "Ef dow."
+ }
+]

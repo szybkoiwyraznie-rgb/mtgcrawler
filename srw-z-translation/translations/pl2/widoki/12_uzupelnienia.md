@@ -6382,3 +6382,618 @@ Krótkie napisy, których nie było w plikach 00–11: elementy interfejsu, podp
    limit: do 2 kolumn
    JP: 第
    PL: Nr
+
+1258. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: エルダー
+   PL: Elda
+
+1259. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: 賢人会議派
+   PL: Frakcja Mędrców
+
+1260. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: 宇宙革命軍
+   PL: Rewol. Armia Kosm.
+
+1261. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ザ・ビッグ
+   PL: The Big
+
+1262. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: アクシズ
+   PL: Axis
+
+1263. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ギンガナム艦隊
+   PL: Flota Ghingnhama
+
+1264. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: エマーン
+   PL: Emaan
+
+1265. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: 追撃隊
+   PL: Pościg
+
+1266. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: 革命軍
+   PL: Rewolucyjna Armia
+
+1267. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ギンガナム軍
+   PL: Armia Ghingnhama
+
+1268. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: 新連邦
+   PL: Nowa Federacja
+
+1269. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: 政府軍
+   PL: Wojska rządowe
+
+1270. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ギンガナム隊
+   PL: Oddział Ghingnhama
+
+1271. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: パラダイム
+   PL: Paradigm
+
+1272. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ＮＰＣ
+   PL: NPC
+
+1273. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: イベント
+   PL: Wydarzenie
+
+1274. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: マーズ
+   PL: Mars
+
+1275. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ガンダムＤＸ
+   PL: Gundam DX
+
+1276. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ギンガナム部隊
+   PL: Oddziały Ghingnhama
+
+1277. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: Ｇソルジャー
+   PL: G-Soldier
+
+1278. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ソーラー
+   PL: Solar
+
+1279. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ベック一味
+   PL: Banda Becka
+
+1280. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: グランディーバ
+   PL: Gran Diva
+
+1281. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ソルグランディーバ
+   PL: Sol Gran Diva
+
+1282. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: グランディーヴァ
+   PL: Gran Diva
+
+1283. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ゲッター
+   PL: Getter
+
+1284. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ジ・エンド
+   PL: theEND
+
+1285. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: コアスプレンダー
+   PL: Core Splendor
+
+1286. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: フライヤー
+   PL: Flyer
+
+1287. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ソル
+   PL: Sol
+
+1288. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ビームス夫妻
+   PL: Państwo Beams
+
+1289. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: センター用
+   PL: Do szyku Center
+
+1290. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ワイド用
+   PL: Do szyku Wide
+
+1291. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: トライ用
+   PL: Do szyku Tri
+
+1292. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: オール用
+   PL: Do ataku ALL
+
+1293. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: 敵部隊２
+   PL: Wróg 2
+
+1294. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: 敵部隊３
+   PL: Wróg 3
+
+1295. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: パルサバーン
+   PL: Pulsaburn
+
+1296. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: プレーリードック
+   PL: Prairie Dog
+
+1297. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: シルエット
+   PL: Silhouette
+
+1298. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: サイコガンダム
+   PL: Psycho Gundam
+
+1299. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ＤＸ
+   PL: DX
+
+1300. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: 修理屋
+   PL: Mechanik
+
+1301. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ストライク
+   PL: Strike
+
+1302. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ルビーナ姫
+   PL: Księżn. Rubina
+
+1303. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ジャスティス
+   PL: Justice
+
+1304. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: シベ鉄総裁
+   PL: Prezes Kolei
+
+1305. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ソルグラヴィオンＰ
+   PL: Sol Gravion P
+
+1306. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ゴッドシグマピース
+   PL: God Sigma, część
+
+1307. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: バルディオスピース
+   PL: Baldios, część
+
+1308. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ∀
+   PL: Turn A
+
+1309. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ガイダンス１
+   PL: Szkolenie 1
+
+1310. [Miejsca i oddziały]
+   limit: do 22 kolumn
+   JP: ガイダンス２
+   PL: Szkolenie 2
+
+1311. [Skrót]
+   limit: do 22 kolumn
+   JP: 抗体コーラリアン
+   PL: Przeciwciało
+
+1312. [Skrót]
+   limit: do 12 kolumn
+   JP: フリーデン隊
+   PL: Freeden
+
+1313. [Skrót]
+   limit: do 8 kolumn
+   JP: ガウリ隊
+   PL: Gauli
+
+1314. [Teren]
+   limit: do 22 znaków
+   JP: 平地
+   PL: Równina
+
+1315. [Teren]
+   limit: do 22 znaków
+   JP: 海
+   PL: Morze
+
+1316. [Teren]
+   limit: do 22 znaków
+   JP: 森
+   PL: Las
+
+1317. [Teren]
+   limit: do 22 znaków
+   JP: 台地
+   PL: Płaskowyż
+
+1318. [Teren]
+   limit: do 22 znaków
+   JP: 軍事施設
+   PL: Obiekty wojskowe
+
+1319. [Teren]
+   limit: do 22 znaków
+   JP: 道路
+   PL: Droga
+
+1320. [Teren]
+   limit: do 22 znaków
+   JP: 宇宙空間
+   PL: Przestrzeń kosm.
+
+1321. [Teren]
+   limit: do 22 znaków
+   JP: 山
+   PL: Góra
+
+1322. [Teren]
+   limit: do 22 znaków
+   JP: 荒地
+   PL: Pustkowie
+
+1323. [Teren]
+   limit: do 22 znaków
+   JP: 砂浜
+   PL: Plaża
+
+1324. [Teren]
+   limit: do 22 znaków
+   JP: ビル街
+   PL: Wieżowce
+
+1325. [Teren]
+   limit: do 22 znaków
+   JP: 雪原
+   PL: Śnieżna równina
+
+1326. [Teren]
+   limit: do 22 znaków
+   JP: 月面
+   PL: Pow. Księżyca
+
+1327. [Teren]
+   limit: do 22 znaków
+   JP: 公園
+   PL: Park
+
+1328. [Teren]
+   limit: do 22 znaków
+   JP: 住宅街
+   PL: Osiedle
+
+1329. [Teren]
+   limit: do 22 znaków
+   JP: 光子力研究所
+   PL: Instytut Fotonowy
+
+1330. [Teren]
+   limit: do 22 znaków
+   JP: 光子力研究所施設
+   PL: Instytut Fotonowy
+
+1331. [Teren]
+   limit: do 22 znaków
+   JP: 基地施設
+   PL: Obiekty bazy
+
+1332. [Teren]
+   limit: do 22 znaków
+   JP: 港
+   PL: Port
+
+1333. [Teren]
+   limit: do 22 znaków
+   JP: 緑地
+   PL: Zieleń
+
+1334. [Teren]
+   limit: do 22 znaków
+   JP: 線路
+   PL: Tory
+
+1335. [Teren]
+   limit: do 22 znaków
+   JP: 宇宙
+   PL: Kosmos
+
+1336. [Teren]
+   limit: do 22 znaków
+   JP: オーブ施設
+   PL: Obiekty Orbu
+
+1337. [Teren]
+   limit: do 22 znaków
+   JP: ビル
+   PL: Budynek
+
+1338. [Teren]
+   limit: do 22 znaków
+   JP: 海岸
+   PL: Wybrzeże
+
+1339. [Teren]
+   limit: do 22 znaków
+   JP: 港内施設
+   PL: Obiekty portowe
+
+1340. [Teren]
+   limit: do 22 znaków
+   JP: 洞窟
+   PL: Jaskinia
+
+1341. [Teren]
+   limit: do 22 znaków
+   JP: クレーター
+   PL: Krater
+
+1342. [Teren]
+   limit: do 22 znaków
+   JP: クレーター内部
+   PL: Wnętrze krateru
+
+1343. [Teren]
+   limit: do 22 znaków
+   JP: 爆発跡
+   PL: Ślad wybuchu
+
+1344. [Teren]
+   limit: do 22 znaków
+   JP: 崖
+   PL: Urwisko
+
+1345. [Teren]
+   limit: do 22 znaków
+   JP: カイメラ要塞
+   PL: Twierdza Chimery
+
+1346. [Teren]
+   limit: do 22 znaków
+   JP: 建物
+   PL: Zabudowania
+
+1347. [Teren]
+   limit: do 22 znaków
+   JP: 川
+   PL: Rzeka
+
+1348. [Teren]
+   limit: do 22 znaków
+   JP: 生命の樹
+   PL: Drzewo Życia
+
+1349. [Teren]
+   limit: do 22 znaków
+   JP: 月面基地施設
+   PL: Baza księżycowa
+
+1350. [Teren]
+   limit: do 22 znaków
+   JP: ドーム
+   PL: Kopuła
+
+1351. [Teren]
+   limit: do 22 znaków
+   JP: 地球連邦議会議事堂
+   PL: Gmach Zgr. Federacji
+
+1352. [Teren]
+   limit: do 22 znaków
+   JP: 駅
+   PL: Stacja
+
+1353. [Teren]
+   limit: do 22 znaków
+   JP: 滑走路
+   PL: Pas startowy
+
+1354. [Teren]
+   limit: do 22 znaków
+   JP: 神殿
+   PL: Świątynia
+
+1355. [Teren]
+   limit: do 22 znaków
+   JP: レクイエム周辺施設
+   PL: Okolice Requiem
+
+1356. [Teren]
+   limit: do 22 znaków
+   JP: 軌道エレベーター
+   PL: Winda orbitalna
+
+1357. [Teren]
+   limit: do 22 znaków
+   JP: 時空振動弾
+   PL: Bomba czasoprzestrz.
+
+1358. [Teren]
+   limit: do 22 znaków
+   JP: 駅施設
+   PL: Obiekty stacji
+
+1359. [Teren]
+   limit: do 22 znaków
+   JP: ハイム家
+   PL: Dom Heimów
+
+1360. [Teren]
+   limit: do 22 znaków
+   JP: 崖下
+   PL: Pod urwiskiem
+
+1361. [Teren]
+   limit: do 22 znaków
+   JP: ビル街（地）
+   PL: Wieżowce (ziemia)
+
+1362. [Teren]
+   limit: do 22 znaków
+   JP: 道路（住）
+   PL: Droga (osiedle)
+
+1363. [Teren]
+   limit: do 22 znaków
+   JP: 庭
+   PL: Ogród
+
+1364. [Teren]
+   limit: do 22 znaków
+   JP: ホテル
+   PL: Hotel
+
+1365. [Teren]
+   limit: do 22 znaków
+   JP: チラム軍司令部
+   PL: Dowództwo Chiramu
+
+1366. [Teren]
+   limit: do 22 znaków
+   JP: 破壊されたビル
+   PL: Zburzony budynek
+
+1367. [Teren]
+   limit: do 22 znaków
+   JP: 破壊された道路
+   PL: Zniszczona droga
+
+1368. [Teren]
+   limit: do 22 znaków
+   JP: 破壊跡
+   PL: Zgliszcza
+
+1369. [Teren]
+   limit: do 22 znaków
+   JP: イノセントドーム
+   PL: Kopuła Innocent
+
+1370. [Teren]
+   limit: do 22 znaków
+   JP: バザー
+   PL: Bazar
+
+1371. [Teren]
+   limit: do 22 znaków
+   JP: アーモリーワン周辺
+   PL: Okolice Armory One
+
+1372. [Teren]
+   limit: do 22 znaków
+   JP: 山岳地帯
+   PL: Teren górski
+
+1373. [Teren]
+   limit: do 22 znaków
+   JP: 邸宅
+   PL: Rezydencja
+
+1374. [Teren]
+   limit: do 22 znaków
+   JP: 中継ステーション周辺
+   PL: Okolice przekaźnika
+
+1375. [Teren]
+   limit: do 22 znaków
+   JP: レクイエム
+   PL: Requiem
+
+1376. [Teren]
+   limit: do 22 znaków
+   JP: 落下跡
+   PL: Miejsce upadku
+
+1377. [Teren]
+   limit: do 22 znaków
+   JP: 広場
+   PL: Plac
+
+1378. [Teren]
+   limit: do 22 znaków
+   JP: パラダイム本社
+   PL: Siedziba Paradigm
+
+1379. [Teren]
+   limit: do 22 znaków
+   JP: 湖
+   PL: Jezioro
+
+1380. [Teren]
+   limit: do 22 znaków
+   JP: 塔
+   PL: Wieża

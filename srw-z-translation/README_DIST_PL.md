@@ -31,6 +31,11 @@ CO JEST PO POLSKU
   - menu na mapie, w walce i między misjami, okna pomocy, encyklopedia, streszczenia odcinków,
     narracje przerywników
 
+NOWE W 1.1
+  - polskie nazwy oddziałów we wszystkich misjach (w 1.0 większość została po japońsku)
+  - podpisy, cele i oddziały także w misjach, których dialogi czekają na przekład
+  - skróty terenu na listach jednostek
+
 CO ZOSTAJE PO JAPOŃSKU
   - sceny bez przekładu: ścieżka A od odcinka 33 oraz sceny, których tłumacz jeszcze nie oddał
   - część rzadkich kwestii bitewnych i część pól encyklopedii (głównie aktorzy głosowi)
