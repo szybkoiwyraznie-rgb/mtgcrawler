@@ -234,7 +234,10 @@ class Book:
         przerywnik gra *przed* bitwą, mówi strumień poleceń nakładki (0x594f98):
         typ 17 przed pierwszym typem 5. To ``otwarcie`` z czytanki-dane (ELF 0x140ef0,
         JT 0x434140; Rand odc. 1: bazar id 1, potem Geraba na mapie, potem id 2).
-        Warunkowe (krótkie grupy mapy) są po wstępie bitwy, przed stałą kwestią końca.
+        Podpisy ～…～ zostają na swoich offsetach, więc kolejny etap przerywnika
+        (aukcja Garroda) ma własny nagłówek. Wstęp mapy to grupy spoza
+        ``warunkowe`` (pierwszy start_event nakładki); reszta dymków typu 1 idzie
+        do dialogów warunkowych jako osobne bloki, bez cytowania.
         """
         data = self.d['sceny'][str(s['rec'])]
         mowa, cond = data.get('mowa', {}), set(data.get('warunkowe', []))
@@ -255,13 +258,6 @@ class Book:
             t, g = mowa.get(str(off), [None, None])
             return off, t, g
 
-        open_off = [tg(e)[0] for e in s['items'] if tg(e)[2] in opening and tg(e)[0] is not None]
-        if open_off:
-            lo, hi = min(open_off), max(open_off)
-            for cap in caps:
-                if lo < cap[0] <= hi:
-                    cap[0] = lo
-
         def flush():
             if near:
                 out.append('\n'.join(near) + '\n')
@@ -280,8 +276,6 @@ class Book:
                 return
             flush()
             out.append('#### Dialogi warunkowe\n')
-            out.append('Kwestie zależne od przebiegu walki (starcie konkretnych jednostek, zestrzelenie i podobne). '
-                       'W tej sekcji nie ma kolejności gry — każde zdarzenie jest osobnym blokiem.\n')
             for g in sorted(pending):
                 out.append('\n'.join(pending[g]) + '\n')
             dumped = True
@@ -315,7 +309,7 @@ class Book:
             off, typ, g = tg(e)
             skip = typ == 0 and '「' not in e['jp'] and '（' not in e['jp']
             if not skip and typ == 1 and g in cond:
-                pending[g].append(take(e, quote=True))
+                pending[g].append(take(e))
 
         for g in open_list:
             for e in s['items']:
@@ -342,8 +336,9 @@ class Book:
                '**Uwaga dla czytelnika:** kolejność jest jak w grze, nie jak napisy w rekordzie sceny. '
                'Przerywnik przed bitwą (w Rand odc. 1: bazar) stoi przed *Mapą taktyczną*, bo tak każe '
                'strumień poleceń nakładki, nie kolejność bloków w pliku. '
-               'Po wstępie bitwy idą dialogi warunkowe (starcie, zestrzelenie; bez kolejności wewnątrz '
-               'sekcji — gra nie podaje wyzwalacza), potem stała kwestia końca mapy, potem zejście z mapy. '
+               'Kolejny etap przerywnika — zmiana miejsca — ma własny nagłówek. '
+               'Po wstępie bitwy idą dialogi warunkowe (dołączenie, starcie, zestrzelenie; bez kolejności wewnątrz '
+               'sekcji — gra nie podaje wyzwalacza), potem zejście z mapy. '
                'W prologu Setsuko imię bohatera to Setsuko; we wszystkich pozostałych misjach — Rand. '
                '`[nazwa oddziału]` to nazwa, którą gracz nadał oddziałowi.\n', '---\n']
         story = defaultdict(list)

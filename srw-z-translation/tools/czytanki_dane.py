@@ -38,6 +38,9 @@ i porównany z ekranami gry (Gunleon, Gundam X Divider, Gachico, Rand, Garrod):
     0x140ef0 skacze JT 0x434140: typ 17 to przerywnik (id w polu +4, 0x200170 → 0x1dbf40 na
     liście *0x5952d8 z gettera nakładki +0xB0), typ 5 to bitwa na mapie. Przerywniki 17 przed
     pierwszym 5 to otwarcie (Rand odc. 1: bazar id 1, potem mapa, potem id 2).
+  wstęp mapy: pierwszy jal 0x17a960 w nakładce (start_event) ze skryptem VM; op 15 to numer
+    zdarzenia = grupa dymków. Rand odc. 1: mapy 0–2 aż do „解体だ！！”. Reszta typu 1 to
+    dialogi warunkowe (dołączenie, starcie, zestrzelenie).
 """
 from __future__ import annotations
 
@@ -67,9 +70,11 @@ def talk_index(rec: bytes) -> tuple[dict, list[int]]:
     """Polecenia dialogu w rekordzie sceny: offset napisu -> [typ, grupa].
 
     Typ 1 to dymek na mapie bitwy, typ 2 — przerywnik, typ 0 — hasło albo krótka
-    odpowiedź. Grupa rośnie po znaczniku 0x4B (koniec zdarzenia). Grupy mapy
-    z najwyżej czterema kwestiami typu 1 traktujemy jako warunkowe (starcie,
-    zestrzelenie); dokładnego wyzwalacza dane nie podają.
+    odpowiedź. Grupa rośnie po znaczniku 0x4B (koniec zdarzenia). Wstęp bitwy to
+    grupy z pierwszego start_event (0x17a960) w nakładce; reszta typu 1 to
+    dialogi warunkowe (dołączenie, starcie, zestrzelenie). Bez start_event:
+    pierwsza grupa mapy zostaje wstępem, a grupy z najwyżej czterema kwestiami
+    typu 1 — warunkowymi. Dokładnego wyzwalacza dane nie podają.
     """
     texts = {o: t.decode('cp932') for o, t, _ in sb.stage_strings(rec)}
     talks = []
@@ -98,13 +103,56 @@ def talk_index(rec: bytes) -> tuple[dict, list[int]]:
         seen.add(o)
         if typ == 1:
             sizes[grupa] += 1
-    # Pierwsza grupa mapy to zwykle wstęp do bitwy, nawet gdy jest krótka.
+    intro = set(_intro_maps(rec))
+    if intro:
+        return out, sorted(g for g in sizes if g not in intro)
     start = min(sizes, default=None)
     return out, sorted(g for g, n in sizes.items() if n <= 4 and g != start)
 
 
 def _simm(w):
     return (w & 0xFFFF) - ((w & 0x8000) << 1)
+
+
+START_EVENT = 0x0C000000 | (0x17A960 >> 2)  # jal 0x17a960 — start skryptu zdarzenia mapy
+
+
+def _vm_maps(rec: bytes, start: int) -> list[int]:
+    """Numery zdarzeń mapy (op 15) ze skryptu po 16 B, aż do op 11."""
+    maps = []
+    for at in range(start, min(len(rec) - 15, start + 0x2000), 16):
+        w = struct.unpack_from('<4I', rec, at)
+        if w[0] == 15 and w[1] < 64 and w[2] == 0:
+            maps.append(w[1])
+        elif w[0] == 11 and w[1] == 0:
+            break
+    return maps
+
+
+def _intro_maps(rec: bytes) -> list[int]:
+    """Zdarzenia wstępu bitwy: pierwszy jal 0x17a960 w nakładce ze skryptem w rekordzie.
+
+    Handler fazy przy turze gracza woła start_event. Rec 13: mapy 0, 1, 2
+    (Geraba → „解体だ！！”). Pusty albo obcy wskaźnik — następne wywołanie.
+    """
+    reg = {}
+    for o in range(0, min(len(rec), 0x2000) - 4, 4):
+        w = struct.unpack_from('<I', rec, o)[0]
+        op, rs, rt = w >> 26, w >> 21 & 31, w >> 16 & 31
+        imm = _simm(w)
+        if op == 15:
+            reg[rt] = (w & 0xFFFF) << 16
+        elif op == 9 and rs in reg:
+            reg[rt] = reg[rs] + imm
+        elif op == 9 and rs == 0:
+            reg[rt] = imm
+        elif w == START_EVENT:
+            a0 = reg.get(4)
+            if a0 and sb.STAGE_BASE <= a0 < sb.STAGE_BASE + len(rec):
+                maps = _vm_maps(rec, a0 - sb.STAGE_BASE)
+                if maps:
+                    return maps
+    return []
 
 
 def _thunk_va(rec: bytes, off: int) -> int | None:
