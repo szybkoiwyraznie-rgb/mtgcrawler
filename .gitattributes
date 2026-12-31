@@ -13,6 +13,9 @@ srw-y-translation/data/s6-full/** -text
 srw-z-translation/tools/vendor/xbrz/** binary
 srw-z-translation/tools/vendor/PCSX2-COPYING.GPLv3 binary
 
+srw-z-translation/assets/fonts/*.ttf binary
+srw-z-translation/tools/srwz_atlas_pl.bin binary
+
 # Required native tool dependency for the self-contained SRW Z Windows kit.
 srw-z-translation/kit/bin/*.dll binary
 srw-z-translation/kit/wheels/*.whl binary

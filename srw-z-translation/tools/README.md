@@ -7,7 +7,7 @@ import or drive them.
 
 | Tool | Job |
 |---|---|
-| `gen_pl_atlas.py` | Renders the 87-glyph half-width atlas (69 upstream Latin + 18 Polish) from one TrueType font at identical metrics (12×24, 2bpp, 72 B/glyph) + preview sheet + assignments JSON. Needs Pillow. |
+| `gen_pl_atlas.py` | Renders the 96-glyph half-width atlas (DejaVu Sans Mono 16 px, 12×24, 2bpp, 72 B/glyph) without bbox-squeezing. Needs Pillow; the committed `srwz_atlas_pl.bin` is what the patcher uses. |
 | `pl_font_codes.json` | Generated code/encoding assignments (regular/bold private codes, reserved dialogue bytes). Prototype freeze candidate — see `../docs/FONT_RESEARCH.md`. |
 | `patch_hwfont_pl.py` | Polish extension of the vendored hwfont patcher (imported as a library): NART=87/NGLYPH=174, Polish setText-table entries, cave PT_LOAD extended 6,320 → 8,192 B. Input: ELF already processed by vendored `patch_renderer.py`. |
 | `build_test_kit.py` | Assembles the owner P3 font-test kit zip in `local/dist/` (hash-pins the atlas; fails on drift). |

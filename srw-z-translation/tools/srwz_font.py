@@ -2,9 +2,9 @@
 """Polska czcionka połówkowa w programie gry i kodowanie tekstu.
 
 Gra ma tylko znaki pełnej szerokości. Łaty ``patch_renderer`` i
-``patch_hwfont`` (vendor/retro-trans, MIT) dokładają litery 12 px; tu
-dochodzą polskie litery (kształty potwierdzone przez właściciela w PCSX2)
-i dziewięć znaków, które inaczej wychodzą podwójnie szerokie.
+``patch_hwfont`` (vendor/retro-trans, MIT) dokładają litery 12 px;
+kształty są z DejaVu Sans Mono (``srwz_atlas_pl.bin``), z polskimi
+ogonkami i dziewięcioma znakami, które inaczej wychodzą podwójnie szerokie.
 
 Każdy glif ma dwa kody. Dialogi: 0x8540+n, stałe 12 px co 13 px, dokładnie
 tak jak w wersji zatwierdzonej przez właściciela. Menu: 0x85A0+n, szerokość

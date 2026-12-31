@@ -212,3 +212,21 @@ write test is part of P2. No runtime claims anywhere yet.
   displays cleanly, Ó/Ą no longer clipped. Dialogue path confirmed
   in PCSX2; the menu/bold path remains unscreenshotted but is no
   longer blocking.
+
+## Atlas v6 (2026-12-31) — DejaVu Sans Mono, without squeeze
+
+Owner screenshots of Garrod's bazaar line: DejaVu Sans (em 18) plus the
+P4 safe-box squeeze to 10×21 made every wide letter fill cols 1..10, so
+`m`/`W`/`M` were cropped on both sides and most capitals lost their left
+contour to the same blit fade that v5 only patched for Ą/Ó.
+
+Z has **no native half-width Latin** (fullwidth only; see PRIOR_ART /
+CUSTOM_FONT.md), so the OE v5 route — copy the game's ASCII cells and
+draw marks — does not apply. Limbus Company's Pretendard/Mikodacs are
+OFL UI fonts rasterised at TMP `samplingPointSize` 78, not 12 px cells.
+
+v6 keeps the same 96 codes and 12×24/2bpp stamper, and only changes the
+arts: DejaVu Sans Mono 16 px (`assets/fonts/DejaVuSansMono.ttf`, Bitstream
+Vera license), no bbox resize, column 0 empty, ink in 2..11. Atlas
+SHA-256 `0023fbee…9db6`. Needs a PCSX2 screenshot of the same bazaar
+line before claiming runtime.

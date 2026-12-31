@@ -41,6 +41,12 @@ class Czcionka(unittest.TestCase):
     def test_atlas_ma_miejsce_na_wszystkie_glify(self):
         self.assertLessEqual(len(font.GLYPHS), 96)
         self.assertEqual(len(set(font.CODE.values()) | set(font.MENU.values())), 2 * len(font.GLYPHS))
+        data = font.ATLAS.read_bytes()
+        self.assertEqual(len(data), 96 * 72)
+        for i in range(96):
+            for y in range(24):
+                w = int.from_bytes(data[i * 72 + y * 3:i * 72 + y * 3 + 3], 'big')
+                self.assertEqual((w >> 22) & 3, 0, (i, y))
 
 
 class Budowa(unittest.TestCase):
