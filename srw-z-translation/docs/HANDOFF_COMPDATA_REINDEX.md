@@ -1,3 +1,5 @@
+> **Nieaktualne od 2026-12-31.** Obowiązuje [`PATCHER.md`](PATCHER.md); ten dokument jest historią.
+
 # Handoff — COMPDATA reindex + 0 refusals (architectural fixes)
 
 Branch: `arena/b0b4d98b-mtgcrawler` (PR #53). Precedes: `eff698d` (rebuild to

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build the self-contained SRW Z PL patcher deliverable (OE/Y style).
+"""[Historia: zastąpione przez srwz_build.py, build_patcher_zip.py i build_czytanki.py, zob. docs/PATCHER.md]
+
+Build the self-contained SRW Z PL patcher deliverable (OE/Y style).
 
 One folder, double-click: the owner drops in her original SRW Z ISO, the
 patcher writes a Polish ISO next to it, verifies the readback, and reports.

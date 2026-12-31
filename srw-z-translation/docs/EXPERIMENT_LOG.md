@@ -1135,3 +1135,12 @@ Binaria ISO pozostają poza Git. Kopije surowych diagnostyk PL1 są w
 `diagnostics/pl1/` z README oznaczającym je jako prowizoryczne. Historyczny zrzut
 `reading/pl1-after/` również jest dołączony jako niezatwierdzony handoff; nie jest
 obecnym outputem fail-closed resolvera. Szczegóły: `PL1_SOURCE_BOUNDING.md`.
+
+## 2026-12-31 — działający patcher ISO i Czytanki PL2
+
+- Zbudowano `tools/srwz_build.py` i uruchomiono wynik w emulatorze Play!: od startu do początku drugiej misji Randa,
+  początek trasy Setsuko, opcje i zapis mapy na kartę pamięci. PCSX2 nie był uruchamiany.
+- Przyczyna braku efektu wcześniejszych prób: gra czyta pliki przez `VMAP.DAT`, a nie katalog ISO.
+- Znaleziona i naprawiona awaria: polski typ krwi dłuższy niż 7-bajtowe pole zawieszał ekran nazwiska.
+- Paczka rozpakowana w osobnym folderze daje to samo ISO co repo (SHA-256 w `PATCHER.md`).
+- Tablica uzbrojenia maszyn odczytana z kodu gry; dopasowanie po kolei było błędne dla 395 z 806 maszyn.

@@ -5647,7 +5647,7 @@ Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `c
 1105. [Przedmiot]
    limit: do 12 znaków (nazwa części; zapis przepakujemy po naszej stronie)
    JP: 隊長効果
-   PL: Ef. dowódcy
+   PL: Ef dow.
 
 1106. [Przedmiot]
    limit: do 12 znaków (nazwa części; zapis przepakujemy po naszej stronie)

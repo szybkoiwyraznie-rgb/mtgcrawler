@@ -7,6 +7,12 @@ the tail of `docs/LIMITY_Z.md` (currently **§31**; package v25 is measured ther
 the latest entries of `docs/EXPERIMENT_LOG.md`. For translator instructions also
 read `build/plik_dla_tlumacza/README.md`.
 
+## Patcher i Czytanki (2026-12-31)
+
+Obowiązuje [`docs/PATCHER.md`](docs/PATCHER.md): `tools/srwz_build.py`, `tools/build_patcher_zip.py`,
+`tools/build_czytanki.py`. Nie wracaj do `build_z_patch.py`, `build_z_deliverable.py`, `*_surface.py`
+ani `build_pl1_reading.py`. Zmianę w patcherze sprawdzaj pełną budową z ISO i uruchomieniem w emulatorze.
+
 ## Accepted HD texture implementation (2026-12-30)
 
 The owner supplied `srwz-hd-v1.4.bundle`; its work is imported under [`hd/`](hd/)

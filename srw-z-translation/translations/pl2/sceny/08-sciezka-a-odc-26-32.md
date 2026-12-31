@@ -6420,7 +6420,7 @@ _koniec sceny_
    このまま$cに随伴させて
    もらおうと思っています」
    tokeny: zachowaj dokładnie: $c
-   PL: Dlatego, jeśli drużyna $c się zgodzi, chciałbym ruszyć dalej razem z wami.
+   PL: Dlatego, jeśli $c się zgodzi, chciałbym ruszyć dalej z wami.
 535. [Dialog]
    mówi: グエン
    limit: do 98 znaków
@@ -14072,7 +14072,7 @@ _koniec sceny_
    私も最後まで守ります。
    連邦に与したオーブの軍人として！」
    tokeny: zachowaj dokładnie: $c
-   PL: Kazano nam pokonać $c. Wytrwam do końca. Jak żołnierz Orbu, który służy Federacji!
+   PL: Mamy pokonać $c. Wytrwam do końca. Jak żołnierz Orbu w służbie Federacji!
 389. [Dialog]
    mówi: トダカ
    limit: do 98 znaków

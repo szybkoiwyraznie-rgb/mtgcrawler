@@ -4,6 +4,13 @@
 historical and has been superseded. SRW Z is the active project; SRW Y is a
 separate completed translation project.
 
+## Patcher i Czytanki — stan na 2026-12-31
+
+Nowy patcher buduje polskie ISO, które działa w emulatorze Play! od startu do początku drugiej misji Randa.
+Test właściciela w PCSX2 jeszcze przed nami. Szczegóły i granice: [`PATCHER.md`](PATCHER.md).
+Sekcja „Translation surface progress (2026-12-30)” niżej opisuje wcześniejszą próbę, której wynik nie był
+uruchamiany w grze; jej wnioski o kompletności są nieaktualne.
+
 ## Current work tracks
 
 ### PL1 source-bound return — provisional checkpoint

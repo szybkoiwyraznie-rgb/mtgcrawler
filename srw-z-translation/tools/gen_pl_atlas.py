@@ -49,12 +49,18 @@ RESERVED = ['@', '#', '&', '*', '+', '<', '=', '>', '[', '\\', ']',
             '^', '_', '`', '{', '|', '}', '~']
 
 
-def chars():
-    return (PUNCT +
+# Znaki dodane w patcherze v1.0. Bez nich gra rysuje je na pełną, podwójną
+# szerokość (dwukropek z wielką luką, japoński wielokropek w połowie wiersza).
+EXTRA = list('…():%+/=;')
+
+
+def chars(extra=False):
+    base = (PUNCT +
             [chr(c) for c in range(ord('0'), ord('9') + 1)] +
             [chr(c) for c in range(ord('A'), ord('Z') + 1)] +
             [chr(c) for c in range(ord('a'), ord('z') + 1)] +
             PL)
+    return base + EXTRA if extra else base
 
 
 # Owner P3 v4 screenshot (2026-12-28): in PCSX2 the left contour of
@@ -68,6 +74,10 @@ LEFT_CLIP_FIX = {'Ą', 'Ó'}
 
 
 def render_glyph(font, ch, baseline):
+    if ch == '…':                 # trzy pełne kropki; pomniejszony glif fontu znika
+        lv = [[3 if baseline - 3 <= y < baseline and x in (1, 2, 5, 6, 9, 10) else 0
+               for x in range(CW)] for y in range(CH)]
+        return lv, [(x, y) for y in range(CH) for x in range(CW) if lv[y][x]]
     ascent, _ = font.getmetrics()
     big = Image.new('L', (CW * K, CH * K), 0)
     d = ImageDraw.Draw(big)
@@ -148,11 +158,12 @@ def main():
     ap.add_argument('--size', type=int, default=18, help='em size at 1x (18 since P4 tuning: v1 em20/bleed clipped in PCSX2)')
     ap.add_argument('--baseline', type=int, default=18, help='baseline row in the 24-row cell (18 since P4 tuning)')
     ap.add_argument('--out', required=True, help='output prefix (no extension)')
+    ap.add_argument('--extra', action='store_true', help='96 glifów: także … ( ) : %% + / = ; (patcher)')
     a = ap.parse_args()
 
     font = ImageFont.truetype(a.font, a.size * K)
-    cs = chars()
-    assert len(cs) == 87 and len(RESERVED) == len(PL) == 18
+    cs = chars(a.extra)
+    assert len(cs) == (96 if a.extra else 87) and len(RESERVED) == len(PL) == 18
 
     data = bytearray()
     glyphs = []

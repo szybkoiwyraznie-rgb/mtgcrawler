@@ -1,5 +1,7 @@
 # Text surfaces — where the game's text lives (survey, 2026-10-24)
 
+> **2026-12-31:** wszystkie powierzchnie poza teksturami mają działający zapis; zob. [`PATCHER.md`](PATCHER.md).
+
 Short answer to "is everything in `stage.bin`?": **no.** As in SRW OE, the
 text is spread over several files with different formats and constraints.
 `DATA/stage.bin` holds only the main scenario. This inventory is derived

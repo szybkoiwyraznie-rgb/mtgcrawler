@@ -12741,7 +12741,7 @@ _koniec sceny_
    日本の戦力が加われば、
    最強の部隊が出来上がりますね」
    tokeny: zachowaj dokładnie: $c
-   PL: …Jeśli dołączy jeszcze Japonia, $c będzie najsilniejszym oddziałem na świecie.
+   PL: …Jeśli dołączy i Japonia, $c będzie najsilniejszym oddziałem świata.
 27. [Dialog]
    mówi: ブライト
    limit: do 98 znaków
@@ -24986,7 +24986,7 @@ _koniec sceny_
    双方の$cに
    両隊の情報を送りなさい…！」
    tokeny: zachowaj dokładnie: $c
-   PL: Niech Loewen natychmiast ostrzeże oba zespoły $c i poda im dane tych oddziałów…!
+   PL: Niech Loewen zaraz ostrzeże oba zespoły $c i poda dane tych oddziałów…!
 137. [Dialog]
    mówi: ジエー
    limit: do 98 znaków

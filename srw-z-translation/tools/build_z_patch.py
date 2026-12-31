@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""SRW Z PL1 patcher — build the full Polish patch of the ISO in one pass.
+"""[Historia: zastąpione przez srwz_build.py, build_patcher_zip.py i build_czytanki.py, zob. docs/PATCHER.md]
+
+SRW Z PL1 patcher — build the full Polish patch of the ISO in one pass.
 
 Self-contained orchestrator (modeled on the SRW OE
 ``build_translation_patch.py``): it reads the user's original ISO
