@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -160,13 +161,28 @@ class Czytanki(unittest.TestCase):
         self.assertNotIn('**Sirius:**', rand1)
         self.assertNotIn('Aquarion', rand1)
         dep = self.files['srwz_mission_deployments.md']
-        block = dep.split('### Rand, odcinek 1', 1)[1].split('\n### ', 1)[0]
-        self.assertIn('7 jednostek', block)
+        block = dep.split('### Rand, odcinek 1', 1)[1].split('### Rand, odcinek 2', 1)[0]
+        self.assertNotIn('### Samouczek', dep)
+        self.assertIn('**Trad 11**', block)
+        self.assertIn('**Dugger**', block)
+        self.assertIn('**Caprico**', block)
+        self.assertIn('**Promeus**', block)
         self.assertIn('Geraba', block)
         self.assertIn('Gunleon', block)
         self.assertIn('**Jednostki gracza:**', block)
         self.assertNotIn('wystawia z hangaru', block)
         self.assertNotIn('**Apollo:**', block)
+        self.assertNotIn('W rekordzie sceny:', block)
+        self.assertNotIn('wejście', block)
+        self.assertNotIn('kluczy:', block)
+        self.assertNotRegex(block, r', LV \d')
+        cap = re.search(r'^## Caprico\n(.*?)(?=^## [^#]|\Z)', block, re.S | re.M).group(1)
+        dug = re.search(r'^## Dugger\n(.*?)(?=^## [^#]|\Z)', block, re.S | re.M).group(1)
+        self.assertIn('**Encyklopedia:**', cap)
+        self.assertIn('**Encyklopedia:**', dug)
+        br = re.search(r'^## Breaker\n(.*?)(?=^## [^#]|\Z)', block, re.S | re.M).group(1)
+        self.assertNotIn('**Seria:**', br)
+        self.assertNotIn('Invincible Super Man Zambot 3', block)
 
     def test_mapa_taktyczna_i_dialogi_warunkowe(self):
         t = self.files['srwz_scenariusz_PL.md']
@@ -243,6 +259,15 @@ class Czytanki(unittest.TestCase):
             b.bios = old
             b.gaps.pop('dłuższe opisy encyklopedii', None)
         self.assertEqual(b.size({'HEIT': '１８．０ｍ', 'WEIT': '２０．０ｔ'}), '**Wysokość:** 18,0 m · **Masa:** 20,0 t')
+
+    def test_generyczni_piloci_bez_serii(self):
+        cat = self.files['srwz_pilot_catalog_PL.md']
+        self.assertIn('# Bez serii', cat)
+        bez = cat.split('# Bez serii', 1)[1]
+        self.assertIn('## Breaker', bez)
+        zambot = cat.split('# Invincible Super Man Zambot 3', 1)[1].split('\n# ', 1)[0]
+        self.assertNotIn('## Breaker', zambot)
+        self.assertIn('## Kappei', zambot)
 
     def test_strony_i_zdolnosci(self):
         rand = self.book.d['sceny']['13']['fale'][0]                  # odcinek 1 Randa: sami wrogowie

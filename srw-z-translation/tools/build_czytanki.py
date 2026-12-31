@@ -98,6 +98,8 @@ class Book:
         self.gaps = defaultdict(set)
         enc = self.d['encyklopedia']
         self.people = {norm(p.get('CHFN', '')): p for p in enc['postacie']}
+        n_pt = len(enc['postacie'])
+        self.named_aliases = {p['alias'] for p in self.d['piloci'] if p['wpis'] < n_pt and p.get('alias')}
         self.scenes = self._scenes()
 
     # ------------------------------------------------------------ słownik
@@ -172,6 +174,10 @@ class Book:
     def extra(self, s):
         """Teksty systemowe i samouczki idą do osobnego pliku, nie do scenariusza."""
         return s['n'] == 1 or 'samouczek' in s['route']
+
+    def is_generic_pilot(self, p):
+        """Żołnierz / Breaker: brak wpisu encyklopedii i brak imiennego rekordu o tym aliasie."""
+        return p['wpis'] >= len(self.d['encyklopedia']['postacie']) and p.get('alias') not in self.named_aliases
 
     def hero(self, s):
         """W Czytance $n/$F to Setsuko tylko w jej prologu; wszędzie indziej Rand."""
@@ -477,7 +483,7 @@ class Book:
     def pilot_card(self, p, level='##', bio=True):
         name, full = self.pilot_name(p)
         out = [f'{level} {name}\n']
-        if p['seria'] < len(self.series):
+        if p['seria'] < len(self.series) and not self.is_generic_pilot(p):
             out.append(f"**Seria:** {self.series[p['seria']]}\n")
         text = bio and full and self.bio(self.people.get(norm(full)))
         if text:
@@ -516,7 +522,10 @@ class Book:
 
     def real_pilots(self):
         ok = [p for p in self.d['piloci'] if p['alias'] and '予備' not in p['alias'] and 'ダミー' not in p['alias'] and any(p['staty'])]
-        got = self.best(ok, lambda p: (p['seria'], self.pilot_name(p)[0]), lambda p: (len(p['duchy']), len(p['umiejetnosci'])))
+        def key(p):
+            name = self.pilot_name(p)[0]
+            return None if not name else (len(self.series) if self.is_generic_pilot(p) else p['seria'], name)
+        got = self.best(ok, key, lambda p: (len(p['duchy']), len(p['umiejetnosci'])))
         words = {(s, w) for s, n in got if ' ' in n for w in n.split()}
         return {k: p for k, p in got.items() if k not in words}      # „Rand” przy karcie „Rand Travis” to ta sama postać
 
@@ -526,7 +535,9 @@ class Book:
         for (series, name), r in sorted(cards.items(), key=lambda x: x[0][0]):
             if series != last:
                 last = series
-                out += ['---\n', f"# {self.series[series] if series < len(self.series) else 'Seria nieznana'}\n"]
+                heading = (self.series[series] if series < len(self.series)
+                           else 'Bez serii' if series == len(self.series) else 'Seria nieznana')
+                out += ['---\n', f'# {heading}\n']
             else:
                 out.append('---\n')
             out.append(render(r))
@@ -563,26 +574,16 @@ class Book:
                    '- **Wejścia:** numer oznacza osobne wystawienie jednostek (początek misji albo wydarzenie) w kolejności danych. Warunków i tury wejścia nie odczytano.',
                    '- **Trudność:** gra wybiera wariant wejścia według liczby punktów SR. Gdy skład zależy od poziomu, liczba kluczy stoi osobno dla EASY, NORMAL i HARD.',
                    '- **Parametry:** są bazowe. Przy powtórzonej nazwie w misji pokazano jeden rekord, ten z największą ilością danych.',
-                   '- **Encyklopedia:** opis stoi przy pierwszym wystąpieniu w dokumencie, a przy następnych jest pomijany. Gdy gra ma krótszą i dłuższą wersję opisu, podajemy dłuższą.',
+                   '- **Encyklopedia:** opis stoi przy pierwszym wystąpieniu w misji fabularnej, a przy następnych jest pomijany. Gdy gra ma krótszą i dłuższą wersję opisu, podajemy dłuższą.',
                    '- **Hasła:** pod misją stoją hasła słownika gry, których japoński tytuł występuje w jej dialogach.',
                    '- **Braki:** gdy rekord nie ma danych, sekcja się nie pojawia.')) + '\n',
                '## Katalog misji\n']
         shown, stats = set(), [0, 0]
         for s in self.scenes:
-            if not s['full'] or s['n'] == 1:
+            if not s['full'] or self.extra(s):
                 continue
             data = self.d['sceny'][str(s['rec'])]
             out.append(f"### {self.heading(s)}\n")
-            n_keys = sum(len(w) for w in data['fale'])
-            n_units = sum(len(q['jednostki']) for w in data['fale'] for q in w)
-            n_player = sum(len(b) for b in data.get('gracz') or ())
-            if n_units or n_player:
-                bits = []
-                if n_player:
-                    bits.append(f'stały skład gracza ({n_player})')
-                if n_units:
-                    bits.append(f'{n_keys} kluczy ({n_units} jednostek) po stronie przeciwnika i gości')
-                out.append('W rekordzie sceny: ' + ' oraz '.join(bits) + '.\n')
             sides, mechs, pilots, series = defaultdict(Counter), {}, {}, set()
             tier = {}                                   # fala -> (numer zestawu, poziom trudności)
             for k, trio in enumerate(data['trudnosc']):
@@ -596,24 +597,26 @@ class Book:
             for w, wave in enumerate(data['fale']):
                 for q in wave:
                     crew = Counter()
-                    for m, p, lv, _, _ in q['jednostki']:
+                    for m, p, _, _, _ in q['jednostki']:
                         mech, pilot = self.d['mechy'][m], self.d['piloci'][p]
                         if not mech['nazwa'] or '透明' in mech['nazwa'] or 'ダミー' in mech['nazwa']:
                             continue
-                        crew[self.tr(mech['nazwa'], 'maszyny'), self.pilot_name(pilot)[0], lv] += 1
+                        crew[self.tr(mech['nazwa'], 'maszyny'), self.pilot_name(pilot)[0]] += 1
                         mechs.setdefault((mech['seria'], self.tr(mech['nazwa'], 'maszyny')), []).append(mech)
                         pilots.setdefault((pilot['seria'], self.pilot_name(pilot)[0]), []).append(pilot)
-                        series |= {mech['seria'], pilot['seria']}
+                        series.add(mech['seria'])
+                        if not self.is_generic_pilot(pilot):
+                            series.add(pilot['seria'])
                     if not crew:
                         continue
-                    text = '; '.join(f'**{m}**{f" ×{n}" if n > 1 else ""} — pilot główny: {p}, LV {lv}' for (m, p, lv), n in crew.items())
+                    text = '; '.join(f'**{m}**{f" ×{n}" if n > 1 else ""} — pilot główny: {p}' for (m, p), n in crew.items())
                     label = q['nazwa'] and (self.v.find(q['nazwa']) or self.person(q['nazwa']))
                     side = next(t for top, t in SIDES if q['strona'] < top)
                     for level in tier[w][1] if w in tier else ['']:
                         entries[side][order[w], text + (f' — grupa: {label}' if label else '')][level] += 1
             for bi, batch in enumerate(data.get('gracz') or (), 1):
                 for row in batch:
-                    m, p, lv, crew = row[0], row[1], row[2], row[3] if len(row) > 3 else []
+                    m, p, crew = row[0], row[1], row[3] if len(row) > 3 else []
                     if not (0 <= m < len(self.d['mechy']) and 0 <= p < len(self.d['piloci'])):
                         continue
                     mech, pilot = self.d['mechy'][m], self.d['piloci'][p]
@@ -622,7 +625,9 @@ class Book:
                     mn, pn = self.tr(mech['nazwa'], 'maszyny'), self.pilot_name(pilot)[0]
                     mechs.setdefault((mech['seria'], mn), []).append(mech)
                     pilots.setdefault((pilot['seria'], pn), []).append(pilot)
-                    series |= {mech['seria'], pilot['seria']}
+                    series.add(mech['seria'])
+                    if not self.is_generic_pilot(pilot):
+                        series.add(pilot['seria'])
                     extra = []
                     for sp in crew:
                         if not 0 <= sp < len(self.d['piloci']):
@@ -631,8 +636,9 @@ class Book:
                         sn = self.pilot_name(sub)[0]
                         extra.append(sn)
                         pilots.setdefault((sub['seria'], sn), []).append(sub)
-                        series.add(sub['seria'])
-                    text = f'**{mn}** — pilot główny: {pn}' + (f', LV {lv}' if lv else '')
+                        if not self.is_generic_pilot(sub):
+                            series.add(sub['seria'])
+                    text = f'**{mn}** — pilot główny: {pn}'
                     if extra:
                         text += ' — załoga: ' + ', '.join(extra)
                     entries['Jednostki gracza'][bi, text][''] += 1
@@ -642,12 +648,7 @@ class Book:
                 out.append(f'**{side}:**\n')
                 lines = []
                 for (w, text), levels in entries[side].items():
-                    n = set(levels.values())
-                    if '' in levels or (len(levels) == 3 and len(n) == 1):
-                        count = f' — kluczy: {n.pop()}' if max(n) > 1 else ''
-                    else:
-                        count = ' — kluczy: ' + ', '.join(f'{t} {levels[t]}' for t in ('EASY', 'NORMAL', 'HARD') if t in levels)
-                    lines.append((w, f'  - {text} — wejście {w}{count}'))
+                    lines.append((w, f'  - {text}'))
                     stats[1] += max(levels.values()) * text.count('**') // 2
                 out.append('\n'.join(t for _, t in sorted(lines, key=lambda x: x[0])) + '\n')
             if entries:
