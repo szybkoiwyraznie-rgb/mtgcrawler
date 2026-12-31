@@ -138,7 +138,7 @@ class Views:
     def bios(self) -> dict[str, str]:
         """Opisy encyklopedii (krótsze i dłuższe wersje): tekst japoński -> polski."""
         rows = self.of('01_biosy.md') + self.of('09_encyklopedia.md', 'Definicja')
-        rows += self.of('14_brakujace.md', 'Biogram') + self.of('14_brakujace.md', 'Hasło')
+        rows += self.of('14_brakujace.md', 'Biogram') + self.of('14_brakujace.md', 'Hasło') + self.of('14_brakujace.md', 'Pozostałe')
         out = {}
         for e in rows:
             out.setdefault(norm(e['jp']), e['pl'])
