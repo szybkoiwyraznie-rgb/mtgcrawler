@@ -37,15 +37,20 @@ See `srw-y-translation/docs/WARSZTAT_PL_Y.md` for current gaps.
 
 This repository is a **multi-title Super Robot Wars fan-translation workspace**,
 not a single-game repository. **Current priority (owner confirmation, 2026-12-30):**
-**SRW Z is the active project**. Its translator package is at v25. Its HD track is
+**SRW Z is the active project**. Its translator package is at v25. Its **accepted
+ISO patcher is the imported external v1.2 pipeline**
+(`srw-z-translation/docs/PATCHER.md`, bundle `srwz-patcher-v1.2.bundle`); older
+`build_z_patch.py` / `*_surface.py` paths are historical. Its HD track is
 the **only accepted external v1.4 implementation** imported under
 `srw-z-translation/hd/`; earlier Arena raw-texture extraction attempts failed
 because no Arena model produced correct extraction; they are historical. The
 accepted path includes corrected D upscaling, including additional upscaling of
-artwork edges at joins with transparent backgrounds. The owner reports a
+artwork edges at joins with transparent backgrounds. For HD the owner reports a
 successful full Windows/PCSX2 game test and visual acceptance
 (`runtime_tested=true` and `owner_reported_game_test=true` as owner-reported
-evidence; independent sandbox runtime validation remains false). SRW Y is a
+evidence; independent sandbox runtime validation remains false). The patcher's
+Play! test is the external agent's report; owner PCSX2 confirmation of that
+path is still pending. SRW Y is a
 separate project whose Polish translation is closed at 100 % (PL14 awaits the
 owner's in-game check); it is **not** the target of routine SRW Z updates. SRW OE
 remains **complete** (2026-10-26) and changes only when an owner bug report from
@@ -53,7 +58,7 @@ the game arrives. The older 2026-10-26 priority note and the 2026-10-24 SRW Z
 suspension note are historical. Organisation rules:
 
 - **One self-contained directory per game title** at the repository root (currently `srw-oe-translation/`, `srw-z-translation/` and `srw-y-translation/`). Each project owns its tools, translation package, tests and documentation (its own `README.md`, `AGENTS.md`, `docs/STATUS.md`, `docs/EXPERIMENT_LOG.md`). Never mix one title's files, paths, hashes or detailed status notes into another project's directory. Root documents may carry only the high-level current status and links to the owning project's notes.
-- **Start every session with the active project's own notes.** For the current SRW Z work read `srw-z-translation/AGENTS.md`, `srw-z-translation/README.md`, `srw-z-translation/docs/STATUS.md`, the tail of `srw-z-translation/docs/LIMITY_Z.md` (currently §31; package v25 is measured in §31), `srw-z-translation/docs/HD_ROADMAP.md`, the latest entries in `srw-z-translation/docs/FONT_RESEARCH.md` and `srw-z-translation/docs/EXPERIMENT_LOG.md`, and `srw-z-translation/build/plik_dla_tlumacza/README.md`. Do not re-derive settled measurements or regenerate HD candidates. For SRW Y read its own notes only when that separate project is explicitly requested; do not mix its status or files into SRW Z work.
+- **Start every session with the active project's own notes.** For the current SRW Z work read `srw-z-translation/AGENTS.md`, `srw-z-translation/README.md`, `srw-z-translation/docs/STATUS.md`, the tail of `srw-z-translation/docs/LIMITY_Z.md` (currently §31; package v25 is measured in §31), `srw-z-translation/docs/PATCHER.md`, `srw-z-translation/docs/HD_ROADMAP.md`, the latest entries in `srw-z-translation/docs/FONT_RESEARCH.md` and `srw-z-translation/docs/EXPERIMENT_LOG.md`, and `srw-z-translation/build/plik_dla_tlumacza/README.md`. Do not re-derive settled measurements or regenerate HD candidates. For SRW Y read its own notes only when that separate project is explicitly requested; do not mix its status or files into SRW Z work.
 - Repository-level documents (root `README.md`, `PROJECTS.md`, this file) describe the workspace as a whole, its current high-level project status and its conventions. Detailed game-specific facts, handoffs and experiment history belong to the owning project; root documents should link to them rather than duplicate them. The SRW OE notes below are the accumulated handoff history of the first project — keep them, but do not grow root documents with future titles' detailed notes (those go to that title's `AGENTS.md`/`docs/`).
 - Rules that apply to **every** project: the mandatory PR/checkpoint workflow above; no proprietary game *binaries* (containers, Unity bundles/assets, assemblies/metadata, saves, screenshots, derived builds) in Git — keep them in the project's ignored `local/`, exchange via Drive and record IDs/hashes in the project's docs — while **extracted game text is committed** (owner decision 2026-11-09; the SRW Y project has kept `data/s6-full/tables.jsonl` and `scenario.jsonl` in Git from the start); translations are made fresh from the Japanese original — never base them on rejected machine translations (e.g. the Akurasu script) and never lift translated text from other fan translations (format knowledge from prior art is fine); clearly label confirmed observations, hypotheses and unknowns; log every test with exact counts/hashes in the project's `docs/EXPERIMENT_LOG.md`; never claim emulator/hardware runtime results without owner-provided evidence; distribution is always a patch applied to the user's own matching game files, never distribution of game data.
 - Starting a new title: follow the checklist in `PROJECTS.md`, register the project in root `README.md` and `PROJECTS.md`, and only then start research. Do not rename or restructure existing projects to "make room".

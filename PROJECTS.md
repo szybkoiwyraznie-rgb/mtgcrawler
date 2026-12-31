@@ -8,8 +8,9 @@ disturbs another.
 
 ## Current projects
 
-**Active project: SRW Z** (`srw-z-translation/`) — translator package **v25**
-plus the **only accepted external HD v1.4 implementation** imported under
+**Active project: SRW Z** (`srw-z-translation/`) — translator package **v25**,
+imported **patcher v1.2** (`srwz-patcher-v1.2.bundle`), plus the **only accepted
+external HD v1.4 implementation** imported under
 `srw-z-translation/hd/`; earlier Arena raw-texture extraction attempts failed
 because no Arena model produced correct extraction; they are historical. The
 accepted path includes corrected D upscaling, including additional upscaling of
@@ -50,27 +51,32 @@ in-game check); it is not the current SRW Z work target. **SRW OE is complete**
   current translator package is JP→PL only, including all identified `MtV_ProS.BIN`
   narration fields; the earlier retro-trans English
   reference column was removed by the owner's decision.
-- **Status:** **active project (2026-12-30)**. Translator package **v25** has
+- **Status:** **active project (2026-12-31)**. Translator package **v25** has
   204 scenes / 99,199 lines and 97,804 `PL:` slots, including 19 JP/PL narrative
   elements from all 28 identified `MtV_ProS.BIN` `rawt` fields; current limits and
-  delivery receipt are in `docs/LIMITY_Z.md` §31. The Polish font kit v5 was confirmed
+  delivery receipt are in `docs/LIMITY_Z.md` §31. The **accepted ISO patcher is
+  the imported external v1.2 pipeline** (`docs/PATCHER.md`; Drive bundle
+  `srwz-patcher-v1.2.bundle`); Play! runtime is the external agent's report,
+  owner PCSX2 check is still pending. The Polish font kit v5 was confirmed
   by the owner in PCSX2 on 2026-12-28 for the dialogue path (menu/bold was not
   separately screenshotted). The HD track is the **only accepted external HD
   v1.4 implementation** under `srw-z-translation/hd/` (6,457 catalogue entries,
   corrected Real-ESRGAN Anime 6B D upscaling, including additional upscaling of
   artwork edges at joins with transparent backgrounds, model-scaled alpha and
   optional ncnn/Vulkan). Earlier Arena attempts failed because no Arena model
-  produced correct extraction; they are historical. The owner reports a
+  produced correct extraction; they are historical. For HD the owner reports a
   successful full Windows/PCSX2 game test and visual acceptance
   (`runtime_tested=true` and `owner_reported_game_test=true` as owner-reported
   evidence; independent sandbox runtime validation remains false). Do not
   generate more candidates. The ISO stays with the owner and individual
   extracted files are fetched from Drive into ignored storage. Current resume
-  point: the project's `docs/STATUS.md` and `docs/HD_ROADMAP.md`.
+  point: the project's `docs/STATUS.md`, `docs/PATCHER.md` and `docs/HD_ROADMAP.md`.
 - **Start here:** [`srw-z-translation/README.md`](srw-z-translation/README.md),
   status in [`srw-z-translation/docs/STATUS.md`](srw-z-translation/docs/STATUS.md),
   current text limits in [`srw-z-translation/docs/LIMITY_Z.md`](srw-z-translation/docs/LIMITY_Z.md)
-  (§31; package v25 is measured there), HD roadmap in
+  (§31; package v25 is measured there), patcher in
+  [`srw-z-translation/docs/PATCHER.md`](srw-z-translation/docs/PATCHER.md),
+  HD roadmap in
   [`srw-z-translation/docs/HD_ROADMAP.md`](srw-z-translation/docs/HD_ROADMAP.md),
   prior-art survey in
   [`srw-z-translation/docs/PRIOR_ART.md`](srw-z-translation/docs/PRIOR_ART.md),

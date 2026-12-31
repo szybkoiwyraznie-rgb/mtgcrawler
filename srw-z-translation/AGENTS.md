@@ -3,7 +3,7 @@
 Read the root [`../AGENTS.md`](../AGENTS.md) first (mandatory PR/checkpoint
 workflow, multi-title rules), then this file, `README.md`, `docs/STATUS.md`,
 the tail of `docs/LIMITY_Z.md` (currently **§31**; package v25 is measured there),
-`docs/HD_ROADMAP.md`, the latest font entries in `docs/FONT_RESEARCH.md`, and
+`docs/PATCHER.md`, `docs/HD_ROADMAP.md`, the latest font entries in `docs/FONT_RESEARCH.md`, and
 the latest entries of `docs/EXPERIMENT_LOG.md`. For translator instructions also
 read `build/plik_dla_tlumacza/README.md`.
 
@@ -12,6 +12,7 @@ read `build/plik_dla_tlumacza/README.md`.
 Obowiązuje [`docs/PATCHER.md`](docs/PATCHER.md): `tools/srwz_build.py`, `tools/build_patcher_zip.py`,
 `tools/build_czytanki.py`. Nie wracaj do `build_z_patch.py`, `build_z_deliverable.py`, `*_surface.py`
 ani `build_pl1_reading.py`. Zmianę w patcherze sprawdzaj pełną budową z ISO i uruchomieniem w emulatorze.
+Import z Drive (`srwz-patcher-v1.2.bundle`): [`docs/PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](docs/PATCHER_EXTERNAL_IMPORT_2026-12-31.md).
 
 ## Accepted HD texture implementation (2026-12-30)
 

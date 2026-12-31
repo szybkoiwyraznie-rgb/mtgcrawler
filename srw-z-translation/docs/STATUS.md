@@ -6,8 +6,13 @@ separate completed translation project.
 
 ## Patcher i Czytanki — stan na 2026-12-31
 
-Nowy patcher buduje polskie ISO, które działa w emulatorze Play! od startu do początku drugiej misji Randa.
-Test właściciela w PCSX2 jeszcze przed nami. Szczegóły i granice: [`PATCHER.md`](PATCHER.md).
+Obowiązująca ścieżka to zaimportowany zewnętrzny patcher **v1.2**
+(`tools/srwz_build.py`, `tools/build_patcher_zip.py`, `tools/build_czytanki.py`).
+Bundel zgłasza test w emulatorze Play! od startu do początku drugiej misji Randa;
+**test właściciela w PCSX2 jeszcze przed nami.** Szczegóły: [`PATCHER.md`](PATCHER.md).
+Pokwitowanie importu z Drive: [`PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](PATCHER_EXTERNAL_IMPORT_2026-12-31.md)
+(`runtime_tested=true` jako raport zewnętrznego agenta o Play!;
+`owner_reported_game_test=false`; `independent_runtime_validation=false`).
 Sekcja „Translation surface progress (2026-12-30)” niżej opisuje wcześniejszą próbę, której wynik nie był
 uruchamiany w grze; jej wnioski o kompletności są nieaktualne.
 
@@ -141,7 +146,9 @@ is a skeleton, not the final OE-style package.
 - Text surfaces: [`TEXT_SURFACES.md`](TEXT_SURFACES.md).
 - Texture decoding and validation limits: [`TEXTURE_PIPELINE.md`](TEXTURE_PIPELINE.md).
 - Imported external HD format and catalogue: [`KODOWANIE_TEKSTUR.md`](KODOWANIE_TEKSTUR.md).
-- External bundle receipt: [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
+- External HD bundle receipt: [`HD_EXTERNAL_IMPORT_2026-12-30.md`](HD_EXTERNAL_IMPORT_2026-12-30.md).
+- External patcher bundle receipt: [`PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](PATCHER_EXTERNAL_IMPORT_2026-12-31.md).
+- Current patcher and Czytanki: [`PATCHER.md`](PATCHER.md).
 
 The old 2026-10-24 suspension, prototype-only font status and “no runtime
 results” statements are historical context, not the current status. The dated

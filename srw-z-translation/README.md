@@ -9,8 +9,9 @@
 
 `python tools/build_patcher_zip.py` buduje samodzielną paczkę patchera ISO (`PATCH.bat`, układ jak w SRW OE),
 a `python tools/build_czytanki.py` ZIP z Czytankami (skład i układ jak w SRW OE i SRW Y). Zasady działania,
-pomiary i granice sprawdzenia: [`docs/PATCHER.md`](docs/PATCHER.md). Uwagi niżej o braku importerów widoków
-i pełnego ISO są starsze i już nieaktualne.
+pomiary i granice sprawdzenia: [`docs/PATCHER.md`](docs/PATCHER.md). Pokwitowanie importu v1.2:
+[`docs/PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](docs/PATCHER_EXTERNAL_IMPORT_2026-12-31.md).
+Uwagi niżej o braku importerów widoków i pełnego ISO są starsze i już nieaktualne.
 
 ## Current state (2026-12-30)
 
