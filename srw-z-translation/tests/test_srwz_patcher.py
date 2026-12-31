@@ -169,10 +169,18 @@ class Czytanki(unittest.TestCase):
         self.assertIn('\n> **', t)
         first = t.split('# Setsuko, odcinek 1 —', 1)[1].split('\n# ', 1)[0]
         self.assertLess(first.index('### Mapa taktyczna'), first.index('#### Dialogi warunkowe'))
-        self.assertIn('### ', first.split('#### Dialogi warunkowe', 1)[1])  # przerywnik po mapie
+        rand1 = t.split('# Rand, odcinek 1 —', 1)[1].split('\n# ', 1)[0]
+        self.assertIn('Dziękujemy', rand1.split('#### Dialogi warunkowe', 1)[1])  # przerywnik po mapie (id 2)
         # krótki wstęp mapy nie jest wrzucany do warunkowych (inaczej sekcja stałaby na starcie bitwy)
         self.assertNotIn('### Mapa taktyczna\n\n#### Dialogi warunkowe', t)
         self.assertNotIn('{bohater}', t)
+
+    def test_otwarcie_z_strumienia_nakladki(self):
+        """Typ 17 przed 5 w 0x594f98, nie zgadywanie z liczby bloków 0/2 po mapie."""
+        d = self.book.d['sceny']
+        self.assertEqual(d['13']['otwarcie'], [15])
+        self.assertEqual(d['1']['otwarcie'], [35])
+        self.assertEqual(d['33']['otwarcie'], [])
 
     def test_rand_odc1_bazar_przed_mapa(self):
         """Gra: narracja, bazar (Breaker, potem Garrod), mapa (Geraba), warunkowe, zwycięstwo, zejście."""

@@ -230,10 +230,10 @@ class Book:
     def scene_body(self, s):
         """Kwestie w kolejności gry, nie w kolejności napisów w rekordzie.
 
-        W STAGE.BIN dymki mapy (typ 1) stoją przed przerywnikami (typ 0/2), ale gra
-        często odtwarza pierwszy przerywnik *przed* bitwą (Rand odc. 1: bazar, potem
-        Geraba na mapie). Gdy po ostatniej grupie mapy są co najmniej dwa bloki
-        przerywnika, pierwszy idzie przed *Mapą taktyczną*, ostatni — po zwycięstwie.
+        W STAGE.BIN dymki mapy (typ 1) stoją przed przerywnikami (typ 0/2). Który
+        przerywnik gra *przed* bitwą, mówi strumień poleceń nakładki (0x594f98):
+        typ 17 przed pierwszym typem 5. To ``otwarcie`` z czytanki-dane (ELF 0x140ef0,
+        JT 0x434140; Rand odc. 1: bazar id 1, potem Geraba na mapie, potem id 2).
         Warunkowe (krótkie grupy mapy) są po wstępie bitwy, przed stałą kwestią końca.
         """
         data = self.d['sceny'][str(s['rec'])]
@@ -245,6 +245,8 @@ class Book:
         map_on = seen_cond = dumped = False
         pending = defaultdict(list)
         caps = list(data['podpisy'])
+        open_list = list(data.get('otwarcie', []))
+        opening = set(open_list)
 
         def tg(e):
             off = s['off'].get(e['n'])
@@ -253,20 +255,6 @@ class Book:
             t, g = mowa.get(str(off), [None, None])
             return off, t, g
 
-        last1 = None
-        for i, e in enumerate(s['items']):
-            if tg(e)[1] == 1:
-                last1 = i
-        trail, seen = [], set()
-        if last1 is not None:
-            for e in s['items'][last1 + 1:]:
-                typ, g = tg(e)[1], tg(e)[2]
-                if g is None or g in seen:
-                    continue
-                seen.add(g)
-                if typ in (0, 2):
-                    trail.append(g)
-        opening = {trail[0]} if len(trail) >= 2 else set()
         open_off = [tg(e)[0] for e in s['items'] if tg(e)[2] in opening and tg(e)[0] is not None]
         if open_off:
             lo, hi = min(open_off), max(open_off)
@@ -329,10 +317,11 @@ class Book:
             if not skip and typ == 1 and g in cond:
                 pending[g].append(take(e, quote=True))
 
-        for e in s['items']:
-            if tg(e)[2] in opening:
-                emit(e, map_ok=False)
-        flush()
+        for g in open_list:
+            for e in s['items']:
+                if tg(e)[2] == g:
+                    emit(e, map_ok=False)
+            flush()
         for e in s['items']:
             if tg(e)[2] in opening:
                 continue
@@ -351,7 +340,8 @@ class Book:
                'zestawienie jednostek w `srwz_mission_deployments.md`. '
                'Narracje otwierające gry stoją przed pierwszym odcinkiem każdej trasy.\n',
                '**Uwaga dla czytelnika:** kolejność jest jak w grze, nie jak napisy w rekordzie sceny. '
-               'Przerywnik otwierający (w Rand odc. 1: bazar) stoi przed *Mapą taktyczną*, nawet gdy w pliku jest później. '
+               'Przerywnik przed bitwą (w Rand odc. 1: bazar) stoi przed *Mapą taktyczną*, bo tak każe '
+               'strumień poleceń nakładki, nie kolejność bloków w pliku. '
                'Po wstępie bitwy idą dialogi warunkowe (starcie, zestrzelenie; bez kolejności wewnątrz '
                'sekcji — gra nie podaje wyzwalacza), potem stała kwestia końca mapy, potem zejście z mapy. '
                'W prologu Setsuko imię bohatera to Setsuko; we wszystkich pozostałych misjach — Rand. '

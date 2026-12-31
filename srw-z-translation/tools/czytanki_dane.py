@@ -34,6 +34,10 @@ i porównany z ekranami gry (Gunleon, Gundam X Divider, Gachico, Rand, Garrod):
     po 24 B: mech, 0xFFFF, para znacznika załogi, pilot, 0xFFFF, poziom…). To jednostki, które
     scena sama wpisuje (start i posiłki), nie wybór z hangaru. Para (100, 100) to drugi pilot
     przy poprzedniej maszynie. Rand odc. 1: Gunleon/Rand+Mel, Gundam X Divider/Garrod, Gachico/Gain.
+  kolejność gry: nakładka w init zapisuje pod 0x594f98 strumień poleceń po 12 B. Pętla ELF
+    0x140ef0 skacze JT 0x434140: typ 17 to przerywnik (id w polu +4, 0x200170 → 0x1dbf40 na
+    liście *0x5952d8 z gettera nakładki +0xB0), typ 5 to bitwa na mapie. Przerywniki 17 przed
+    pierwszym 5 to otwarcie (Rand odc. 1: bazar id 1, potem mapa, potem id 2).
 """
 from __future__ import annotations
 
@@ -97,6 +101,102 @@ def talk_index(rec: bytes) -> tuple[dict, list[int]]:
     # Pierwsza grupa mapy to zwykle wstęp do bitwy, nawet gdy jest krótka.
     start = min(sizes, default=None)
     return out, sorted(g for g, n in sizes.items() if n <= 4 and g != start)
+
+
+def _simm(w):
+    return (w & 0xFFFF) - ((w & 0x8000) << 1)
+
+
+def _thunk_va(rec: bytes, off: int) -> int | None:
+    """lui v0 / jr ra / addiu v0 — stały adres zwracany przez getter nakładki."""
+    if off + 12 > len(rec):
+        return None
+    w0, w1, w2 = struct.unpack_from('<3I', rec, off)
+    if w0 >> 16 != 0x3C02 or w1 != 0x03E00008 or w2 >> 16 != 0x2442:
+        return None
+    return ((w0 & 0xFFFF) << 16) + _simm(w2)
+
+
+def _flow_va(rec: bytes) -> int | None:
+    """Adres strumienia poleceń, który init nakładki zapisuje pod 0x594f98."""
+    reg = {}
+    for o in range(0, min(len(rec), 0x2000) - 4, 4):
+        w = struct.unpack_from('<I', rec, o)[0]
+        op, rs, rt = w >> 26, w >> 21 & 31, w >> 16 & 31
+        imm = _simm(w)
+        if op == 15:
+            reg[rt] = (w & 0xFFFF) << 16
+        elif op == 9 and rs in reg:
+            reg[rt] = reg[rs] + imm
+        elif op == 9 and rs == 0:
+            reg[rt] = imm
+        elif op == 43 and rs in reg and reg[rs] + imm == 0x594F98:
+            return reg.get(rt)
+    return None
+
+
+def opening_groups(rec: bytes, mowa: dict) -> list[int]:
+    """Grupy przerywnika grane przed bitwą: polecenie 17 przed pierwszym typem 5.
+
+    0x1748a0 zjada rekordy 12 B (typ, a, id, ptr); 0x140ef0/JT 0x434140 woła dla 17
+    0x225040 → 0x200170(id) → 0x1dbf40, a dla 5 — mapę. Getter +0xB0: słowo 0 to
+    lista (ptr, id) kończąca się zerem; dymki typu 0/2 w [ptr, następny ptr) to
+    kwestie tego id. Bez typu 5 nie ma podziału — otwarcie zostaje puste.
+    """
+    va = _flow_va(rec)
+    if not va or not (sb.STAGE_BASE <= va < sb.STAGE_BASE + len(rec)):
+        return []
+    pre, seen_map, o = [], False, va - sb.STAGE_BASE
+    for _ in range(40):
+        if o + 12 > len(rec):
+            break
+        typ, cid = struct.unpack_from('<H', rec, o)[0], struct.unpack_from('<H', rec, o + 4)[0]
+        if typ > 83:
+            break
+        if typ == 5:
+            seen_map = True
+        if typ == 17 and not seen_map:
+            pre.append(cid)
+        o += 12
+        if typ == 3:
+            break
+    if not pre or seen_map is False:
+        return []
+    g = _thunk_va(rec, 0xB0)
+    if not g or not (sb.STAGE_BASE <= g < sb.STAGE_BASE + len(rec) - 4):
+        return []
+    lst = struct.unpack_from('<I', rec, g - sb.STAGE_BASE)[0]
+    if not (sb.STAGE_BASE <= lst < sb.STAGE_BASE + len(rec) - 8):
+        return []
+    cuts, o = [], lst - sb.STAGE_BASE
+    for _ in range(40):
+        ptr, cid = struct.unpack_from('<2I', rec, o)
+        if not ptr or not (sb.STAGE_BASE <= ptr < sb.STAGE_BASE + len(rec)):
+            break
+        cuts.append((ptr - sb.STAGE_BASE, cid))
+        o += 8
+        if o + 8 > len(rec):
+            break
+    if not cuts:
+        return []
+    ranges, end = {}, o
+    for i, (start, cid) in enumerate(cuts):
+        ranges[cid] = (start, cuts[i + 1][0] if i + 1 < len(cuts) else end)
+    out, have = [], set()
+    for cid in pre:
+        if cid not in ranges:
+            continue
+        lo, hi = ranges[cid]
+        for at in range(lo, max(lo, hi - 31), 16):
+            w = struct.unpack_from('<8I', rec, at)
+            if w[0] not in (0, 2) or w[5] or not w[4]:
+                continue
+            info = mowa.get(w[4] - sb.STAGE_BASE)
+            if not info or info[0] not in (0, 2) or info[1] in have:
+                continue
+            have.add(info[1])
+            out.append(info[1])
+    return out
 
 
 REGISTER = 0x0C000000 | (0x1B02A0 >> 2)     # jal 0x1b02a0 — scena wpisuje stały skład gracza
@@ -234,6 +334,7 @@ def refresh_talks(stage: Path, dst: Path):
         s = data['sceny'].setdefault(str(n), {})
         s['mowa'] = {str(o): v for o, v in mowa.items()}
         s['warunkowe'] = warunek
+        s['otwarcie'] = opening_groups(rec, mowa)
         s['gracz'] = player_units(rec)
     dst.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     nmap = sum(1 for s in data['sceny'].values() for t, _ in s.get('mowa', {}).values() if t == 1)
@@ -314,7 +415,8 @@ def main():
         waves = deployment(rec)
         mowa, warunek = talk_index(rec)
         out['sceny'][n] = dict(podpisy=caps, mowcy=who, fale=waves, trudnosc=difficulty(rec, len(waves)) if waves else [],
-                               mowa={str(o): v for o, v in mowa.items()}, warunkowe=warunek, gracz=player_units(rec))
+                               mowa={str(o): v for o, v in mowa.items()}, warunkowe=warunek,
+                               otwarcie=opening_groups(rec, mowa), gracz=player_units(rec))
     owners = defaultdict(set)                 # zostają tylko imiona, które nosi więcej niż jedna osoba
     for s in out['sceny'].values():
         for alias, full in s['mowcy'].values():
