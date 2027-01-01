@@ -31,6 +31,11 @@ CO JEST PO POLSKU
   - menu na mapie, w walce i między misjami, okna pomocy, encyklopedia, streszczenia odcinków,
     narracje przerywników
 
+NOWE W 1.6
+  - narracja prologu: płynny scroll od dołu ekranu — tekst przełamywany dokładnie
+    jak w oryginale (poprawione czasy przewijania z 1.5 nie wystarczały: zdania
+    jechały skokami i czasem pojawiały się dopiero w połowie ekranu)
+
 NOWE W 1.5
   - narracja prologu (tekst wjeżdżający od dołu): litery w kroju gry i poprawione
     czasy przewijania — zdania nie znikają i nie pojawiają się ze spóźnieniem

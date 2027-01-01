@@ -90,7 +90,7 @@ jobs:
           test -f "$ZIP"
           (cd release && sha256sum --check SHA256SUMS.txt)
           {
-            printf 'Źródło: `%s`\n\n' "${GITHUB_SHA}"
+            printf 'Source / Źródło: `%s`\n\n' "${GITHUB_SHA}"
             cat srw-z-translation/docs/release-notes/README_GITHUB_HD.md
           } > release-notes.md
           cp srw-z-translation/docs/release-notes/README_GITHUB_HD.md release/README.md
