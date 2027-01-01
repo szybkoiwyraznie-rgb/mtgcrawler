@@ -28,7 +28,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install test dependencies (all declared here, no private data)
-        run: python -m pip install pytest UnityPy pycryptodome Pillow tree-sitter tree-sitter-powershell
+        run: python -m pip install pytest UnityPy==1.25.4 pycryptodome Pillow tree-sitter tree-sitter-powershell
       - name: Full synthetic suite (no Drive/private inputs, no skips)
         working-directory: srw-y-translation
         run: python -m pytest -q -rs
