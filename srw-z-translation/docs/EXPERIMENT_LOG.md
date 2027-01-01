@@ -1332,3 +1332,43 @@ zastępuje znikanie glifu zawinięciem piór do 0. ADV2 nadal wyłączony. Testy
 będą identyczne jak v1.10, a skok po dwóch akapitach zniknie — hipoteza
 potwierdzona; jeśli późne linie będą śmiecić — cache jest dwustronicowy
 i flip trzeba cofnąć.**
+
+**Raport właściciela v1.11 (2027-01-01, PCSX2 + screenshot):** czcionki
+spowrotem OK (jak v1.10), ale scroll nadal zły: kolejne wiersze wskakują
+coraz wyżej / z coraz większym opóźnieniem zamiast pojawiać się pod ekranem
+i jechać w górę; screenshot łapie 5. linię uciętą w połowie słowa. Hipoteza
+flipu strony cache NIE jest przyczyną (czcionki zdrowe, objaw bez zmian).
+
+**Analiza maszynowa architektury viewera (2027-01-01, pełny ELF):**
+viewer vpro NIE paginuje i nie ma żadnego timingu linii. `measure`
+(0x2212B0) rysuje CAŁE pole naraz drawsegiem (0x220DB0) token po tokenie
+(token = tekst do bajtu 0x0A, splitter 0x221030, SPLITBYTE=0x0A stała
+w .data pod gp-0x7E9C; brak fałszywych LF w parach MENU PL — drugi bajt
+kodów 0x85xx jest zawsze >=0xA0). Dispatch 0x225290 seeduje pióra per
+segment (0x139E20 pozycja, 0x139E90 tekst, klasa 0x40/0x80 do CTX+0x54)
+i woła blit 0x13A290; PEN1 (kursor slotów) resetuje tylko wrapper
+0x13A000 (na końcu zapisuje PEN1/PEN2 do odłożonych CTX+0xC/0xE, 0x13A260
+je przywraca). Scroll to animacja gotowego sprite'a tekstu kluczami
+`modi` (interpolacja 0x1D5130). Render pola = build raz przy utworzeniu
+obiektu (0x1D87xx: slot 8 reset + slot 0 render). Wniosek: objaw „linii
+z coraz większym opóźnieniem" nie może pochodzić z paginacji ani
+geometrii — zostaje koszt budowy/przerysowania proporcjonalny do liczby
+glifów.
+
+**Koszt budowy PL vs JP:** _bhook stemplował kształt KAŻDEGO glifu przy
+każdym renderze (pętla 24 wierszy x 6 par); JP idzie ścieżką „obcy" bez
+stempla. Pole narracji PL to ~1800 glifów (rec1 2692 B) wobec ~800 JP.
+
+**v1.12 (2027-01-01): cache stempli w _bhook.** Maska bitowa 192 glifów
+w cave (CAVE+0x508, 24 B + magic "PLM1", lazy-init) + sentynek 0xA7
+w bajcie 287 komórki czcionki (pętla stempla pisze tylko bajty 0-6
+wiersza; reload czcionki przez grę kasuje sentynek -> ponowne
+stemplowanie). Glif z ustawionym bitem i sentynkiem pomija pętlę.
+Koszt rendera pola spada z ~1800 stempli do <=192 + ~1800 testów maski.
+Flip/wrap z v1.11 zostają (czcionki OK, nieszkodliwe). ADV2 nadal
+wyłączony: kopia master->cache (SIMD w passach 0x13AD70/0x13B230) kopiuje
+pełną komórkę 24 px, więc stride 12 bez zwężenia kopii nadal dałby
+kompozyty jak v1.9. Testy 166 OK (skipped=2). **Czeka na test właściciela
+w PCSX2 (prolog Randa, rekord 2): jeśli linie pojawiają się płynnie spod
+dołu ekranu — hipoteza kosztu stempla potwierdzona; jeśli bez zmian,
+kolejny trop to koszt kopii SIMD / przerysowań sprite'a, nie geometria.**

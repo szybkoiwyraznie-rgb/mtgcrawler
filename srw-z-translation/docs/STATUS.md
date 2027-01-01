@@ -6,7 +6,7 @@ separate completed translation project.
 
 ## Patcher i Czytanki — stan na 2027-01-01
 
-Obowiązująca ścieżka to patcher **v1.11** (DejaVu Sans Mono Bold; narracja
+Obowiązująca ścieżka to patcher **v1.12** (DejaVu Sans Mono Bold; narracja
 prologu kodowana kodami MENU jak v1.6/v1.8, wszystkie 28 pól po polsku po
 skróceniu rec7 i rec11; baza to zaimportowany v1.2: `tools/srwz_build.py`,
 `tools/build_patcher_zip.py`, `tools/build_czytanki.py`).
@@ -15,9 +15,13 @@ ekranu; v1.7 (kodowanie upstream) — DUŻO gorzej (przerwa w połowie słowa
 „stwor”, dopisywanie po czasie, góra znika skokami); **v1.9 — katastrofa:
 hook ADV2 zmasakrował wszystkie czcionki (screenshot), wycofany w v1.10**.
 v1.10 = zachowanie v1.8 (czcionki poprawne, scroll nadal do naprawy).
-v1.11 testuje hipotezę flipu strony cache glifów (po ~210 glifach sampling
-rozjeżdżał się w połowie ekranu): wymusza stronę A i zawijanie piór przy
-wyczerpaniu cache; **czeka na test właściciela w PCSX2** (patrz `EXPERIMENT_LOG.md`).
+v1.11 (flip strony cache wymuszony na stronę A + wrap piór) naprawił
+czcionki, ale NIE scroll (raport właściciela: linie z coraz większym
+opóźnieniem) — hipoteza flipu odrzucona jako przyczyna. Analiza ELF
+wykazała: viewer nie paginuje (rysuje całe pole przy budowie sprite'a,
+scroll = animacja `modi`), a _bhook stemplował kształt każdego glifu przy
+każdym renderze. v1.12 dodaje cache stempli w _bhook (każdy kształt raz);
+**czeka na test właściciela w PCSX2** (patrz `EXPERIMENT_LOG.md`).
 Bundel zgłasza test w emulatorze Play! od startu do początku drugiej misji Randa;
 szczegóły: [`PATCHER.md`](PATCHER.md).
 Pokwitowanie importu z Drive: [`PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](PATCHER_EXTERNAL_IMPORT_2026-12-31.md)

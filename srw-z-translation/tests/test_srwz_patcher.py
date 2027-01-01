@@ -112,6 +112,35 @@ class Czcionka(unittest.TestCase):
         self.assertLess(wrap, mhook)
         self.assertTrue(0x780000 < flip < 0x790000)
 
+    def test_cache_stempli_bhook(self):
+        """v1.12: _bhook stempluje każdy kształt raz (maska bitowa w cave
+        CAVE+0x508 + sentynek 0xA7 w bajcie 287 komórki). Bez tego render
+        pola narracji (~1800 glifów PL) płaci pełną pętlę stempla 24 wierszy
+        za każdy glif — objaw właściciela „linie z coraz większym
+        opóźnieniem". Maska nie może kolidować z mhookiem ani sadv."""
+        hw = font._load('patch_hwfont')
+        code = font._bhook(hw, hw.CAVE + 0x640).bytes_()
+        words = [struct.unpack_from('<I', code, i)[0] for i in range(0, len(code), 4)]
+        # sentynek: sb t9, -1(t4)  ->  op=0x29, rs=t4(12), rt=t9(25), imm=-1
+        self.assertIn((0x28 << 26) | (12 << 21) | (25 << 16) | 0xFFFF, words)  # sb t9, -1(t4)
+        # magic maski 0x504C4D31 ładowany jako lui/ori (0x504C, 0x4D31)
+        elf = PROJECT.parent / 'google_drive' / 'SLPS_258.87'
+        if not elf.is_file():
+            self.skipTest('brak SLPS_258.87')
+        out = font.patch_elf(elf.read_bytes())
+        phoff, phnum = struct.unpack_from('<I', out, 28)[0], struct.unpack_from('<H', out, 44)[0]
+        def off(va):
+            for k in range(phnum):
+                o = phoff + 32 * k
+                t, o_, v, _, fsz = struct.unpack_from('<5I', out, o)
+                if t == 1 and fsz and v <= va < v + fsz:
+                    return o_ + va - v
+            raise AssertionError(hex(va))
+        maska = hw.CAVE + 0x508
+        self.assertEqual(out[off(maska):off(maska) + 28], bytes(28))
+        mhook = font._mhook(hw, hw.CAVE + 0x490).bytes_()
+        self.assertLessEqual(hw.CAVE + 0x490 + len(mhook), maska)   # maska za mhookiem
+
 
 class NarracjaPrologu(unittest.TestCase):
     def test_przelamanie_dokladnie_jak_jp(self):

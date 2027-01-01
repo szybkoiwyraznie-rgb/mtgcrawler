@@ -244,6 +244,28 @@ def _bhook(hw, atlas):
     a.beqz('t4', 'koniec'); a.nop()             # czcionka jeszcze niewczytana
     a.lui('t5', hw.LATIN_OFF >> 16); a.ori('t5', 't5', hw.LATIN_OFF & 0xFFFF)
     a.addu('t4', 't4', 't5'); a.addu('t4', 't4', 't3')
+    # Cache stempli: kształt wbija się raz na indeks glifu (maska bitowa
+    # w cave + sentynek 0xA7 w ostatnim bajcie komórki czcionki; reload
+    # czcionki przez grę kasuje sentynek, więc glif stempluje się ponownie).
+    # Bez tego każdy glif PL płaci pełną pętlę 24 wierszy przy każdym
+    # renderze — pole narracji to ~1800 glifów, JP pomija stemplowanie.
+    maska = hw.CAVE + 0x508
+    a.lui('t8', maska >> 16); a.ori('t8', 't8', maska & 0xFFFF)
+    a.lw('t9', 24, 't8'); a.lui('at', 0x504C); a.ori('at', 'at', 0x4D31)  # magic "PLM1"
+    a.beq('t9', 'at', 'maska_ok'); a.nop()
+    for o in (0, 4, 8, 12, 16, 20):
+        a.sw('zero', o, 't8')
+    a.lui('at', 0x504C); a.ori('at', 'at', 0x4D31); a.sw('at', 24, 't8')
+    a.label('maska_ok')
+    a.srl('t9', 't1', 3); a.addu('t9', 't9', 't8'); a.lbu('at', 0, 't9')
+    a.andi('t5', 't1', 7); a.srlv('t7', 'at', 't5'); a.andi('t7', 't7', 1)
+    a.li('at', 7); a.subu('at', 'at', 't5')
+    a.li('t5', 0x80); a.srlv('at', 't5', 'at')   # at = 1 << (idx & 7) (Asm nie ma sllv)
+    a.lbu('t5', 0, 't9'); a.or_('t5', 't5', 'at'); a.sb('t5', 0, 't9')
+    a.beqz('t7', 'stempluj'); a.nop()
+    a.lbu('t9', 287, 't4'); a.xori('t9', 't9', 0xA7)
+    a.beqz('t9', 'koniec'); a.nop()
+    a.label('stempluj')
     a.sltiu('t9', 't1', 96)
     a.bnez('t9', 'ksztalt'); a.addu('t2', 't1', 'zero')
     a.addiu('t2', 't1', -96)
@@ -272,6 +294,7 @@ def _bhook(hw, atlas):
     a.sb('zero', 6, 't4')                       # styk z prawą połową komórki
     a.addiu('t4', 't4', 12); a.addiu('t5', 't5', 3); a.addiu('t7', 't7', -1)
     a.bnez('t7', 'wiersz'); a.nop()
+    a.li('t9', 0xA7); a.sb('t9', -1, 't4')      # sentynek cache stempli (bajt 287 komórki)
     a.beq('zero', 'zero', 'koniec'); a.nop()
     a.label('obcy')
     a.lb('t1', 0x50, 's1'); a.sb('t1', 0x1c, 's0')
@@ -466,6 +489,7 @@ def patch_elf(elf: bytes, log=lambda *_: None) -> bytes:
         assert base + len(code) <= limit, hex(base)
         put(base, code)
     jal = lambda op, va: struct.pack('<I', op << 26 | va >> 2 & 0x03FFFFFF)
+    put(hw.CAVE + 0x508, bytes(28))             # maska cache stempli _bhook (24 B + magic)
     put(hw.B_S1, jal(3, hw.BHOOK))
     put(hw.B_S2, bytes(4))
     put(hw.F2_SITE, jal(2, fhook))
