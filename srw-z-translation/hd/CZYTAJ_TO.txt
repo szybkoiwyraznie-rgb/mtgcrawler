@@ -1,14 +1,15 @@
-﻿SRW Z HD v1.3 – instrukcja
+SRW Z HD v1.4 – instrukcja
 ==========================
 
 1. TEST W GRZE
    a) Skopiuj folder paczka_startowa do folderu danych PCSX2:
          textures\SLPS-25887\replacements\
-      Podfoldery (portrety, mechy, ze_zrzutow) mogą zostać.
+      Jest tam tylko 6 unikalnych tekstur ze zrzutów (upscaler ich nie zrobi).
+      Nie ma portretów, mechów ani podglądu — te liczy URUCHOM_HD.bat.
    b) W ustawieniach grafiki PCSX2 sprawdź, czy włączone jest wczytywanie podmian
       (Load Textures), także we właściwościach samej gry. Uruchom grę od nowa.
-   c) W paczce są też portrety i mechy. Jeśli one NIE są ostre, PCSX2 w ogóle nie
-      wczytuje podmian: zły folder albo wyłączona opcja.
+   c) Jeśli te 6 tekstur NIE jest ostrych, PCSX2 w ogóle nie wczytuje podmian:
+      zły folder albo wyłączona opcja.
 
 2. PEŁNY PAKIET: URUCHOM_HD.bat
    Podaj ten sam folder co poprzednio. Gotowe tekstury z podfolderów srwz_hd*
@@ -44,3 +45,4 @@ ZAWARTOŚĆ KATALOGU (6457 tekstur)
 CZEGO NIE MA
    Czcionka dialogów, tła dialogów i małe portrety 128x128: ich nazwy się zmieniają.
    Ilustracje z prologu (MTV_PROP, MTV_ITEM): nietypowe rozmiary.
+   W ZIP-ie nie ma podglądu ani zdublowanych portretów/mechów — upscaler je liczy.

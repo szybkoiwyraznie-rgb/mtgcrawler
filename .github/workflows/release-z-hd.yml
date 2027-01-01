@@ -1,0 +1,104 @@
+# SRW Z — 4K / HD upscaler only (srw-z-translation/hd/). Not the translation patcher.
+# Publishes after merge to main, and only when HD inputs changed.
+name: SRW Z — release 4K upscaler
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'srw-z-translation/hd/**'
+      - 'srw-z-translation/tools/build_hd_zip.py'
+      - 'srw-z-translation/docs/release-notes/README_GITHUB_HD.md'
+      - '.github/workflows/release-z-hd.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'srw-z-translation/hd/**'
+      - 'srw-z-translation/tools/build_hd_zip.py'
+      - 'srw-z-translation/tests/test_srwz_hd.py'
+      - 'srw-z-translation/tests/test_release_ci.py'
+      - 'srw-z-translation/docs/release-notes/README_GITHUB_HD.md'
+      - '.github/workflows/release-z-hd.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        run: python -m pip install numpy pillow
+
+      - name: Test HD tools (no private game files)
+        working-directory: srw-z-translation
+        run: python -m unittest tests.test_srwz_hd tests.test_release_ci
+
+      - name: Build the 4K upscaler zip
+        id: kit
+        shell: bash
+        working-directory: srw-z-translation
+        run: |
+          set -euo pipefail
+          VERSION="$(python -c 'import sys; sys.path.insert(0, "tools"); import build_hd_zip; print(build_hd_zip.VERSION)')"
+          python tools/build_hd_zip.py --out local/ci-release --version "$VERSION"
+          (cd local/ci-release && sha256sum --check SHA256SUMS.txt)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Preserve the verified kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: srw-z-hd-${{ steps.kit.outputs.version }}
+          path: srw-z-translation/local/ci-release/*
+          if-no-files-found: error
+          retention-days: 30
+
+    outputs:
+      version: ${{ steps.kit.outputs.version }}
+
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout (release notes live in the repository)
+        uses: actions/checkout@v4
+
+      - name: Download the verified kit (do not rebuild different assets)
+        uses: actions/download-artifact@v4
+        with:
+          name: srw-z-hd-${{ needs.build.outputs.version }}
+          path: release
+
+      - name: Publish 4K upscaler
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="patch-z-hd-v${VERSION}-${GITHUB_SHA:0:8}"
+          ZIP="release/srw-z-hd-v${VERSION}.zip"
+          test -f "$ZIP"
+          (cd release && sha256sum --check SHA256SUMS.txt)
+          {
+            printf 'Źródło: `%s`\n\n' "${GITHUB_SHA}"
+            cat srw-z-translation/docs/release-notes/README_GITHUB_HD.md
+          } > release-notes.md
+          cp srw-z-translation/docs/release-notes/README_GITHUB_HD.md release/README.md
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "SRW Z — upscaler 4K (HD v${VERSION})" --notes-file release-notes.md
+          fi
+          gh release upload "$TAG" "$ZIP" release/SHA256SUMS.txt release/README.md --clobber
+          gh release edit "$TAG" --draft=false --latest=false --notes-file release-notes.md

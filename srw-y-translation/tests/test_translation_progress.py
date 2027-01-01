@@ -210,6 +210,10 @@ def test_workflow_publishes_through_the_digest_based_publisher():
     assert '--release translations/current_release.json' in workflow
     # Nazwa wydania bierze etykietę z planu, nie z numeru przebiegu CI.
     assert 'current_release.json' in workflow.split('TAG=')[0]
+    assert "srw-y-translation/**" in workflow
+    assert 'srw-oe-translation' not in workflow
+    assert 'srw-z-translation' not in workflow
+    assert 'release/README.md' in workflow
 
 
 def test_release_uses_the_label_from_the_plan_not_a_run_number():

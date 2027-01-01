@@ -1,5 +1,5 @@
 # SRW Y project workflow (srw-y-translation/) only.
-# Every merge to `main` publishes a fresh PL patcher kit — same rule as SRW OE.
+# Publishes after merge to main, and only when Y files (or this workflow) changed.
 # Nothing private is involved: the kit is a source-only installer (no game binaries).
 name: SRW Y — release the PL patcher
 
@@ -136,11 +136,12 @@ jobs:
         run: |
           set -euo pipefail
           ls -l release
+          cp release/OPIS_WYDANIA.md release/README.md
           if [ -n "$TARGET_TAG" ]; then
             # Manual run: attach the fresh build to a release that already exists.
             gh release upload "$TARGET_TAG" \
               "release/$ASSET" release/SHA256SUMS.txt \
-              release/PL_COVERAGE.json release/RELEASE_INFO.json --clobber
+              release/PL_COVERAGE.json release/RELEASE_INFO.json release/README.md --clobber
             gh release view "$TARGET_TAG" --json assets --jq '.assets[].name'
             exit 0
           fi
@@ -156,5 +157,6 @@ jobs:
             --extra "$GITHUB_WORKSPACE/release/SHA256SUMS.txt" \
                     "$GITHUB_WORKSPACE/release/PL_COVERAGE.json" \
                     "$GITHUB_WORKSPACE/release/RELEASE_INFO.json" \
+                    "$GITHUB_WORKSPACE/release/README.md" \
             --run "$GITHUB_RUN_NUMBER"
           gh release list --limit 3

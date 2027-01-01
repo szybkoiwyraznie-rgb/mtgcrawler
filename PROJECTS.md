@@ -40,8 +40,11 @@ in-game check); it is not the current SRW Z work target. **SRW OE is complete**
   [`srw-oe-translation/README_DIST_PL.md`](srw-oe-translation/README_DIST_PL.md),
   experiment history in
   [`srw-oe-translation/docs/EXPERIMENT_LOG.md`](srw-oe-translation/docs/EXPERIMENT_LOG.md).
-- **CI:** [`.github/workflows/release.yml`](.github/workflows/release.yml)
-  (SRW OE only).
+- **CI:** [`.github/workflows/release-oe-pl.yml`](.github/workflows/release-oe-pl.yml)
+  (JP→PL) and
+  [`.github/workflows/release-oe-en.yml`](.github/workflows/release-oe-en.yml)
+  (JP→EN). Each publishes only after merge to `main` and only when that
+  language kit's files changed.
 
 ### SRW Z — `srw-z-translation/`
 
@@ -84,7 +87,11 @@ in-game check); it is not the current SRW Z work target. **SRW OE is complete**
   [`srw-z-translation/docs/EXPERIMENT_LOG.md`](srw-z-translation/docs/EXPERIMENT_LOG.md).
   The pinned MIT-licensed retro-trans core toolchain is vendored under
   `srw-z-translation/vendor/retro-trans/` (see its `PROVENANCE.md`).
-- **CI:** none yet (added when the project ships kits).
+- **CI:** [`.github/workflows/release-z-pl.yml`](.github/workflows/release-z-pl.yml)
+  (JP→PL translation, WIP) and
+  [`.github/workflows/release-z-hd.yml`](.github/workflows/release-z-hd.yml)
+  (4K upscaler). Each publishes only after merge to `main` and only when that
+  product's files changed.
 
 ### SRW Y — `srw-y-translation/`
 
