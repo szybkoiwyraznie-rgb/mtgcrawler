@@ -4,13 +4,18 @@
 historical and has been superseded. SRW Z is the active project; SRW Y is a
 separate completed translation project.
 
-## Patcher i Czytanki — stan na 2026-12-31
+## Patcher i Czytanki — stan na 2027-01-01
 
-Obowiązująca ścieżka to patcher **v1.6** (DejaVu Sans Mono Bold, narracja
-prologu z kodami atlasu i przełamaniem dokładnie jak JP; baza to zaimportowany v1.2: `tools/srwz_build.py`,
+Obowiązująca ścieżka to patcher **v1.7** (DejaVu Sans Mono Bold; narracja
+prologu kodowana jak upstream retro-trans — ASCII 1-bajtowe, polskie litery
+bajtami `DIALOG_PL`, pola dopełniane spacjami do rozmiaru JP i nigdy nie
+powiększane; baza to zaimportowany v1.2: `tools/srwz_build.py`,
 `tools/build_patcher_zip.py`, `tools/build_czytanki.py`).
+Właściciel zgłosił z PCSX2, że scroll narracji w v1.5 i v1.6 nadal szarpie
+i nowe zdania pojawiają się w połowie ekranu; v1.7 to poprawka na tę diagnozę
+(patrz `EXPERIMENT_LOG.md`), **czekająca na test właściciela w PCSX2**.
 Bundel zgłasza test w emulatorze Play! od startu do początku drugiej misji Randa;
-**test właściciela w PCSX2 jeszcze przed nami.** Szczegóły: [`PATCHER.md`](PATCHER.md).
+szczegóły: [`PATCHER.md`](PATCHER.md).
 Pokwitowanie importu z Drive: [`PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](PATCHER_EXTERNAL_IMPORT_2026-12-31.md)
 (`runtime_tested=true` jako raport zewnętrznego agenta o Play!;
 `owner_reported_game_test=false`; `independent_runtime_validation=false`).

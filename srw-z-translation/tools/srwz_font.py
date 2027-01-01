@@ -117,25 +117,71 @@ def encode_quote(text: str) -> bytes:
 
 
 def encode_pros(text: str) -> bytes:
-    """Narracja prologu (MtV_ProS, czcionka ~24 px).
+    """Narracja prologu (MtV_ProS, viewer vpro) — kodowanie upstream.
 
-    Oryginał ma wyłącznie znaki pełnej szerokości (``Ｄｒ．``, nie ASCII).
-    Atlas menu (0x85A0+) skaluje się do połowy bieżącego glifu, więc 42 litery
-    PL zajmują tyle co 21 kanji. Czyste ASCII w tym rendererze znika albo ma
-    złą szerokość — każda litera z atlasu idzie kodem 2-bajtowym.
+    Tak samo koduje upstream retro-trans swoją angielską narrację do tego
+    viewera (`patch_mtvpros.py` + `encode(..., "menu")`), ścieżka
+    przetestowana w grze: litery i większość znaków ASCII idą 1 bajtem
+    (hook MHOOK w czytniku zamienia je na glify atlasu o połowicznej
+    szerokości), natomiast bajty 0x2E–0x3D (``. / 0-9 : ; < =``) są w tym
+    czytniku kodami sterującymi, więc idą jako pełnoszerokie SJIS (2 kolumny).
+    Polskie litery i ``…`` nie mają formy ASCII: idą 2-bajtowymi kodami
+    MENU atlasu (0x85A0+), rysowanymi połówkowo jak ASCII. Wcięcie U+3000
+    idzie jak w oryginale (pełna szerokość, 2 kolumny).
+
+    Poprzednia wersja (v1.6) kodowała wszystko 2-bajtowymi kodami MENU;
+    względem upstream pola rosły o ~80% i rekordy zmieniały rozmiar, a
+    scroll narracji szarpał w PCSX2 właściciela mimo przełamania linii
+    dokładnie jak JP. Szerokość tak zakodowanych linii liczy `pros_width`.
+
+    Polskie litery idą tu jak w stringach menu (``encode_menu``): 16 z 18
+    pojedynczym bajtem z ``DIALOG_PL`` (hook MHOOK w stashu blita zamienia
+    go na kod glifu z atlasu), a Ó/Ś kodem MENU, bo ich bajty zastępcze
+    ``<``/``=`` (0x3C/0x3D) są kodami sterującymi tego czytnika. Dzięki temu
+    measure viewera widzi dla polskich liter zwykły bajt ASCII (1 kolumna),
+    a nie prywatny kod 2-bajtowy.
     """
     out = bytearray()
     for ch in text:
         ch = SIMPLE.get(ch, ch)
         if ch == '\n':
             out.append(0x0A)
-        elif ch in MENU:
-            out += MENU[ch]
         elif ch == ' ':
             out.append(0x20)
+        elif ch in 'ÓŚ':
+            out += MENU[ch]
+        elif ch in DIALOG_PL:
+            out += DIALOG_PL[ch]
+        elif ch == '…':
+            out += MENU[ch]
+        elif ord(ch) < 0x80 and not 0x2E <= ord(ch) <= 0x3D:
+            out.append(ord(ch))
         else:
             out += _wide(ch)
     return bytes(out)
+
+
+def pros_width(text: str) -> int:
+    """Szerokość linii narracji w kolumnach połówkowych — model upstream.
+
+    Zgodna z `encode_pros`: ASCII i polskie litery = 1 kolumna (Ó/Ś liczone
+    ostrożnie jako 2, bo idą kodem MENU), znaki 0x2E–0x3D emitowane
+    pełnoszeroko = 2 kolumny, U+3000 i pozostałe znaki pełnoszerokie = 2.
+    (Odpowiednik `cols()` upstream z `patch_mtvpros.py`, z polskimi literami
+    liczonymi jak ASCII.)
+    """
+    n = 0
+    for ch in text:
+        ch = SIMPLE.get(ch, ch)
+        if ch == '\n':
+            continue
+        elif ch in 'ÓŚ':
+            n += 2
+        elif ch in PL or ch == '…' or (ord(ch) < 0x80 and not 0x2E <= ord(ch) <= 0x3D):
+            n += 1
+        else:
+            n += 2
+    return n
 
 
 def decode(data: bytes) -> str:

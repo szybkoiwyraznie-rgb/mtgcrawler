@@ -27,7 +27,7 @@ import compdata_pool                                                  # noqa: E4
 import srwz_disc as disc                                              # noqa: E402
 import srwz_font as font                                              # noqa: E402
 import zkn                                                            # noqa: E402
-from srwz_font import EncodeError, encode_dialog, encode_menu, encode_pros, encode_quote, width  # noqa: E402
+from srwz_font import EncodeError, encode_dialog, encode_menu, encode_pros, encode_quote, pros_width, width  # noqa: E402
 from srwz_views import Views, brackets, newest, norm                          # noqa: E402
 
 VERSION = '1.6'
@@ -599,7 +599,9 @@ def _pros_reflow(pl, slots):
     ekranu zamiast od dołu (upstream retro-trans/SRW-Z zweryfikował to na
     płycie, łącznie z zawieszeniem gry przy złej liczbie linii). Dlatego:
     dokładnie tyle linii co JP, każda w budżecie swojego pola, puste linie
-    i wcięcia U+3000 w pozycjach JP, łamanie o minimalnej szorstkości (DP)."""
+    i wcięcia U+3000 w pozycjach JP, łamanie o minimalnej szorstkości (DP).
+    Szerokości liczy ``pros_width`` (model upstream zgodny z ``encode_pros``);
+    samo dopełnienie pola spacjami do rozmiaru JP robi ``build_pros``."""
     words = pl.replace(IDSP, ' ').split()
     texts = [s for s in slots if not s[3]]
     n_lines, n_words = len(texts), len(words)
@@ -608,7 +610,7 @@ def _pros_reflow(pl, slots):
     if n_words < n_lines:                     # mniej słów niż linii: po jednym na linię
         fitted = [words[k] if k < n_words else '' for k in range(n_lines)]
     else:
-        wl = [cols(w) for w in words]
+        wl = [pros_width(w) for w in words]
         pre = [0]
         for w in wl:
             pre.append(pre[-1] + w)
@@ -702,8 +704,12 @@ def build_pros(blob, views, rep):
             d = rec[j + 8:j + 8 + size]
             seg = by.get((i, f))
             if seg is not None and seg.count('\n') == d.decode('cp932').count('\n'):
-                d = encode_pros(seg)
-                n += 1
+                enc = encode_pros(seg)
+                if len(enc) <= size:          # dopełnienie do rozmiaru JP: nic nie rośnie
+                    d = enc.ljust(size, b' ')
+                    n += 1
+                else:
+                    rep.setdefault('pros_nie_miesci', []).append(dict(rec=i + 1, pola=[f]))
             elif seg is not None:
                 rep.setdefault('pros_nie_miesci', []).append(dict(rec=i + 1, pola=[f]))
             delta = len(d) - size

@@ -43,11 +43,16 @@ Zmierzone zasady, których złamanie psuje grę:
   dokładnie tyle linii co JP, a żadna linia PL nie może być szersza niż najszersza
   linia JP tego pola (inaczej miękko się zawija). Builder przełamuje PL programowo
   (`_pros_reflow`: DP o minimalnej szorstkości, puste linie i wcięcia U+3000 w pozycjach
-  JP), zostawia po japońsku pola, które się nie mieszczą (raport `pros_nie_miesci`),
-  i przelicza podróż scrolla `modi 10` = -(linie × 12 + wysokość `clip`). Sama zmiana
-  długości bloków `text`/`scrl` (v1.5) nie wystarczała: scroll jechał skokami, a nowe
-  zdania pojawiały się w połowie ekranu. Zasady zweryfikowane na płycie przez upstream
-  retro-trans/SRW-Z (`tools/patch_mtvpros.py`).
+  JP) i **nigdy nie powiększa pól**: koduje jak upstream (litery ASCII 1 bajtem,
+  polskie litery bajtem `DIALOG_PL`, znaki 0x2E–0x3D pełnoszerokie, `encode_pros`),
+  dopełnia spacjami do oryginalnego rozmiaru bajtowego, a pole, które się nie mieści,
+  zostawia po japońsku (raport `pros_nie_miesci`). Rozmiary rekordów, offsety chunków
+  i parametry scrolla zostają wtedy dokładnie jak w JP. Wcześniejsze wydania (v1.5:
+  same długości bloków; v1.6: przełamanie jak JP + przeliczone `modi 10`, ale kodowanie
+  wyłącznie kodami MENU z powiększeniem pól) nadal szarpały w PCSX2 właściciela —
+  v1.7 przechodzi na przepis upstream retro-trans/SRW-Z (`tools/patch_mtvpros.py`),
+  zweryfikowany na płycie. Dziś 2 pola zostają po japońsku (rec7, rec11 pole 1–2);
+  ich skrócenie w tłumaczeniu wymaga nowej zwrotki (§31 LIMITY_Z).
 
 Instrukcja krok po kroku dla nowej zwrotki: [`PRZEPIS.md`](PRZEPIS.md).
 

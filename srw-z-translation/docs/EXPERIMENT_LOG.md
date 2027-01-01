@@ -1216,3 +1216,17 @@ kodowanie upstream dla narracji (ASCII 1 B, polskie litery kodami MENU,
 0x2E–0x3D pełnoszerokie), dopełniać każde pole spacjami do oryginalnego
 rozmiaru bajtowego (nie mieści się → pole zostaje po japońsku), budżet linii
 liczyć modelem upstream. Rekordy zachowują wtedy rozmiary JP.
+
+**Wdrożone w patcherze v1.7 (2027-01-01):** `encode_pros` koduje narrację
+jak upstream — ASCII 1 bajtem, polskie litery bajtem `DIALOG_PL` (Ó/Ś kodem
+MENU, bo ich bajty `<`/`=` są kodami sterującymi viewera), znaki 0x2E–0x3D
+pełnoszerokie; `pros_width` liczy szerokości modelem upstream; `build_pros`
+dopełnia każde pole spacjami do oryginalnego rozmiaru bajtowego i nigdy nie
+powiększa pól ani rekordów (`_pros_scroll` zostaje, ale przy równej liczbie
+linii przepisuje tę samą wartość JP). Wynik na prawdziwym pliku: po
+rozpakowaniu wszystkie 14 rekordów ma rozmiar JP i jest bajtowo identyczne
+z oryginałem poza payloadami `rawt`; 26/28 pól po polsku, 2 pola (rec7,
+rec11 f1–f2) zostają po japońsku, bo polski tekst nie mieści się w rozmiarze
+JP (raport `pros_nie_miesci`) — ich skrócenie wymaga nowej zwrotki tłumacza.
+Testy: 163 OK (2 skipped). **Status: czeka na sprawdzenie właściciela
+w PCSX2** — sandbox nie ma emulatora, runtime nie jest potwierdzony.
