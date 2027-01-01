@@ -1268,3 +1268,17 @@ nie poprawka: v1.6 nadal szarpał. Dalsza diagnoza: analiza maszynowa
 viewera vpro w ELF (funkcja przy 0x209400, measure 0x2212B0,
 draw-segment 0x220DB0) — jak viewer paginuje/mierzy tekst i dlaczego
 kodowanie/padding rozjeżdżają go inaczej.
+
+**Start analizy maszynowej (2027-01-01):** viewer prologu woła measure
+`0x2212B0` z `0x209760` (a0=tekst, a1=kontekst graficzny, a2/a3/t0=bufory
+wyjściowe); wynik drugiej funkcji `0x220F70` dokłada się do pola +0x26
+struktury vpro (prawdopodobnie wysokość budowanego obrazu tekstu).
+W measure widać klasyfikację szerokości po pierwszym bajcie:
+`< 0x80 → 0x40`, inaczej `0x80` (0x221378–0x22139C) — tj. viewer mierzy
+nasze bajty ASCII/DIALOG_PL jako połówkowe, znaki dwubajtowe jako pełne,
+niezależnie od advance rysowania (nasze hooki pena). To wzmacnia hipotezę
+measure-vs-draw powodującą rozjazd układu (pozycja wjazdu akapitów,
+„frontier” rysowania w połowie słowa). Następne kroki: pełna analiza
+pętli layoutu viewera (0x209420–0x2097A8) i możliwy hook wyrównujący
+measure z rysowaniem dla kodowania MENU; do tego czasu obowiązuje
+kodowanie v1.6/v1.8.
