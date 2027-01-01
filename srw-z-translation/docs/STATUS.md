@@ -6,16 +6,16 @@ separate completed translation project.
 
 ## Patcher i Czytanki — stan na 2027-01-01
 
-Obowiązująca ścieżka to patcher **v1.9** (DejaVu Sans Mono Bold; narracja
-prologu kodowana kodami MENU jak v1.6, wszystkie 28 pól po polsku po
+Obowiązująca ścieżka to patcher **v1.10** (DejaVu Sans Mono Bold; narracja
+prologu kodowana kodami MENU jak v1.6/v1.8, wszystkie 28 pól po polsku po
 skróceniu rec7 i rec11; baza to zaimportowany v1.2: `tools/srwz_build.py`,
 `tools/build_patcher_zip.py`, `tools/build_czytanki.py`).
 Właściciel zgłosił z PCSX2: v1.5/v1.6 — scroll szarpie, zdania od połowy
 ekranu; v1.7 (kodowanie upstream) — DUŻO gorzej (przerwa w połowie słowa
-„stwor”, dopisywanie po czasie, góra znika skokami). Przyczyna znaleziona:
-brak hooka pen-1 (ADV2) — alokator slotów cache glifów wyczerpywał się na
-długich liniach narracji. v1.9 dodaje ten hook; **czeka na test właściciela
-w PCSX2** (patrz `EXPERIMENT_LOG.md`).
+„stwor”, dopisywanie po czasie, góra znika skokami); **v1.9 — katastrofa:
+hook ADV2 zmasakrował wszystkie czcionki (screenshot), wycofany w v1.10**.
+v1.10 = zachowanie v1.8 (czcionki poprawne, scroll nadal do naprawy);
+**czeka na test właściciela w PCSX2** (patrz `EXPERIMENT_LOG.md`).
 Bundel zgłasza test w emulatorze Play! od startu do początku drugiej misji Randa;
 szczegóły: [`PATCHER.md`](PATCHER.md).
 Pokwitowanie importu z Drive: [`PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](PATCHER_EXTERNAL_IMPORT_2026-12-31.md)

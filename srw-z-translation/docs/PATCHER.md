@@ -1,6 +1,6 @@
 # Patcher i Czytanki SRW Z — jak to działa (2026-12-31)
 
-Wydanie **v1.9**: treść jak v1.8 (skrócone rec7 i rec11 pola 1–2, wszystkie
+Wydanie **v1.10**: treść jak v1.8 (v1.9 odrzucona — psuła czcionki) (skrócone rec7 i rec11 pola 1–2, wszystkie
 28 pól po polsku), czcionka DejaVu Sans Mono Bold, narracja prologu kodowana
 kodami MENU (jak v1.6) **plus hook ADV2 na pen-1 blita** — alokator slotów
 cache glifów dostaje advance 12 dla naszych glifów zamiast stockowych 24,
@@ -55,12 +55,11 @@ Zmierzone zasady, których złamanie psuje grę:
   bez wzrostu) i było DUŻO gorsze (akapity od dolnego marginesu, przerwa
   w połowie słowa, wersy dopisywane w połowie ekranu, góra znika skokami) —
   cofnięte w v1.8. Wszystkie 28 pól po polsku (rec7 i rec11 pola 1–2
-  skrócono w tłumaczeniu 2027-01-01, sens zachowany). Przyczyna zatrzymań
-  w środku bloku znaleziona w kodzie maszynowym: pen-1 blita alokuje sloty
-  cache glifów po 0x18/glyph, a nasze linie mają 42 glify przy rzędzie
-  slotów 504 — cache wyczerpywał się po ~25 liniach. v1.9 instaluje hook
-  ADV2 (advance 12 dla naszych glifów), jak upstream `build_adv2`;
-  patrz `EXPERIMENT_LOG.md`.
+  skrócono w tłumaczeniu 2027-01-01, sens zachowany). Hipoteza z analizy
+  kodu maszynowego (pen-1 blita alokuje sloty cache po 0x18/glyph przy
+  rzędzie 504) została zaimplementowana jako hook ADV2 w v1.9 — właściciel
+  odrzucił ją po teście (czcionki zmasakrowane); **v1.10 wycofuje ADV2**
+  (funkcja zostaje niehookowana); patrz `EXPERIMENT_LOG.md`.
 
 Instrukcja krok po kroku dla nowej zwrotki: [`PRZEPIS.md`](PRZEPIS.md).
 
