@@ -1,7 +1,7 @@
 # Patcher i Czytanki SRW Z — jak to działa (2026-12-31)
 
-Wydanie **v1.3**: ta sama treść co v1.2, czcionka DejaVu Sans Mono (atlas w
-`tools/srwz_atlas_pl.bin`). Czytanki numerowane osobno (kolejne po v1.10).
+Wydanie **v1.4**: treść jak v1.2, czcionka DejaVu Sans Mono Bold (atlas w
+`tools/srwz_atlas_pl.bin`). Czytanki numerowane osobno.
 
 To jest obowiązujący opis. Starsze próby (`tools/build_z_patch.py`, `tools/build_z_deliverable.py`,
 `tools/*_surface.py`, `tools/build_pl1_reading.py`) zostają w repo jako historia i nie są używane.

@@ -31,6 +31,9 @@ CO JEST PO POLSKU
   - menu na mapie, w walce i między misjami, okna pomocy, encyklopedia, streszczenia odcinków,
     narracje przerywników
 
+NOWE W 1.4
+  - czcionka DejaVu Sans Mono Bold (prawdziwy krój, nie obrys): grubsze kreski, lepiej czytelna
+
 NOWE W 1.3
   - czcionka DejaVu Sans Mono zamiast ściśniętego DejaVu Sans: szersze litery (m, W, M)
     i polskie znaki bez uciętych krawędzi

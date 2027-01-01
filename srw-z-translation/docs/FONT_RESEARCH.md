@@ -230,3 +230,9 @@ arts: DejaVu Sans Mono 16 px (`assets/fonts/DejaVuSansMono.ttf`, Bitstream
 Vera license), no bbox resize, column 0 empty, ink in 2..11. Atlas
 SHA-256 `0023fbee…9db6`. Needs a PCSX2 screenshot of the same bazaar
 line before claiming runtime.
+
+## Atlas v7 (2026-12-31) — DejaVu Sans Mono Bold
+
+Owner: v6 Regular was too thin. Real Bold TTF (`DejaVuSansMono-Bold.ttf`,
+same 2.37 family) from npm `dejavu-fonts-ttf@2.37.3`. Same 16 px cell,
+no stroke, no bbox squeeze. Atlas SHA-256 `4a8ceefc…32042`.

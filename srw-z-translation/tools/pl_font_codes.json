@@ -1,6 +1,6 @@
 {
- "note": "SRW Z PL half-width font. Regular = 0x8540+index, bold = +96. DejaVu Sans Mono 16 px, no bbox squeeze, left column empty.",
- "font": "DejaVuSansMono.ttf",
+ "note": "SRW Z PL half-width font. Regular = 0x8540+index, bold = +96. DejaVu Sans Mono Bold 16 px, no bbox squeeze, left column empty.",
+ "font": "DejaVuSansMono-Bold.ttf",
  "em_size": 16,
  "baseline_row": 19,
  "cell": [

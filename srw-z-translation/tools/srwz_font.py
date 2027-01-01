@@ -3,7 +3,7 @@
 
 Gra ma tylko znaki pełnej szerokości. Łaty ``patch_renderer`` i
 ``patch_hwfont`` (vendor/retro-trans, MIT) dokładają litery 12 px;
-kształty są z DejaVu Sans Mono (``srwz_atlas_pl.bin``), z polskimi
+kształty są z DejaVu Sans Mono Bold (``srwz_atlas_pl.bin``), z polskimi
 ogonkami i dziewięcioma znakami, które inaczej wychodzą podwójnie szerokie.
 
 Każdy glif ma dwa kody. Dialogi: 0x8540+n, stałe 12 px co 13 px, dokładnie

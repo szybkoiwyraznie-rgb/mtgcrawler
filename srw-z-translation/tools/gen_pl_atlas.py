@@ -4,8 +4,8 @@
 
 Wcześniejsza wersja (DejaVu Sans, em 18, ściskanie bbox do 10×21) gniotła
 szerokie litery (m, W, M) i zostawiała tusz w kolumnie 1, którą blit gry
-zjada. Teraz: DejaVu Sans Mono w naturalnym kroju 16 px, bez ściskania,
-kolumna 0 pusta (margines na filtr krawędzi), tusz w 2..11.
+zjada. Teraz: DejaVu Sans Mono Bold 16 px, bez ściskania, kolumna 0 pusta
+(margines na filtr krawędzi), tusz w 2..11.
 
   python tools/gen_pl_atlas.py --out tools/srwz_atlas_pl
 
@@ -22,7 +22,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
-FONT_DEFAULT = HERE.parent / 'assets' / 'fonts' / 'DejaVuSansMono.ttf'
+FONT_DEFAULT = HERE.parent / 'assets' / 'fonts' / 'DejaVuSansMono-Bold.ttf'
 
 CW, CH = 12, 24
 K = 4
@@ -158,7 +158,7 @@ def main():
 
     assign = {
         'note': 'SRW Z PL half-width font. Regular = 0x8540+index, bold = +96. '
-                'DejaVu Sans Mono 16 px, no bbox squeeze, left column empty.',
+                'DejaVu Sans Mono Bold 16 px, no bbox squeeze, left column empty.',
         'font': str(Path(a.font).name), 'em_size': a.size, 'baseline_row': a.baseline,
         'cell': [CW, CH], 'glyphs': [],
     }
