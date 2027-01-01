@@ -31,6 +31,10 @@ CO JEST PO POLSKU
   - menu na mapie, w walce i między misjami, okna pomocy, encyklopedia, streszczenia odcinków,
     narracje przerywników
 
+NOWE W 1.5
+  - narracja prologu (tekst wjeżdżający od dołu): litery w kroju gry i poprawione
+    czasy przewijania — zdania nie znikają i nie pojawiają się ze spóźnieniem
+
 NOWE W 1.4
   - czcionka DejaVu Sans Mono Bold (prawdziwy krój, nie obrys): grubsze kreski, lepiej czytelna
 

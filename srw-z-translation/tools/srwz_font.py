@@ -116,6 +116,28 @@ def encode_quote(text: str) -> bytes:
     return b'\\n'.join(encode_menu(t.strip(), quote=True) for t in re.split(r'\\n|\n', text))
 
 
+def encode_pros(text: str) -> bytes:
+    """Narracja prologu (MtV_ProS, czcionka ~24 px).
+
+    Oryginał ma wyłącznie znaki pełnej szerokości (``Ｄｒ．``, nie ASCII).
+    Atlas menu (0x85A0+) skaluje się do połowy bieżącego glifu, więc 42 litery
+    PL zajmują tyle co 21 kanji. Czyste ASCII w tym rendererze znika albo ma
+    złą szerokość — każda litera z atlasu idzie kodem 2-bajtowym.
+    """
+    out = bytearray()
+    for ch in text:
+        ch = SIMPLE.get(ch, ch)
+        if ch == '\n':
+            out.append(0x0A)
+        elif ch in MENU:
+            out += MENU[ch]
+        elif ch == ' ':
+            out.append(0x20)
+        else:
+            out += _wide(ch)
+    return bytes(out)
+
+
 def decode(data: bytes) -> str:
     """Odwrotność obu kodowań, do kontroli i raportów."""
     back = {v: k for t in (CODE, MENU) for k, v in t.items()}

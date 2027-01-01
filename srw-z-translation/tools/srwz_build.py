@@ -27,10 +27,10 @@ import compdata_pool                                                  # noqa: E4
 import srwz_disc as disc                                              # noqa: E402
 import srwz_font as font                                              # noqa: E402
 import zkn                                                            # noqa: E402
-from srwz_font import EncodeError, encode_dialog, encode_menu, encode_quote, width  # noqa: E402
+from srwz_font import EncodeError, encode_dialog, encode_menu, encode_pros, encode_quote, width  # noqa: E402
 from srwz_views import Views, brackets, newest, norm                          # noqa: E402
 
-VERSION = '1.4'
+VERSION = '1.5'
 JP = re.compile(r'[぀-ヿ一-鿿]')
 PRINTF = re.compile(rb'%[-0-9.l]*[a-zA-Z]')
 STAGE_BASE = 0x7566F0        # rekord sceny w RAM (nakładka 0x756700 minus 16 B nagłówka)
@@ -572,8 +572,27 @@ def build_mapname(blob, views, rep):
     return bytes(out)
 
 
+def _pros_layout(jp: bytes, pl: str) -> str:
+    """Puste wiersze i początek akapitu jako U+3000 — klip zjada kolumnę 0."""
+    try:
+        lead = jp.decode('cp932').startswith('\u3000')
+    except UnicodeDecodeError:
+        lead = True
+    out, prev_blank = [], True
+    for p in pl.split('\n'):
+        if not p.strip():
+            out.append('\u3000')
+            prev_blank = True
+            continue
+        if (prev_blank and lead) and not p.startswith('\u3000'):
+            p = '\u3000' + p
+        out.append(p)
+        prev_blank = False
+    return '\n'.join(out)
+
+
 def build_pros(blob, views, rep):
-    """Narracja prologu: pola ``rawt`` z własną długością."""
+    """Narracja prologu: pola ``rawt`` i długość otaczającego ``text``."""
     arc, by, n = Archive(blob), {}, 0
     for e in views.of('00_narracje_prologu.md'):
         src = e['meta'].get('źródło', '')
@@ -591,11 +610,24 @@ def build_pros(blob, views, rep):
             size, f = struct.unpack_from('<I', rec, j + 4)[0], f + 1
             d = rec[j + 8:j + 8 + size]
             if (i, f) in by:
-                d = encode_menu(by[i, f])
+                d = encode_pros(_pros_layout(d, by[i, f]))
                 n += 1
-            out += rec[pos:j + 4] + struct.pack('<I', len(d)) + d
+            delta = len(d) - size
+            chunk = bytearray(rec[pos:j + 4])
+            t = rec.rfind(b'text', pos, j)
+            if t >= pos and rec.find(b'rawt', t, j) < 0:
+                struct.pack_into('<I', chunk, t - pos + 4,
+                                 struct.unpack_from('<I', chunk, t - pos + 4)[0] + delta)
+            out += chunk + struct.pack('<I', len(d)) + d
             pos = j + 8 + size
-        arc.new[i] = bytes(out + rec[pos:])
+        out += rec[pos:]
+        if len(out) >= 20 and len(out) != len(rec):
+            struct.pack_into('<I', out, 12, len(out) - 32)
+            struct.pack_into('<I', out, 16, len(out) - 32)
+            if len(out) >= 60:
+                struct.pack_into('<I', out, 56,
+                                 struct.unpack_from('<I', out, 56)[0] + len(out) - len(rec))
+        arc.new[i] = bytes(out)
     rep['liczby']['MTV_PROS'] = {'pola': n}
     return arc
 

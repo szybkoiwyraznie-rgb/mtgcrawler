@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import struct
 import sys
 import tempfile
 import unittest
@@ -48,6 +49,39 @@ class Czcionka(unittest.TestCase):
             for y in range(24):
                 w = int.from_bytes(data[i * 72 + y * 3:i * 72 + y * 3 + 3], 'big')
                 self.assertEqual((w >> 22) & 3, 0, (i, y))
+
+    def test_narracja_prologu_nie_idzie_ascii(self):
+        """Crawl ma czcionkę 24 px i tylko glify pełnej szerokości; ASCII znika."""
+        data = font.encode_pros('Era zwana Universal Century.')
+        self.assertNotIn(ord('E'), data)
+        self.assertNotIn(ord('.'), data)
+        self.assertEqual(font.decode(data), 'Era zwana Universal Century.')
+        self.assertGreater(len(data), len('Era zwana Universal Century.'))
+
+
+class NarracjaPrologu(unittest.TestCase):
+    def test_wciecie_ideograficzne(self):
+        jp = '　宇宙世紀。\n人類は。'.encode('cp932')
+        pl = build._pros_layout(jp, 'Era.\nLudzkość.')
+        self.assertTrue(pl.startswith('\u3000Era.'))
+        self.assertEqual(build._pros_layout(jp, 'Era.\n\nDalej.').split('\n')[1], '\u3000')
+
+    def test_blok_text_rosnie_razem_z_rawt(self):
+        path = PROJECT.parent / 'google_drive' / 'MtV_ProS.BIN'
+        if not path.is_file():
+            self.skipTest('brak MtV_ProS.BIN')
+        from srwz_views import Views
+        arc = build.build_pros(path.read_bytes(), Views(PROJECT / 'translations' / 'pl3' / 'widoki'),
+                               {'liczby': {}})
+        rec = arc.new[0]
+        self.assertEqual(struct.unpack_from('<I', rec, 12)[0], len(rec) - 32)
+        j = rec.find(b'rawt')
+        size = struct.unpack_from('<I', rec, j + 4)[0]
+        self.assertGreater(size, 1489)
+        self.assertEqual(rec[j + 8 + size:j + 12 + size], b'scrl')
+        t = rec.rfind(b'text', 0, j)
+        tend = t + 8 + struct.unpack_from('<I', rec, t + 4)[0]
+        self.assertEqual(rec[tend:tend + 4], b'bgm_')
 
 
 class Budowa(unittest.TestCase):
