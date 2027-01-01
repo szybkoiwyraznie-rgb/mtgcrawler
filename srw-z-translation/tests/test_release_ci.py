@@ -39,7 +39,7 @@ class WorkflowContract(unittest.TestCase):
                 text = (WF / name).read_text(encoding='utf-8')
                 self.assertIn('branches: [main]', text)
                 self.assertIn('pull_request:', text)
-                self.assertIn("github.ref == 'refs/heads/main'", text)
+                self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", text)
                 publish = _publish(name)
                 checkout = publish.index('uses: actions/checkout@v4')
                 download = publish.index('uses: actions/download-artifact@v4')

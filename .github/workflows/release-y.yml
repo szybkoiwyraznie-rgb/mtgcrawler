@@ -97,9 +97,11 @@ jobs:
     # PRs (including forks) only build and test. No public release before merge.
     # Ręczne uruchomienie z polem `tag` może uzupełnić załączniki istniejącego
     # wydania także z gałęzi roboczej (tylko maintainerzy mają `workflow_dispatch`).
+    # Nowe wydanie tylko po scaleniu do main. Ręczne dispatch z polem `tag`
+    # może jedynie dokleić załączniki do już istniejącego wydania.
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && (inputs.tag != '' || github.ref == 'refs/heads/main'))
+      (github.event_name == 'workflow_dispatch' && inputs.tag != '')
     needs: build
     runs-on: ubuntu-latest
     permissions:

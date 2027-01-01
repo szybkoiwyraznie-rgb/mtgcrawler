@@ -128,4 +128,5 @@ class WorkflowTests(unittest.TestCase):
                 self.assertNotIn('list_connector', text)
                 self.assertNotIn('local/pakiet_v', text)
                 publish = self._publish(name)
-                self.assertNotIn('pull_request', publish.split('if:', 1)[1].split('\n', 2)[0])
+                self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'", publish)
+                self.assertNotIn('workflow_dispatch', publish.split('if:', 1)[1].split('\n', 2)[0])
