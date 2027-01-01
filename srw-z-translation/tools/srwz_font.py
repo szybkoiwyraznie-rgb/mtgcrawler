@@ -40,6 +40,10 @@ GLYPHS = PUNCT + '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
 CODE = {ch: bytes(divmod(HW_BASE + i, 256)) for i, ch in enumerate(GLYPHS)}
 MENU = {ch: bytes(divmod(HW_BASE + 96 + i, 256)) for i, ch in enumerate(GLYPHS)}
 ITALIC_SITE = 0x13AE5C       # pismo pochyłe ma osobną ścieżkę rysowania
+FLIP_SITE = 0x13AAB4         # decyzja strony cache blita (SLOT_Y < 0xF0)
+FLIP_BACK = 0x13AAE0
+WRAP_SITE = 0x13AA2C         # test wyczerpania cache blita (SLOT_Y < 0x1E0)
+WRAP_BACK = 0x13AA68
 SPACE = 0x8640               # odstęp w menu: pusty rząd, nic nie rysuje
 THIN = '\u2009'             # węższy odstęp w dialogach (11 zamiast 13 px)
 DIALOG_PL = {p: r.encode() for p, r in zip(PL, RESERVED)}
@@ -325,6 +329,42 @@ def _adv2(hw, base):
     return a
 
 
+def _fliphook(hw, base):
+    """Cache glifów jako jedna tekstura: zawsze strona A (bajt 0x24, srcY=SLOT_Y).
+
+    Stock przy SLOT_Y >= 0xF0 przełącza na drugą stronę cache (bajt 0x2C,
+    srcY-0xF0). W naszym pipeline po ~210 glifach (10 rzędów x 21) sampling
+    po flipie się rozjeżdża — objaw właściciela: poprawne dwa akapity, potem
+    skok w połowie ekranu i zmiana wyglądu czcionek. JP w prologu prawie
+    nigdy nie flipuje (packują się tylko znaki 0x81xx, ~1-2 na linię), więc
+    ścieżka flipu w oryginale jest praktycznie nietestowana. PL packuje
+    każdy glif, więc flip następuje w środku każdego dłuższego bloku.
+    """
+    a = hw.Asm(base)
+    a.sh('v1', 2, 's0')                      # srcY = SLOT_Y bez -0xF0
+    a.li('v0', 0x24); a.sb('v0', 0x11, 's0') # strona A, jak stockowy gałąź <0xF0
+    a.j(FLIP_BACK); a.nop()
+    return a
+
+
+def _wraphook(hw, base):
+    """Wyczerpanie cache (SLOT_Y >= 0x1E0): zawiń pióra do zera zamiast gubić glif.
+
+    Stock w tym miejscu po prostu nie emituje vertexu (glif znika z ekranu),
+    co przy długich blokach PL daje dziury w tekście. Zawinięcie nadpisuje
+    najstarsze sloty; viewer rysuje stronę od świeżych piór, więc sloty
+    zdążają się przepisać przed użyciem. $at = 0x70000000 z delay-slotu
+    site'a (lui na 0x13AA30 wykonuje się przed skokiem do hooka).
+    """
+    a = hw.Asm(base)
+    a.lhu('v0', 0x2e, 'at')                   # SLOT_Y
+    a.sltiu('v0', 'v0', 0x1e0); a.bnez('v0', 'alloc'); a.nop()
+    a.sh('zero', 0x2e, 'at'); a.sh('zero', 0x2c, 'at')
+    a.label('alloc')
+    a.j(WRAP_BACK); a.nop()
+    return a
+
+
 def _fhook(hw, base):
     """Połowa komórki źródła tylko dla naszych glifów (znacznik i szerokość do 12)."""
     a = hw.Asm(base)
@@ -413,7 +453,12 @@ def patch_elf(elf: bytes, log=lambda *_: None) -> bytes:
         raise AssertionError(hex(va))
 
     sadv, fhook, ihook, mhook = hw.CAVE + 0x540, hw.CAVE + 0x5C0, hw.CAVE + 0x600, hw.CAVE + 0x490
-    parts = ((hw.BHOOK, _bhook(hw, atlas_va), hw.CAVE + 0x440), (sadv, _sadv(hw, sadv), fhook),
+    _bh = _bhook(hw, atlas_va)
+    flip = (hw.BHOOK + len(_bh.bytes_()) + 7) & ~7
+    _fl = _fliphook(hw, flip)
+    wrap = flip + len(_fl.bytes_())
+    parts = ((hw.BHOOK, _bh, flip), (flip, _fl, wrap),
+             (wrap, _wraphook(hw, wrap), mhook), (sadv, _sadv(hw, sadv), fhook),
              (fhook, _fhook(hw, fhook), ihook),
              (ihook, _ihook(hw, ihook), atlas_va), (mhook, _mhook(hw, mhook), hw.CAVE + 0x530))
     for base, asm, limit in parts:
@@ -427,10 +472,14 @@ def patch_elf(elf: bytes, log=lambda *_: None) -> bytes:
     put(ITALIC_SITE, jal(2, ihook))
     put(hw.M_SITE, jal(2, mhook))
     put(hw.SADV_SITE, jal(3, sadv))
+    put(FLIP_SITE, jal(3, flip))
+    put(WRAP_SITE, jal(3, wrap))
     # ADV2 na pen-1 (0x13AAE8) celowo NIEinstalowany od v1.10: halving advance
     # alokatora slotów rozjechał sampling glifów w naszym pipeline
     # (screenshot właściciela: zmasakrowane czcionki w scenach i scrollu).
     # Funkcja _adv2 zostaje jako materiał do ponownej analizy pętli flush.
+    # v1.11 zamiast tego: flip strony cache wymuszony na stronę A (FLIP_SITE)
+    # i zawijanie piór przy wyczerpaniu cache (WRAP_SITE) — patrz _fliphook.
     for ch in GLYPHS:                         # ASCII -> kod glifu; polskie litery pod znakami RESERVED
         key = RESERVED[PL.index(ch)] if ch in PL else ch
         if key < '\x7f' and (ch in PL or ch not in RESERVED):

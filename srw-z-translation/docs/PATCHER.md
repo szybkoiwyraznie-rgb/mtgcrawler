@@ -1,6 +1,6 @@
 # Patcher i Czytanki SRW Z — jak to działa (2026-12-31)
 
-Wydanie **v1.10**: treść jak v1.8 (v1.9 odrzucona — psuła czcionki) (skrócone rec7 i rec11 pola 1–2, wszystkie
+Wydanie **v1.11**: treść jak v1.10/v1.8 + hooki flip/wrap cache glifów blita (test hipotezy scrolla po dwóch akapitach); v1.9 odrzucona — psuła czcionki (skrócone rec7 i rec11 pola 1–2, wszystkie
 28 pól po polsku), czcionka DejaVu Sans Mono Bold, narracja prologu kodowana
 kodami MENU (jak v1.6) **plus hook ADV2 na pen-1 blita** — alokator slotów
 cache glifów dostaje advance 12 dla naszych glifów zamiast stockowych 24,

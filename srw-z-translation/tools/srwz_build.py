@@ -30,7 +30,7 @@ import zkn                                                            # noqa: E4
 from srwz_font import EncodeError, encode_dialog, encode_menu, encode_pros, encode_quote, pros_width, width  # noqa: E402
 from srwz_views import Views, brackets, newest, norm                          # noqa: E402
 
-VERSION = '1.10'
+VERSION = '1.11'
 JP = re.compile(r'[぀-ヿ一-鿿]')
 PRINTF = re.compile(rb'%[-0-9.l]*[a-zA-Z]')
 STAGE_BASE = 0x7566F0        # rekord sceny w RAM (nakładka 0x756700 minus 16 B nagłówka)

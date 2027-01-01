@@ -1314,3 +1314,21 @@ kody łacińskie ze stampowaniem destW=12 w BHOOK). **v1.10 wycofuje instalację
 ADV2** (funkcja `_adv2` zostaje w kodzie, niehookowana); przed ponowną próbą
 wymagana analiza pętli flush blita (0x13AA00–0x13AB90): jak pen-1, kopiowanie
 komórki do cache i FHOOK dzielą geometrię glifu w naszym układzie.
+
+**v1.11 (2027-01-01): hipoteza flipu strony cache.** Pełna lektura pętli
+blita 0x13A290 (fetch 0x13A5E8, alokator 0x13AA20, emit 0x13AB20): pack jest
+normą — direct mode tylko dla kodów 0x824F–0x8258 i spacji 0x8140; cała
+reszta (w tym nasze kody MENU i JP kana) alokuje slot w cache 504x480
+(stride 24, 21/rząd), przy SLOT_Y>=0xF0 flipuje na drugą stronę (vertex+0x11
+0x24->0x2C, srcY-0xF0), a przy SLOT_Y>=0x1E0 glif znika (brak vertexu).
+Pen-1 (0x13AAE8) to wyłącznie kursor pakowania dest — halving go w v1.9 bez
+zwężenia kopii (flush copy jest 24 px niezależnie od FHOOK/IHOOK, które
+tną tylko quad rysowania) dał kompozyty ze screenshotu. JP w prologu prawie
+nie flipuje (packuje tylko 0x81xx), PL flipuje po ~210 glifach (~10 linii,
+~2 akapity) — dokładnie granica z raportu właściciela. v1.11: `_fliphook`
+(0x13AAB4) wymusza stronę A (srcY=SLOT_Y, bajt 0x24), `_wraphook` (0x13AA2C)
+zastępuje znikanie glifu zawinięciem piór do 0. ADV2 nadal wyłączony. Testy
+165 OK. **Czeka na test właściciela w PCSX2: jeśli czcionki menu/scrollu
+będą identyczne jak v1.10, a skok po dwóch akapitach zniknie — hipoteza
+potwierdzona; jeśli późne linie będą śmiecić — cache jest dwustronicowy
+i flip trzeba cofnąć.**

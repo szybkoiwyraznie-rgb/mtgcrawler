@@ -84,6 +84,34 @@ class Czcionka(unittest.TestCase):
         w = struct.unpack_from('<I', out, off(0x13AAE8))[0]
         self.assertEqual(w, 0x24420018)   # stock: addiu v0, v0, 0x18 (bez hooka)
 
+    def test_flip_i_wrap_cache_hookowane(self):
+        """v1.11: flip strony cache (0x13AAB4) wymuszony na stronę A i wrap
+        piór przy wyczerpaniu cache (0x13AA2C) — oba hooki celują w cave,
+        przed MHOOKiem, w kolejności flip < wrap."""
+        elf = PROJECT.parent / 'google_drive' / 'SLPS_258.87'
+        if not elf.is_file():
+            self.skipTest('brak SLPS_258.87')
+        out = font.patch_elf(elf.read_bytes())
+        phoff, phnum = struct.unpack_from('<I', out, 28)[0], struct.unpack_from('<H', out, 44)[0]
+        def off(va):
+            for k in range(phnum):
+                o = phoff + 32 * k
+                t, of, v, _, fsz = struct.unpack_from('<5I', out, o)
+                if t == 1 and fsz and v <= va < v + fsz:
+                    return of + va - v
+            raise AssertionError(hex(va))
+        def jal_target(va, op=None):
+            w = struct.unpack_from('<I', out, off(va))[0]
+            if op is not None:
+                self.assertEqual(w >> 26, op)
+            return (w & 0x03FFFFFF) << 2
+        flip = jal_target(font.FLIP_SITE, 3)      # jalx (konwencja hooków blita)
+        wrap = jal_target(font.WRAP_SITE, 3)
+        mhook = jal_target(0x13A7A0)              # M_SITE w patch_hwfont (jal)
+        self.assertLess(flip, wrap)
+        self.assertLess(wrap, mhook)
+        self.assertTrue(0x780000 < flip < 0x790000)
+
 
 class NarracjaPrologu(unittest.TestCase):
     def test_przelamanie_dokladnie_jak_jp(self):
