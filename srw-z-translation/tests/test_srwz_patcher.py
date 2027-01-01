@@ -63,6 +63,28 @@ class Czcionka(unittest.TestCase):
         self.assertIn(font.MENU['ó'], font.encode_pros('ó'))
         self.assertIn(font.MENU['Ś'], font.encode_pros('Ś'))
 
+    def test_hook_pen1_alokatora_slotow(self):
+        """Pen-1 blita (0x13AAE8) alokuje sloty cache glifów po 0x18/glyph.
+        Bez hooka ADV2 linie narracji po 42 glify przepalają 2 rzędy slotów
+        (rząd = 504) i cache wyczerpuje się w środku bloku: przerwanie
+        w połowie słowa, dopisywanie po czasie, góra kasowana skokami."""
+        elf = PROJECT.parent / 'google_drive' / 'SLPS_258.87'
+        if not elf.is_file():
+            self.skipTest('brak SLPS_258.87')
+        out = font.patch_elf(elf.read_bytes())
+        phoff, phnum = struct.unpack_from('<I', out, 28)[0], struct.unpack_from('<H', out, 44)[0]
+        def off(va):
+            for k in range(phnum):
+                o = phoff + 32 * k
+                t, of, v, _, fsz = struct.unpack_from('<5I', out, o)
+                if t == 1 and fsz and v <= va < v + fsz:
+                    return of + va - v
+            raise AssertionError(hex(va))
+        w = struct.unpack_from('<I', out, off(0x13AAE8))[0]
+        self.assertEqual(w >> 26, 3)                                   # jal
+        self.assertEqual((w & 0x03FFFFFF) << 2, 0x78A070 + 0x440)      # do ADV2 w cave
+        self.assertEqual(struct.unpack_from('<I', out, off(0x13AAEC))[0], 0)  # delay nop
+
 
 class NarracjaPrologu(unittest.TestCase):
     def test_przelamanie_dokladnie_jak_jp(self):

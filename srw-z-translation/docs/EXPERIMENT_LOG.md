@@ -1282,3 +1282,24 @@ measure-vs-draw powodującą rozjazd układu (pozycja wjazdu akapitów,
 pętli layoutu viewera (0x209420–0x2097A8) i możliwy hook wyrównujący
 measure z rysowaniem dla kodowania MENU; do tego czasu obowiązuje
 kodowanie v1.6/v1.8.
+
+**Przyczyna znaleziona i naprawiona w v1.9 (2027-01-01): pen-1 blita =
+alokator slotów cache glifów.** Upstream `patch_hwfont.py` (build_adv2)
+dokumentuje wprost: stockowe advance 0x18/glyph przy liniach dłuższych
+niż rząd slotów (504 jednostki ≈ 21 glifów) przepala 2–3 rzędy na linię
+i alokator wyczerpuje cache po ~25 liniach. Nasz `patch_elf` instalował
+wszystkie hooki fonta (BHOOK/SADV/F2/ITALIC/MHOOK), ale **nie ADV2 na
+pen-1 (0x13AAE8)** — dialogi i menu (krótkie linie) tego nie widzą,
+narracja prologu (bloki po 46 linii × 42 glify) tak: stąd zatrzymanie
+rysowania w połowie słowa („stwor”), dopisywanie reszty po scrollu do
+połowy ekranu, wersy pojawiające się nagle w połowie ekranu i góra
+znikająca skokami po jednym wersie (ponowne użycie slotów kasuje starsze
+glify). v1.9 dodaje `_adv2` w `srwz_font.py` (advance 12 dla kodów
+CODE/MENU atlasu i SPACE, reszta bez zmian; slot w cave CAVE+0x440 za
+bhookiem — cave nie może rosnąć, plik ELF kończy się 24 B po cave).
+Zweryfikowane na prawdziwym SLPS_258.87: patch_elf składa się, 0x13AAE8
+= jal do cave, 0x13AAEC nop, kod ADV2 zgodny z upstream. **Status: czeka
+na test właściciela w PCSX2** (prolog Randa, akapit 2 rekordu 2).
+Kodowanie narracji zostaje w v1.9 jak w v1.8 (MENU); jeśli scroll nadal
+będzie niedoskonały, kolejnym krokiem jest powrót do kodowania v1.7
+(ASCII) przy już poprawionym pen-1.
