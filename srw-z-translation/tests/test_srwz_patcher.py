@@ -51,25 +51,17 @@ class Czcionka(unittest.TestCase):
                 self.assertEqual((w >> 22) & 3, 0, (i, y))
 
     def test_narracja_prologu_kodowanie_viewera(self):
-        """Viewer vpro czyta tekst jak menu: litery ASCII idą 1 bajtem i hook
-        MHOOK zamienia je na glify atlasu; `0x2E–0x3D` (`.` itd.) są kodami
-        sterującymi, więc idą pełnoszerokie. Tak koduje upstream
-        retro-trans swoją narrację EN w tym viewerze. Raport właściciela
-        (patcher v1.6, wszystko kodami MENU): scroll szarpie mimo
-        przełamania linii jak JP."""
+        """Crawl ma czcionkę 24 px; każda litera idzie 2-bajtowym kodem MENU
+        atlasu (jak v1.6). Wariant v1.7 (ASCII 1 bajtem + polskie bajtem
+        DIALOG_PL + padding do rozmiaru JP) właściciel zgłosił jako dużo
+        gorszy w PCSX2, więc v1.8 wraca do kodów MENU."""
         data = font.encode_pros('Era zwana Universal Century.')
-        self.assertEqual(data[:27], b'Era zwana Universal Century')
-        self.assertNotIn(ord('.'), data)          # kropka idzie pełnoszeroko
-        self.assertEqual(font.decode(data), 'Era zwana Universal Century\uff0e')  # kropka pełnoszeroka
-        # Polskie litery: pojedynczy bajt DIALOG_PL (jak w menu COMPDATA),
-        # tylko Ó/Ś kodem MENU — ich bajty zastępcze (<, =) są kodami
-        # sterującymi czytnika 0x2E–0x3D.
-        data = font.encode_pros('Zażółć gęślą jaźń')
-        self.assertEqual(len(data), len('Zażółć gęślą jaźń'))
-        self.assertEqual(data[2:3], b'~')          # ż = bajt zastępczy 0x7E
-        self.assertIn(font.MENU['Ó'], font.encode_pros('Ó'))
+        self.assertNotIn(ord('E'), data)
+        self.assertNotIn(ord('.'), data)
+        self.assertEqual(font.decode(data), 'Era zwana Universal Century.')
+        self.assertGreater(len(data), len('Era zwana Universal Century.'))
+        self.assertIn(font.MENU['ó'], font.encode_pros('ó'))
         self.assertIn(font.MENU['Ś'], font.encode_pros('Ś'))
-        self.assertEqual(font.pros_width('Zażółć'), 6)
 
 
 class NarracjaPrologu(unittest.TestCase):
@@ -84,28 +76,28 @@ class NarracjaPrologu(unittest.TestCase):
         self.assertEqual(out[1], '\u3000')                   # pusta linia JP = pusta linia PL
         self.assertTrue(out[0].startswith('\u3000'))         # wcięcia w pozycjach JP
         self.assertTrue(out[2].startswith('\u3000'))
-        self.assertTrue(all(font.pros_width(x) <= 10 for x in out))
+        self.assertTrue(all(build.cols(x) <= 10 for x in out))
 
     def test_przelamanie_odrzuca_tekst_nie_mieszczacy_sie(self):
         slots = build._pros_slots(['一二三'])                # jedna linia, budżet 6 kolumn
         self.assertIsNone(build._pros_reflow('długie słowo które nie wejdzie', slots))
 
-    def test_pole_narracji_nie_rosnie(self):
+    def test_pola_narracji_miesza_sie_jak_jp(self):
         path = PROJECT.parent / 'google_drive' / 'MtV_ProS.BIN'
         if not path.is_file():
             self.skipTest('brak MtV_ProS.BIN')
         from srwz_views import Views
         rep = {'liczby': {}}
         arc = build.build_pros(path.read_bytes(), Views(PROJECT / 'translations' / 'pl3' / 'widoki'), rep)
-        # Wszystkie pola narracji mieszczą się po polsku w rozmiarach JP
-        # (v1.7 nigdy nie powiększa pól — przepis upstream). Rec7 i rec11
-        # pola 1-2 zostały skrócone w tłumaczeniu 2027-01-01.
+        # Wszystkie 28 pól po polsku (żadne nie zostaje po japońsku);
+        # pola rosną (kodowanie MENU, jak v1.6). Rec7 i rec11 pola 1-2
+        # zostały skrócone w tłumaczeniu 2027-01-01.
         self.assertFalse(rep.get('pros_nie_miesci'))
         rec = arc.new[0]
         self.assertEqual(struct.unpack_from('<I', rec, 12)[0], len(rec) - 32)
         j = rec.find(b'rawt')
         size = struct.unpack_from('<I', rec, j + 4)[0]
-        self.assertEqual(size, 1489)   # rozmiar pola JP: nic nie rośnie
+        self.assertGreater(size, 1489)   # pole rec1 rośnie po kodowaniu MENU
         self.assertEqual(rec[j + 8 + size:j + 12 + size], b'scrl')
         t = rec.rfind(b'text', 0, j)
         tend = t + 8 + struct.unpack_from('<I', rec, t + 4)[0]
@@ -120,12 +112,11 @@ class NarracjaPrologu(unittest.TestCase):
             return out
         for orig, new in zip(arc.recs, [arc.new.get(i, r) for i, r in enumerate(arc.recs)]):
             for jp_b, pl_b in zip(fields(orig, None), fields(new, None)):
-                if jp_b == pl_b:
-                    continue          # pole po japońsku (nie mieści się w rozmiarze JP)
+                self.assertNotEqual(jp_b, pl_b)   # żadne pole nie zostaje po japońsku
                 jp, pl = jp_b.decode('cp932'), font.decode(pl_b)
                 self.assertEqual(pl.count('\n'), jp.count('\n'))
-                cap = max(font.pros_width(y) for y in jp.split('\n'))
-                self.assertTrue(all(font.pros_width(x) <= cap for x in pl.rstrip(' ').split('\n')))
+                cap = max(build.cols(y) for y in jp.split('\n'))
+                self.assertTrue(all(build.cols(x) <= cap for x in pl.split('\n')))
         # Podróż scrolla (modi 10) odpowiada liczbie linii PL i wysokości clipa.
         s = rec.find(b'scrl')
         m = rec.find(b'modi', s)

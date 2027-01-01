@@ -43,19 +43,17 @@ Zmierzone zasady, których złamanie psuje grę:
   dokładnie tyle linii co JP, a żadna linia PL nie może być szersza niż najszersza
   linia JP tego pola (inaczej miękko się zawija). Builder przełamuje PL programowo
   (`_pros_reflow`: DP o minimalnej szorstkości, puste linie i wcięcia U+3000 w pozycjach
-  JP) i **nigdy nie powiększa pól**: koduje jak upstream (litery ASCII 1 bajtem,
-  polskie litery bajtem `DIALOG_PL`, znaki 0x2E–0x3D pełnoszerokie, `encode_pros`),
-  dopełnia spacjami do oryginalnego rozmiaru bajtowego, a pole, które się nie mieści,
-  zostawia po japońsku (raport `pros_nie_miesci`). Rozmiary rekordów, offsety chunków
-  i parametry scrolla zostają wtedy dokładnie jak w JP. Wcześniejsze wydania (v1.5:
-  same długości bloków; v1.6: przełamanie jak JP + przeliczone `modi 10`, ale kodowanie
-  wyłącznie kodami MENU z powiększeniem pól) nadal szarpały w PCSX2 właściciela —
-  v1.7 przechodzi na przepis upstream retro-trans/SRW-Z (`tools/patch_mtvpros.py`),
-  zweryfikowany na płycie. Wszystkie 28 pól narracji mieści się po polsku
-  w rozmiarach JP (rec7 i rec11 pola 1–2 skrócono w tłumaczeniu 2027-01-01:
-  „Pierwszy rok multiświata (MC 00). Pół roku po Break the World…”,
-  „Second Break zmienił też Strefę Kolizji…” — sens zachowany, patrz
-  `EXPERIMENT_LOG.md`).
+  JP). Kodowanie: wyłącznie 2-bajtowe kody MENU atlasu (`encode_pros`, jak v1.6);
+  pola i rekordy rosną, builder przelicza długości bloków i nagłówki.
+  Wcześniejsze próby: v1.5 (same długości) i v1.6 (przełamanie jak JP +
+  `modi 10`) nadal szarpały w PCSX2 właściciela; v1.7 przeszło na kodowanie
+  upstream retro-trans (ASCII 1 bajtem, dopełnianie spacjami do rozmiaru JP,
+  bez wzrostu) i było DUŻO gorsze (akapity od dolnego marginesu, przerwa
+  w połowie słowa, wersy dopisywane w połowie ekranu, góra znika skokami) —
+  cofnięte w v1.8. Wszystkie 28 pól po polsku (rec7 i rec11 pola 1–2
+  skrócono w tłumaczeniu 2027-01-01, sens zachowany). Prawdziwa przyczyna
+  rozjazdu viewera (measure vs advance / paginacja) jest przedmiotem
+  analizy kodu maszynowego; patrz `EXPERIMENT_LOG.md`.
 
 Instrukcja krok po kroku dla nowej zwrotki: [`PRZEPIS.md`](PRZEPIS.md).
 

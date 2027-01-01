@@ -30,7 +30,7 @@ import zkn                                                            # noqa: E4
 from srwz_font import EncodeError, encode_dialog, encode_menu, encode_pros, encode_quote, pros_width, width  # noqa: E402
 from srwz_views import Views, brackets, newest, norm                          # noqa: E402
 
-VERSION = '1.7'
+VERSION = '1.8'
 JP = re.compile(r'[぀-ヿ一-鿿]')
 PRINTF = re.compile(rb'%[-0-9.l]*[a-zA-Z]')
 STAGE_BASE = 0x7566F0        # rekord sceny w RAM (nakładka 0x756700 minus 16 B nagłówka)
@@ -600,8 +600,7 @@ def _pros_reflow(pl, slots):
     płycie, łącznie z zawieszeniem gry przy złej liczbie linii). Dlatego:
     dokładnie tyle linii co JP, każda w budżecie swojego pola, puste linie
     i wcięcia U+3000 w pozycjach JP, łamanie o minimalnej szorstkości (DP).
-    Szerokości liczy ``pros_width`` (model upstream zgodny z ``encode_pros``);
-    samo dopełnienie pola spacjami do rozmiaru JP robi ``build_pros``."""
+    Szerokości liczy ``cols`` (zgodnie z ``encode_pros``: glify MENU = 1 kolumna)."""
     words = pl.replace(IDSP, ' ').split()
     texts = [s for s in slots if not s[3]]
     n_lines, n_words = len(texts), len(words)
@@ -610,7 +609,7 @@ def _pros_reflow(pl, slots):
     if n_words < n_lines:                     # mniej słów niż linii: po jednym na linię
         fitted = [words[k] if k < n_words else '' for k in range(n_lines)]
     else:
-        wl = [pros_width(w) for w in words]
+        wl = [cols(w) for w in words]
         pre = [0]
         for w in wl:
             pre.append(pre[-1] + w)
@@ -675,7 +674,9 @@ def _pros_scroll(out, jp_lines, pl_lines):
 
 def build_pros(blob, views, rep):
     """Narracja prologu: pola ``rawt`` przełamane dokładnie jak JP, długości bloków
-    ``text`` i podróż scrolla przeliczone na nowe linie."""
+    ``text`` i podróż scrolla przeliczone na nowe linie. Kodowanie MENU (jak v1.6);
+    pola mogą rosnąć (v1.7 z dopełnianiem spacjami do rozmiaru JP właściciel
+    zgłosił jako dużo gorsze w PCSX2 — patrz `EXPERIMENT_LOG.md`)."""
     arc = Archive(blob)
     jp_texts = {}
     for i, rec in enumerate(arc.recs):
@@ -704,12 +705,8 @@ def build_pros(blob, views, rep):
             d = rec[j + 8:j + 8 + size]
             seg = by.get((i, f))
             if seg is not None and seg.count('\n') == d.decode('cp932').count('\n'):
-                enc = encode_pros(seg)
-                if len(enc) <= size:          # dopełnienie do rozmiaru JP: nic nie rośnie
-                    d = enc.ljust(size, b' ')
-                    n += 1
-                else:
-                    rep.setdefault('pros_nie_miesci', []).append(dict(rec=i + 1, pola=[f]))
+                d = encode_pros(seg)
+                n += 1
             elif seg is not None:
                 rep.setdefault('pros_nie_miesci', []).append(dict(rec=i + 1, pola=[f]))
             delta = len(d) - size

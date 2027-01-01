@@ -1244,3 +1244,27 @@ puste, wszystkie 28 pól po polsku (plik wyjściowy 9136 B skompresowany,
 rekordy po rozpakowaniu bez zmian rozmiaru). Wciąż bez testu w emulatorze
 po stronie sandboxu — scroll nadal do potwierdzenia przez właściciela
 w PCSX2.
+
+## 2027-01-01 — v1.7 DUŻO gorsze (raport właściciela, PCSX2) → v1.8 cofa kodowanie
+
+**Raport właściciela (owner-reported, PCSX2, patcher v1.7):** prolog Randa,
+pierwszy akapit („Era, w której z Ziemi…”) pokazuje się poprawnie do
+fragmentu „coś od nowa.”. Kolejny akapit zamiast pojawiać się ~20 px nad
+dolną krawędzią ekranu (litery stopniowo, częściowo) zaczyna się od samego
+dolnego marginesu; pokazuje się do fragmentu „którą sami stwor” i koniec —
+potem nic, cały tekst dojeżdża do połowy ekranu i dopiero wtedy dopisuje
+się „zyli. Reszta (…)” do końca wersu; każdy nowy wers dopisuje się do
+poprzedniego, pojawiając się nagle w połowie ekranu po czasie. Góra tekstu
+nie znika płynnie na górze, tylko nagle po jednym wersie w 1/3 ekranu od
+góry. Wskazówka: problem dotyczy rekordu 2 (vpro 2), pierwszego akapitu
+pola — dokładnie tam, gdzie v1.7 zmieniło kodowanie (ASCII 1 B,
+DIALOG_PL, padding spacjami) i model szerokości reflow.
+
+**Działanie:** v1.8 cofa `encode_pros`/`build_pros`/`_pros_reflow` do
+zachowania v1.6 (kody MENU, pola rosną, szerokości `cols`), zostawia
+skrócone teksty rec7/rec11 (wszystkie 28 pól po polsku). Pomiar: plik
+10640 B, `pros_nie_miesci` puste. To jest powrót do stanu „mniej złego”,
+nie poprawka: v1.6 nadal szarpał. Dalsza diagnoza: analiza maszynowa
+viewera vpro w ELF (funkcja przy 0x209400, measure 0x2212B0,
+draw-segment 0x220DB0) — jak viewer paginuje/mierzy tekst i dlaczego
+kodowanie/padding rozjeżdżają go inaczej.

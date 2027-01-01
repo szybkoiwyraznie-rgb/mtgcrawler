@@ -117,45 +117,33 @@ def encode_quote(text: str) -> bytes:
 
 
 def encode_pros(text: str) -> bytes:
-    """Narracja prologu (MtV_ProS, viewer vpro) — kodowanie upstream.
+    """Narracja prologu (MtV_ProS, viewer vpro) — kodowanie MENU (jak v1.6).
 
-    Tak samo koduje upstream retro-trans swoją angielską narrację do tego
-    viewera (`patch_mtvpros.py` + `encode(..., "menu")`), ścieżka
-    przetestowana w grze: litery i większość znaków ASCII idą 1 bajtem
-    (hook MHOOK w czytniku zamienia je na glify atlasu o połowicznej
-    szerokości), natomiast bajty 0x2E–0x3D (``. / 0-9 : ; < =``) są w tym
-    czytniku kodami sterującymi, więc idą jako pełnoszerokie SJIS (2 kolumny).
-    Polskie litery i ``…`` nie mają formy ASCII: idą 2-bajtowymi kodami
-    MENU atlasu (0x85A0+), rysowanymi połówkowo jak ASCII. Wcięcie U+3000
-    idzie jak w oryginale (pełna szerokość, 2 kolumny).
+    Każda litera/znak z atlasu idzie 2-bajtowym kodem MENU (0x85A0+); spacja
+    i ``\n`` pojedynczym bajtem, reszta pełnoszerokim SJIS. Oryginał JP ma
+    wyłącznie znaki pełnej szerokości; atlas menu skaluje się do połowy bieżącego
+    glifu, więc 42 litery PL zajmują tyle co 21 kanji, a szerokość linii liczy
+    ``width``/``cols`` (glify atlasu = 1 kolumna).
 
-    Poprzednia wersja (v1.6) kodowała wszystko 2-bajtowymi kodami MENU;
-    względem upstream pola rosły o ~80% i rekordy zmieniały rozmiar, a
-    scroll narracji szarpał w PCSX2 właściciela mimo przełamania linii
-    dokładnie jak JP. Szerokość tak zakodowanych linii liczy `pros_width`.
-
-    Polskie litery idą tu jak w stringach menu (``encode_menu``): 16 z 18
-    pojedynczym bajtem z ``DIALOG_PL`` (hook MHOOK w stashu blita zamienia
-    go na kod glifu z atlasu), a Ó/Ś kodem MENU, bo ich bajty zastępcze
-    ``<``/``=`` (0x3C/0x3D) są kodami sterującymi tego czytnika. Dzięki temu
-    measure viewera widzi dla polskich liter zwykły bajt ASCII (1 kolumna),
-    a nie prywatny kod 2-bajtowy.
+    W v1.7 próbowano kodowania upstream retro-trans (ASCII 1 bajtem, polskie
+    litery bajtem DIALOG_PL, dopełnianie spacjami do rozmiaru JP). Właściciel
+    zgłosił z PCSX2, że jest DUŻO gorzej: akapity wjeżdżają od samego dołu
+    marginesu zamiast ~20 px nad dolną krawędzią, tekst zatrzymuje się
+    w połowie słowa („stwor”), po scrollu do połowy ekranu dopisuje się reszta
+    („zyli. Reszta…”), każdy nowy wers dopisuje się nagle w połowie ekranu,
+    a góra znika skokami po jednym wersie w 1/3 ekranu od góry. v1.8 wraca
+    więc do kodowania v1.6 (pola mogą rosnąć); przyczyna rozjazdu viewera
+    (measure vs advance, paginacja) jest przedmiotem dalszej analizy ELF.
     """
     out = bytearray()
     for ch in text:
         ch = SIMPLE.get(ch, ch)
         if ch == '\n':
             out.append(0x0A)
+        elif ch in MENU:
+            out += MENU[ch]
         elif ch == ' ':
             out.append(0x20)
-        elif ch in 'ÓŚ':
-            out += MENU[ch]
-        elif ch in DIALOG_PL:
-            out += DIALOG_PL[ch]
-        elif ch == '…':
-            out += MENU[ch]
-        elif ord(ch) < 0x80 and not 0x2E <= ord(ch) <= 0x3D:
-            out.append(ord(ch))
         else:
             out += _wide(ch)
     return bytes(out)
