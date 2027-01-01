@@ -97,9 +97,10 @@ class NarracjaPrologu(unittest.TestCase):
         from srwz_views import Views
         rep = {'liczby': {}}
         arc = build.build_pros(path.read_bytes(), Views(PROJECT / 'translations' / 'pl3' / 'widoki'), rep)
-        # Pola, które nie mieszczą się w rozmiarze JP, zostają po japońsku
-        # (v1.7 nigdy nie powiększa pól — przepis upstream). Dziś to 2 pola.
-        self.assertEqual(len(rep.get('pros_nie_miesci', [])), 2)
+        # Wszystkie pola narracji mieszczą się po polsku w rozmiarach JP
+        # (v1.7 nigdy nie powiększa pól — przepis upstream). Rec7 i rec11
+        # pola 1-2 zostały skrócone w tłumaczeniu 2027-01-01.
+        self.assertFalse(rep.get('pros_nie_miesci'))
         rec = arc.new[0]
         self.assertEqual(struct.unpack_from('<I', rec, 12)[0], len(rec) - 32)
         j = rec.find(b'rawt')

@@ -1230,3 +1230,17 @@ rec11 f1–f2) zostają po japońsku, bo polski tekst nie mieści się w rozmiar
 JP (raport `pros_nie_miesci`) — ich skrócenie wymaga nowej zwrotki tłumacza.
 Testy: 163 OK (2 skipped). **Status: czeka na sprawdzenie właściciela
 w PCSX2** — sandbox nie ma emulatora, runtime nie jest potwierdzony.
+
+**Uzupełnienie 2027-01-01 (na polecenie właściciela — żadnych pól po
+japońsku):** dwa ostatnie pola skrócone po polsku z zachowaniem sensu
+i zapisane w `translations/pl3/widoki/00_narracje_prologu.md` (oraz lustro
+pl2): rec7 „Pierwszy rok multiświata (MC 00). Pół roku po Break the
+World…” (usunięte „ery” i jedna kropka eliptyczna; JP 多元世紀元年 =
+pierwszy rok multiświata) oraz rec11 f1–f2 „Second Break zmienił też
+Strefę Kolizji, która dzieli Ziemię od kosmosu.” (zmienić zamiast
+odmienić). Pomiar na prawdziwym builderze: rec7 koduje się w dokładnie
+139/139 B budżetu JP, rec11 f1 42/42 B i f2 32/40 B; `pros_nie_miesci`
+puste, wszystkie 28 pól po polsku (plik wyjściowy 9136 B skompresowany,
+rekordy po rozpakowaniu bez zmian rozmiaru). Wciąż bez testu w emulatorze
+po stronie sandboxu — scroll nadal do potwierdzenia przez właściciela
+w PCSX2.

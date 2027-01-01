@@ -51,8 +51,11 @@ Zmierzone zasady, których złamanie psuje grę:
   same długości bloków; v1.6: przełamanie jak JP + przeliczone `modi 10`, ale kodowanie
   wyłącznie kodami MENU z powiększeniem pól) nadal szarpały w PCSX2 właściciela —
   v1.7 przechodzi na przepis upstream retro-trans/SRW-Z (`tools/patch_mtvpros.py`),
-  zweryfikowany na płycie. Dziś 2 pola zostają po japońsku (rec7, rec11 pole 1–2);
-  ich skrócenie w tłumaczeniu wymaga nowej zwrotki (§31 LIMITY_Z).
+  zweryfikowany na płycie. Wszystkie 28 pól narracji mieści się po polsku
+  w rozmiarach JP (rec7 i rec11 pola 1–2 skrócono w tłumaczeniu 2027-01-01:
+  „Pierwszy rok multiświata (MC 00). Pół roku po Break the World…”,
+  „Second Break zmienił też Strefę Kolizji…” — sens zachowany, patrz
+  `EXPERIMENT_LOG.md`).
 
 Instrukcja krok po kroku dla nowej zwrotki: [`PRZEPIS.md`](PRZEPIS.md).
 
