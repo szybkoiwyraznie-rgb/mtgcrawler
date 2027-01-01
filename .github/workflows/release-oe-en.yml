@@ -1,0 +1,124 @@
+# SRW OE — English kit only (srw-oe-translation/).
+# Publishes after merge to main, and only when this language kit's inputs changed.
+name: SRW OE — release JP → EN
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'srw-oe-translation/pakiet_EN/**'
+      - 'srw-oe-translation/pakiet_katalog_EN/**'
+      - 'srw-oe-translation/README_DIST.md'
+      - 'srw-oe-translation/PATCH.bat'
+      - 'srw-oe-translation/CHECK_DLC.bat'
+      - 'srw-oe-translation/tools/**'
+      - 'srw-oe-translation/assets/**'
+      - 'srw-oe-translation/ui_labels/**'
+      - 'srw-oe-translation/docs/translator/**'
+      - 'srw-oe-translation/docs/release-notes/README_GITHUB_EN.md'
+      - 'srw-oe-translation/docs/release-notes/2026-11-en-additions.md'
+      - '.github/workflows/release-oe-en.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'srw-oe-translation/pakiet_EN/**'
+      - 'srw-oe-translation/pakiet_katalog_EN/**'
+      - 'srw-oe-translation/README_DIST.md'
+      - 'srw-oe-translation/PATCH.bat'
+      - 'srw-oe-translation/CHECK_DLC.bat'
+      - 'srw-oe-translation/tools/**'
+      - 'srw-oe-translation/tests/**'
+      - 'srw-oe-translation/assets/**'
+      - 'srw-oe-translation/ui_labels/**'
+      - 'srw-oe-translation/docs/translator/**'
+      - 'srw-oe-translation/docs/release-notes/README_GITHUB_EN.md'
+      - 'srw-oe-translation/docs/release-notes/2026-11-en-additions.md'
+      - '.github/workflows/release-oe-en.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install image dependency
+        run: python -m pip install Pillow
+
+      - name: Test tools (no private game files)
+        working-directory: srw-oe-translation
+        run: python -m unittest discover -s tests
+
+      - name: Build and verify the EN kit
+        id: kit
+        shell: bash
+        working-directory: srw-oe-translation
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}"
+          python tools/build_release_pair.py --lang en --version "$VERSION" --out local/ci-release
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Preserve the verified kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: patcher-oe-en-${{ steps.kit.outputs.version }}
+          path: srw-oe-translation/local/ci-release/*
+          if-no-files-found: error
+          retention-days: 30
+
+    outputs:
+      version: ${{ steps.kit.outputs.version }}
+
+  publish:
+    # Tylko scalenie do main (push). PR i ręczne dispatch tylko budują.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # Checkout first: actions/checkout runs git clean and would delete a
+      # previously downloaded artifact (regression: run 448, 2026-11-10).
+      - name: Checkout (release notes live in the repository)
+        uses: actions/checkout@v4
+
+      - name: Download the verified kit (do not rebuild different assets)
+        uses: actions/download-artifact@v4
+        with:
+          name: patcher-oe-en-${{ needs.build.outputs.version }}
+          path: release
+
+      - name: Publish JP → EN
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="patch-oe-en-${VERSION}"
+          ZIP="release/srw-oe-translation-v${VERSION}.zip"
+          test -f "$ZIP"
+          (cd release && sha256sum --check SHA256SUMS.txt)
+          {
+            printf 'Source: `%s`\n\n' "${GITHUB_SHA}"
+            cat srw-oe-translation/docs/release-notes/README_GITHUB_EN.md
+            echo
+            cat srw-oe-translation/docs/release-notes/2026-11-en-additions.md
+          } > release-notes.md
+          cp srw-oe-translation/docs/release-notes/README_GITHUB_EN.md release/README.md
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "SRW OE — JP → EN (${VERSION})" --notes-file release-notes.md
+          fi
+          gh release upload "$TAG" "$ZIP" release/SHA256SUMS.txt release/README.md --clobber
+          gh release edit "$TAG" --draft=false --latest=false --notes-file release-notes.md

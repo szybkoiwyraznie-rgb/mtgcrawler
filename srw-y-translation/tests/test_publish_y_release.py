@@ -17,7 +17,8 @@ def test_publish_job_prepares_its_own_workspace():
     publish = workflow.split('\n  publish:', 1)[1]
     checkout = publish.index('uses: actions/checkout@v4')
     python = publish.index('uses: actions/setup-python@v5')
-    deps = publish.index('python -m pip install UnityPy pycryptodome numpy')
+    # Ta sama wersja co w paczce patchera (`UnityPy==1.25.4` w requirements).
+    deps = publish.index('python -m pip install UnityPy==1.25.4 pycryptodome numpy')
     download = publish.index('uses: actions/download-artifact@v4')
     execute = publish.index('cd srw-y-translation')
     assert checkout < python < deps < download < execute

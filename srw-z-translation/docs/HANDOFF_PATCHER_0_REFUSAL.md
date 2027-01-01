@@ -1,3 +1,5 @@
+> **Nieaktualne od 2026-12-31.** Obowiązuje [`PATCHER.md`](PATCHER.md); ten dokument jest historią.
+
 # HANDOFF — SRW Z patcher: przebudowa do 0 odrzuceń
 
 _Stan: commit `eff698d`, branch `arena/b0b4d98b-mtgcrawler`, push zrobiony._

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Build and audit SRW Z PL1 reading editions from the translator return.
+"""[Historia: zastąpione przez srwz_build.py, build_patcher_zip.py i build_czytanki.py, zob. docs/PATCHER.md]
+
+Build and audit SRW Z PL1 reading editions from the translator return.
 
 Only filled PL fields are rendered.  No English or Japanese fallback and no
 new literary translation are introduced.  Source rows are bound by their

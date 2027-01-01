@@ -43,7 +43,8 @@ class DeliverableTests(unittest.TestCase):
             self.assertTrue((root / name).exists(), name)
         # plan + all view MDs
         self.assertTrue((root / 'plan' / 'patch-plan.json').exists())
-        self.assertEqual(len(list((root / 'widoki').glob('*.md'))), 13)
+        self.assertEqual(len(list((root / 'widoki').glob('*.md'))),
+                         len(list((PROJECT / 'translations/pl2/widoki').glob('*.md'))))
         # toolkit (stdlib only) + the one data file apply_pl_robots needs
         self.assertTrue((root / 'narzedzia/tools/build_z_patch.py').exists())
         self.assertTrue((root / 'narzedzia/tools/pick_path.py').exists())

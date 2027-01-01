@@ -1,5 +1,5 @@
 # SRW Y project workflow (srw-y-translation/) only.
-# Every merge to `main` publishes a fresh PL patcher kit — same rule as SRW OE.
+# Publishes after merge to main, and only when Y files (or this workflow) changed.
 # Nothing private is involved: the kit is a source-only installer (no game binaries).
 name: SRW Y — release the PL patcher
 
@@ -37,7 +37,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install test dependencies
-        run: python -m pip install pytest UnityPy pycryptodome numpy tree_sitter tree_sitter_lua tree_sitter_powershell
+        run: python -m pip install pytest UnityPy==1.25.4 pycryptodome numpy tree_sitter tree_sitter_lua tree_sitter_powershell
 
       - name: Test tools (no private game files)
         working-directory: srw-y-translation
@@ -97,9 +97,11 @@ jobs:
     # PRs (including forks) only build and test. No public release before merge.
     # Ręczne uruchomienie z polem `tag` może uzupełnić załączniki istniejącego
     # wydania także z gałęzi roboczej (tylko maintainerzy mają `workflow_dispatch`).
+    # Nowe wydanie tylko po scaleniu do main. Ręczne dispatch z polem `tag`
+    # może jedynie dokleić załączniki do już istniejącego wydania.
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && (inputs.tag != '' || github.ref == 'refs/heads/main'))
+      (github.event_name == 'workflow_dispatch' && inputs.tag != '')
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -117,7 +119,7 @@ jobs:
 
       # coverages() imports the metadata builder and its bundle tooling.
       - name: Install publisher dependencies
-        run: python -m pip install UnityPy pycryptodome numpy
+        run: python -m pip install UnityPy==1.25.4 pycryptodome numpy
 
       - name: Download the verified kit (do not rebuild different bytes)
         uses: actions/download-artifact@v4
@@ -136,11 +138,12 @@ jobs:
         run: |
           set -euo pipefail
           ls -l release
+          cp release/OPIS_WYDANIA.md release/README.md
           if [ -n "$TARGET_TAG" ]; then
             # Manual run: attach the fresh build to a release that already exists.
             gh release upload "$TARGET_TAG" \
               "release/$ASSET" release/SHA256SUMS.txt \
-              release/PL_COVERAGE.json release/RELEASE_INFO.json --clobber
+              release/PL_COVERAGE.json release/RELEASE_INFO.json release/README.md --clobber
             gh release view "$TARGET_TAG" --json assets --jq '.assets[].name'
             exit 0
           fi
@@ -156,5 +159,6 @@ jobs:
             --extra "$GITHUB_WORKSPACE/release/SHA256SUMS.txt" \
                     "$GITHUB_WORKSPACE/release/PL_COVERAGE.json" \
                     "$GITHUB_WORKSPACE/release/RELEASE_INFO.json" \
+                    "$GITHUB_WORKSPACE/release/README.md" \
             --run "$GITHUB_RUN_NUMBER"
           gh release list --limit 3

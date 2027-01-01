@@ -1,7 +1,7 @@
 {
   "format": 1,
   "project": "SRW Z",
-  "return": "PL1",
+  "return": "PL2",
   "source": {
     "stage_path": "DATA/STAGE.BIN",
     "stage_size_bytes": 3910128,
@@ -17,9 +17,8 @@
   "stats": {
     "entries": 30202,
     "filled": 24318,
-    "planned": 24863,
+    "planned": 24864,
     "inherited": 546,
-    "rejected": 1,
     "empty": 5291,
     "missing_pl": 47
   },
@@ -424,8 +423,8 @@
       "inherited": 4,
       "empty": 0,
       "missing_pl": 0,
-      "planned": 744,
-      "rejected": 1
+      "planned": 745,
+      "rejected": 0
     },
     {
       "scene": 32,
@@ -112820,6 +112819,16 @@
     },
     {
       "rec": 28,
+      "off": 69840,
+      "slot": 32,
+      "pl": "$n! To naprawdę ty, $n!",
+      "source_sha256": "925ebb1e873d4b2cebc98c1b723e450c8ea5914f2bd93e83eb7c74a73a798368",
+      "file": "04-wspolna-odc-10-15.md",
+      "scene": 31,
+      "element": 363
+    },
+    {
+      "rec": 28,
       "off": 69872,
       "slot": 64,
       "pl": "Cześć, Renton! I co, robią tam z ciebie mężczyznę?!",
@@ -190253,7 +190262,7 @@
       "rec": 44,
       "off": 5248,
       "slot": 80,
-      "pl": "…Jeśli dołączy jeszcze Japonia, $c będzie najsilniejszym oddziałem na świecie.",
+      "pl": "…Jeśli dołączy i Japonia, $c będzie najsilniejszym oddziałem świata.",
       "source_sha256": "57380cd80fa5e494743f4e0cef5eaee7c1c98697ca353178b3ec4fcac31b64f9",
       "file": "07-wspolna-odc-20-25.md",
       "scene": 52,
@@ -209945,7 +209954,7 @@
       "rec": 49,
       "off": 11952,
       "slot": 80,
-      "pl": "Niech Loewen natychmiast ostrzeże oba zespoły $c i poda im dane tych oddziałów…!",
+      "pl": "Niech Loewen zaraz ostrzeże oba zespoły $c i poda dane tych oddziałów…!",
       "source_sha256": "64c4e166386ece1df8529c24f0790fcbfb221d33304672da11982a4715fd59f1",
       "file": "07-wspolna-odc-20-25.md",
       "scene": 57,
@@ -220500,7 +220509,7 @@
       "rec": 52,
       "off": 70272,
       "slot": 80,
-      "pl": "Dlatego, jeśli drużyna $c się zgodzi, chciałbym ruszyć dalej razem z wami.",
+      "pl": "Dlatego, jeśli $c się zgodzi, chciałbym ruszyć dalej z wami.",
       "source_sha256": "eeb7669e7878cd5b6d2f0fa1a5f22031d21013e583d1631b03c28962d6592069",
       "file": "08-sciezka-a-odc-26-32.md",
       "scene": 62,
@@ -233205,7 +233214,7 @@
       "rec": 55,
       "off": 67552,
       "slot": 96,
-      "pl": "Kazano nam pokonać $c. Wytrwam do końca. Jak żołnierz Orbu, który służy Federacji!",
+      "pl": "Mamy pokonać $c. Wytrwam do końca. Jak żołnierz Orbu w służbie Federacji!",
       "source_sha256": "9bc3e9b751b6f8b1b3b9e0f8bd9a01316cd72ab59458104d0852ed1162a9467d",
       "file": "08-sciezka-a-odc-26-32.md",
       "scene": 65,
@@ -253585,14 +253594,6 @@
     }
   ],
   "quarantine": [
-    {
-      "file": "04-wspolna-odc-10-15.md",
-      "scene": 31,
-      "element": 363,
-      "record": 28,
-      "off": 69840,
-      "reason": "token $n musi zostać dokładnie 2 raz(y) jak w JP (w PL jest 1)"
-    },
     {
       "file": "09-sciezka-a-odc-33-40.md",
       "scene": 74,

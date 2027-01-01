@@ -1910,7 +1910,7 @@ Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `c
 270. [Umiejętność]
    limit: do 4 znaków (długość oryginału JP w bajtach)
    JP: 能力
-   PL: Zdl.
+   PL: Dane
 
 271. [Umiejętność]
    limit: do 22 znaków (długość oryginału JP w bajtach)
@@ -4285,7 +4285,7 @@ Format elementu: linie nad `limit:` (np. `seria:`, `właściciel:`, `mechy:`, `c
 666. [Umiejętność]
    limit: do 20 znaków (długość oryginału JP w bajtach)
    JP: 一括フォーメーション
-   PL: Szyk dla wszystkich
+   PL: Szyk wszystkich
 
 667. [Umiejętność]
    limit: do 10 znaków (długość oryginału JP w bajtach)

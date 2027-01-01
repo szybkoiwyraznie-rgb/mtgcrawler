@@ -1135,3 +1135,29 @@ Binaria ISO pozostają poza Git. Kopije surowych diagnostyk PL1 są w
 `diagnostics/pl1/` z README oznaczającym je jako prowizoryczne. Historyczny zrzut
 `reading/pl1-after/` również jest dołączony jako niezatwierdzony handoff; nie jest
 obecnym outputem fail-closed resolvera. Szczegóły: `PL1_SOURCE_BOUNDING.md`.
+
+## 2026-12-31 — działający patcher ISO i Czytanki PL2
+
+- Zbudowano `tools/srwz_build.py` i uruchomiono wynik w emulatorze Play!: od startu do początku drugiej misji Randa,
+  początek trasy Setsuko, opcje i zapis mapy na kartę pamięci. PCSX2 nie był uruchamiany.
+- Przyczyna braku efektu wcześniejszych prób: gra czyta pliki przez `VMAP.DAT`, a nie katalog ISO.
+- Znaleziona i naprawiona awaria: polski typ krwi dłuższy niż 7-bajtowe pole zawieszał ekran nazwiska.
+- Paczka rozpakowana w osobnym folderze daje to samo ISO co repo (SHA-256 w `PATCHER.md`).
+- Tablica uzbrojenia maszyn odczytana z kodu gry; dopasowanie po kolei było błędne dla 395 z 806 maszyn.
+
+## 2026-12-31 — import `srwz-patcher-v1.2.bundle` do repozytorium
+
+**Potwierdzone (paczka):** Drive ID `1s8EERKF7hp-mZ2vKFGsFy3Rmy0WAdZ51`, 1 608 547 B,
+MD5 `65f460efd1472cc96be5da17ea19a1f2`, SHA-256
+`4237e8311d4e20026e728d716970afe3d4b7f28ffc0176953cb3bbbcb2e39512`.
+`git bundle verify` OK; baza `ecfbadee…`, head `88e517f2…`. Cztery commity
+wciągnięte fast-forwardem na gałąź sesji (PR #54).
+
+**Potwierdzone (sandbox):** `py_compile` nowych skryptów OK;
+`tests/test_srwz_patcher.py` **19/19 OK**; pełny
+`.venv-test/bin/python -m unittest discover -s srw-z-translation/tests`:
+**213 testów OK, 9 pominiętych**. ISO/Play!/PCSX2 w sandboxie nie uruchamiano.
+
+**Granice runtime:** test Play! z paczki to raport zewnętrznego agenta, nie
+właściciela i nie niezależna walidacja sandboxowa. PCSX2 nadal niepotwierdzone.
+Szczegóły: `PATCHER_EXTERNAL_IMPORT_2026-12-31.md`.

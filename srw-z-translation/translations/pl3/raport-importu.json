@@ -1,0 +1,19 @@
+{
+ "pliki": {
+  "14_brakujace.md": {
+   "nowe": 2579,
+   "zmienione": 0,
+   "z obecnego": 0,
+   "poprawki": 0
+  }
+ },
+ "liczby": {
+  "entries": 30202,
+  "filled": 24318,
+  "planned": 24864,
+  "inherited": 546,
+  "empty": 5291,
+  "missing_pl": 47
+ },
+ "do_poprawy": []
+}

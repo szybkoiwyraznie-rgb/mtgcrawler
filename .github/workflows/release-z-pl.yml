@@ -1,0 +1,109 @@
+# SRW Z — Polish translation patcher (WIP). Not the 4K upscaler.
+# Publishes after merge to main, and only when translation kit inputs changed.
+name: SRW Z — release translation (PL, WIP)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'srw-z-translation/**'
+      - '!srw-z-translation/hd/**'
+      - '!srw-z-translation/kit/**'
+      - '!srw-z-translation/model/**'
+      - '!srw-z-translation/tests/**'
+      - '.github/workflows/release-z-pl.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'srw-z-translation/**'
+      - '!srw-z-translation/hd/**'
+      - '!srw-z-translation/kit/**'
+      - '!srw-z-translation/model/**'
+      - '.github/workflows/release-z-pl.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test translation tools (stdlib only, no pip)
+        working-directory: srw-z-translation
+        run: python -m unittest discover -s tests
+
+      - name: Build the PL patcher zip
+        id: kit
+        shell: bash
+        working-directory: srw-z-translation
+        run: |
+          set -euo pipefail
+          VERSION="$(python -c 'import sys; sys.path.insert(0, "tools"); import srwz_build; print(srwz_build.VERSION)')"
+          python tools/build_patcher_zip.py --out local/ci-release --version "$VERSION"
+          (
+            cd local/ci-release
+            ZIP="srw-z-translation-pl-v${VERSION}.zip"
+            test -f "$ZIP"
+            sha256sum "$ZIP" > SHA256SUMS.txt
+            sha256sum --check SHA256SUMS.txt
+          )
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Preserve the verified kit
+        uses: actions/upload-artifact@v4
+        with:
+          name: patcher-z-pl-${{ steps.kit.outputs.version }}
+          path: srw-z-translation/local/ci-release/*
+          if-no-files-found: error
+          retention-days: 30
+
+    outputs:
+      version: ${{ steps.kit.outputs.version }}
+
+  publish:
+    # Tylko scalenie do main (push). PR i ręczne dispatch tylko budują.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout (release notes live in the repository)
+        uses: actions/checkout@v4
+
+      - name: Download the verified kit (do not rebuild different assets)
+        uses: actions/download-artifact@v4
+        with:
+          name: patcher-z-pl-${{ needs.build.outputs.version }}
+          path: release
+
+      - name: Publish JP → PL (WIP)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="patch-z-pl-v${VERSION}-${GITHUB_SHA:0:8}"
+          ZIP="release/srw-z-translation-pl-v${VERSION}.zip"
+          test -f "$ZIP"
+          (cd release && sha256sum --check SHA256SUMS.txt)
+          sed "s/{WERSJA}/${VERSION}/g" srw-z-translation/docs/release-notes/README_GITHUB_PL.md > release/README.md
+          {
+            printf 'Źródło: `%s`\n\n' "${GITHUB_SHA}"
+            cat release/README.md
+          } > release-notes.md
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "SRW Z — tłumaczenie PL v${VERSION} (WIP)" --notes-file release-notes.md
+          fi
+          gh release upload "$TAG" "$ZIP" release/SHA256SUMS.txt release/README.md --clobber
+          gh release edit "$TAG" --draft=false --latest=false --notes-file release-notes.md

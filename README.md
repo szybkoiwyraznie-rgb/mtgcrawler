@@ -12,11 +12,14 @@ and tests.
 > files themselves stay on Drive or in ignored local storage. Not affiliated
 > with Bandai Namco.
 
-## Current project status (2026-12-30)
+## Current project status (2026-12-31)
 
 **SRW Z is the active project.** Its Japanese → Polish translator package is
 **v25** (204 scenes / 99,199 lines; 97,804 `PL:` slots, including the complete
-identified `MtV_ProS.BIN` narration). The HD track is the **only accepted
+identified `MtV_ProS.BIN` narration). The **accepted ISO patcher is the imported
+external v1.2 pipeline** (`srwz-patcher-v1.2.bundle` under
+`srw-z-translation/`; Play! test is the external agent's report, owner PCSX2
+check still pending). The HD track is the **only accepted
 external HD v1.4 implementation** imported under `srw-z-translation/hd/`
 (6,457 catalogue entries; corrected Real-ESRGAN Anime 6B D upscaling, including
 additional upscaling of artwork edges at joins with transparent backgrounds,
@@ -32,6 +35,8 @@ generated.
 Current details and validation boundaries:
 [`srw-z-translation/README.md`](srw-z-translation/README.md),
 [`srw-z-translation/docs/STATUS.md`](srw-z-translation/docs/STATUS.md),
+[`srw-z-translation/docs/PATCHER.md`](srw-z-translation/docs/PATCHER.md),
+[`srw-z-translation/docs/PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](srw-z-translation/docs/PATCHER_EXTERNAL_IMPORT_2026-12-31.md),
 [`srw-z-translation/docs/HD_ROADMAP.md`](srw-z-translation/docs/HD_ROADMAP.md),
 [`srw-z-translation/docs/HD_EXTERNAL_IMPORT_2026-12-30.md`](srw-z-translation/docs/HD_EXTERNAL_IMPORT_2026-12-30.md).
 
@@ -144,7 +149,7 @@ the full delivery record is
 |---|---|---|---|---|
 | [`srw-y-translation/`](srw-y-translation/) | SUPER ROBOT WARS Y (Steam `1909950`, PC build v1.4.0 + all DLC) | PC (Unity/IL2CPP) | Polish | **translation complete at 100 % (PL14)** — patch and reading edition delivered; only the owner's in-game check of PL14 remains; not the active SRW Z work target |
 | [`srw-oe-translation/`](srw-oe-translation/) | Super Robot Taisen: Operation Extend (`NPJH50521`, Japanese 1.08) | PSP | English, Polish | **complete (2026-10-26)** — EN kit v17; full Polish translation **v4.6**; further work only on owner bug reports from the game |
-| [`srw-z-translation/`](srw-z-translation/) | Super Robot Wars Z (`SLPS-25887`, original Japanese release) | PS2 | Polish | **active project** — translator package v25 plus the **only accepted external HD v1.4 path**; owner-reported Windows/PCSX2 game test passed; independent sandbox runtime and full-catalogue audit remain separate |
+| [`srw-z-translation/`](srw-z-translation/) | Super Robot Wars Z (`SLPS-25887`, original Japanese release) | PS2 | Polish | **active project** — translator package v25, imported **patcher v1.2**, plus the **only accepted external HD v1.4 path**; HD owner-reported Windows/PCSX2 game test passed; patcher Play! test is the external agent's report (owner PCSX2 still pending) |
 
 ## SRW Y — historical delivery notes (translation complete at 100 %)
 

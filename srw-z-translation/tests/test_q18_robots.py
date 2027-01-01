@@ -87,9 +87,9 @@ class EncodeMenuTests(unittest.TestCase):
         self.assertNotIn(b'=', out)
 
     def test_characters_without_a_glyph_fall_back_to_fullwidth(self):
-        out = robots.encode_menu('A:B')
+        out = robots.encode_menu('A<B')
         self.assertEqual(out[:1], b'A')
-        self.assertEqual(out[1:3], '：'.encode('cp932'))
+        self.assertEqual(out[1:3], '＜'.encode('cp932'))
 
     def test_kana_is_refused(self):
         with self.assertRaises(ValueError):
