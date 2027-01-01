@@ -32,6 +32,9 @@ class WorkflowContract(unittest.TestCase):
         self.assertNotIn('srw-y-translation', pl)
         self.assertNotIn('srw-oe-translation', hd_wf)
         self.assertNotIn('srw-y-translation', hd_wf)
+        self.assertNotIn('pip install', pl)
+        self.assertNotIn('pip install', hd_wf)
+        self.assertNotIn('test_srwz_hd', hd_wf)
 
     def test_publish_only_after_main_merge(self):
         for name in ('release-z-pl.yml', 'release-z-hd.yml'):

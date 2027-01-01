@@ -22,11 +22,8 @@ import or drive them.
 | `xbrz.py`, `xbrz_wrapper.cpp` | Historical xBRZ reference implementation; it is not a fallback in the fixed-D owner entry point. |
 | `gs_tables.py` | PCSX2 v2.9.144 GS swizzle/CLUT constants; provenance and GPL notices are in `THIRD_PARTY_NOTICES.md`. |
 
-Texture-pipeline tests are synthetic and live in `../tests/test_srwz_pipeline.py`;
-explicit metadata/coverage tests are in `../tests/test_srwz_extras.py`, and
-selected-D tests are in `../tests/test_srwz_realesrgan.py`. They require NumPy,
-Pillow and xxhash; xBRZ tests additionally require `g++` with C++17 support.
-Build artifacts and all game inputs remain under ignored `local/`.
+CI tests use only the standard library. Build artifacts and all game inputs
+remain under ignored `local/`.
 
 Owner-side kit sources (bat + patcher + Polish instructions) live in
 [`../kit/`](../kit/). The patcher verifies source extent hashes, patches
