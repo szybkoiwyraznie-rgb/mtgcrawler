@@ -63,11 +63,12 @@ class Czcionka(unittest.TestCase):
         self.assertIn(font.MENU['ó'], font.encode_pros('ó'))
         self.assertIn(font.MENU['Ś'], font.encode_pros('Ś'))
 
-    def test_hook_pen1_alokatora_slotow(self):
-        """Pen-1 blita (0x13AAE8) alokuje sloty cache glifów po 0x18/glyph.
-        Bez hooka ADV2 linie narracji po 42 glify przepalają 2 rzędy slotów
-        (rząd = 504) i cache wyczerpuje się w środku bloku: przerwanie
-        w połowie słowa, dopisywanie po czasie, góra kasowana skokami."""
+    def test_pen1_blita_stockowy(self):
+        """Pen-1 blita (0x13AAE8) zostaje stockowy: próba hooka ADV2 (v1.9)
+        zmasakrowała czcionki w scenach i scrollu (raport właściciela,
+        screenshot) — halving advance alokatora slotów rozjeżdża sampling
+        w naszym pipeline stamp/FHOOK. Do ponownej próby dopiero po analizie
+        pętli flush blita."""
         elf = PROJECT.parent / 'google_drive' / 'SLPS_258.87'
         if not elf.is_file():
             self.skipTest('brak SLPS_258.87')
@@ -81,9 +82,7 @@ class Czcionka(unittest.TestCase):
                     return of + va - v
             raise AssertionError(hex(va))
         w = struct.unpack_from('<I', out, off(0x13AAE8))[0]
-        self.assertEqual(w >> 26, 3)                                   # jal
-        self.assertEqual((w & 0x03FFFFFF) << 2, 0x78A070 + 0x440)      # do ADV2 w cave
-        self.assertEqual(struct.unpack_from('<I', out, off(0x13AAEC))[0], 0)  # delay nop
+        self.assertEqual(w, 0x24420018)   # stock: addiu v0, v0, 0x18 (bez hooka)
 
 
 class NarracjaPrologu(unittest.TestCase):

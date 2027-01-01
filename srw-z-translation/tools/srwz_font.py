@@ -413,11 +413,9 @@ def patch_elf(elf: bytes, log=lambda *_: None) -> bytes:
         raise AssertionError(hex(va))
 
     sadv, fhook, ihook, mhook = hw.CAVE + 0x540, hw.CAVE + 0x5C0, hw.CAVE + 0x600, hw.CAVE + 0x490
-    adv2 = hw.CAVE + 0x440   # wolny slot za bhookiem (patch_hwfont trzyma tu SADV)
     parts = ((hw.BHOOK, _bhook(hw, atlas_va), hw.CAVE + 0x440), (sadv, _sadv(hw, sadv), fhook),
              (fhook, _fhook(hw, fhook), ihook),
-             (ihook, _ihook(hw, ihook), atlas_va), (mhook, _mhook(hw, mhook), hw.CAVE + 0x530),
-             (adv2, _adv2(hw, adv2), mhook))
+             (ihook, _ihook(hw, ihook), atlas_va), (mhook, _mhook(hw, mhook), hw.CAVE + 0x530))
     for base, asm, limit in parts:
         code = asm.bytes_()
         assert base + len(code) <= limit, hex(base)
@@ -429,8 +427,10 @@ def patch_elf(elf: bytes, log=lambda *_: None) -> bytes:
     put(ITALIC_SITE, jal(2, ihook))
     put(hw.M_SITE, jal(2, mhook))
     put(hw.SADV_SITE, jal(3, sadv))
-    put(hw.ADV_SITE, jal(3, adv2))
-    put(hw.ADV_SITE2, bytes(4))
+    # ADV2 na pen-1 (0x13AAE8) celowo NIEinstalowany od v1.10: halving advance
+    # alokatora slotów rozjechał sampling glifów w naszym pipeline
+    # (screenshot właściciela: zmasakrowane czcionki w scenach i scrollu).
+    # Funkcja _adv2 zostaje jako materiał do ponownej analizy pętli flush.
     for ch in GLYPHS:                         # ASCII -> kod glifu; polskie litery pod znakami RESERVED
         key = RESERVED[PL.index(ch)] if ch in PL else ch
         if key < '\x7f' and (ch in PL or ch not in RESERVED):

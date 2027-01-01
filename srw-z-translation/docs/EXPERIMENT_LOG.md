@@ -1303,3 +1303,14 @@ na test właściciela w PCSX2** (prolog Randa, akapit 2 rekordu 2).
 Kodowanie narracji zostaje w v1.9 jak w v1.8 (MENU); jeśli scroll nadal
 będzie niedoskonały, kolejnym krokiem jest powrót do kodowania v1.7
 (ASCII) przy już poprawionym pen-1.
+
+**v1.9 odrzucone po teście właściciela (2027-01-01, screenshot):** hook ADV2
+na pen-1 zmasakrował czcionki w scenach (glify próbkowane z połówek cudzych
+komórek, łacina przemieszana ze znakami CJK), a w scrollu po dwóch akapitach
+wszystkie czcionki powiększyły się 2x i dalej linie wskakują w połowie
+ekranu. Halving advance alokatora slotów jest w naszym pipeline
+stamp/FHOOK nieprawidłowy mimo działania u upstream (ich glify to pełnoszerokie
+kody łacińskie ze stampowaniem destW=12 w BHOOK). **v1.10 wycofuje instalację
+ADV2** (funkcja `_adv2` zostaje w kodzie, niehookowana); przed ponowną próbą
+wymagana analiza pętli flush blita (0x13AA00–0x13AB90): jak pen-1, kopiowanie
+komórki do cache i FHOOK dzielą geometrię glifu w naszym układzie.
