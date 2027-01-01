@@ -30,7 +30,7 @@ import zkn                                                            # noqa: E4
 from srwz_font import EncodeError, encode_dialog, encode_menu, encode_pros, encode_quote, width  # noqa: E402
 from srwz_views import Views, brackets, newest, norm                          # noqa: E402
 
-VERSION = '1.5'
+VERSION = '1.6'
 JP = re.compile(r'[぀-ヿ一-鿿]')
 PRINTF = re.compile(rb'%[-0-9.l]*[a-zA-Z]')
 STAGE_BASE = 0x7566F0        # rekord sceny w RAM (nakładka 0x756700 minus 16 B nagłówka)
@@ -572,46 +572,140 @@ def build_mapname(blob, views, rep):
     return bytes(out)
 
 
-def _pros_layout(jp: bytes, pl: str) -> str:
-    """Puste wiersze i początek akapitu jako U+3000 — klip zjada kolumnę 0."""
-    try:
-        lead = jp.decode('cp932').startswith('\u3000')
-    except UnicodeDecodeError:
-        lead = True
-    out, prev_blank = [], True
-    for p in pl.split('\n'):
-        if not p.strip():
-            out.append('\u3000')
-            prev_blank = True
-            continue
-        if (prev_blank and lead) and not p.startswith('\u3000'):
-            p = '\u3000' + p
-        out.append(p)
-        prev_blank = False
-    return '\n'.join(out)
+IDSP = '\u3000'
+
+
+def _pros_slots(jp_fields):
+    """Miejsca linii JP w kolejności pól: (pole, budżet kolumn, wcięcie, pusta linia).
+
+    Budżet pola to szerokość jego najszerszej linii JP — szersza linia PL miękko
+    zawija się w widoku gry (patrz ``_pros_reflow``)."""
+    slots = []
+    for fi, jt in enumerate(jp_fields):
+        lines = jt.split('\n')
+        cap = max(cols(x) for x in lines)
+        for ln in lines:
+            slots.append((fi, cap, ln.startswith(IDSP), ln.strip(IDSP).strip() == ''))
+    return slots
+
+
+def _pros_reflow(pl, slots):
+    """Przełam polski tekst dokładnie na linie JP; None, gdy się nie mieści.
+
+    Widok prologu paginuje po znakach nowej linii: czeka na liczbę linii
+    oryginału, a linia szersza niż najszersza linia JP pola miękko się zawija,
+    dodając linię wyświetlenia. Oba odstępstwa rozsynchronizowują scroll —
+    tekst jedzie skokami zamiast płynnie, a nowe zdania pojawiają się w połowie
+    ekranu zamiast od dołu (upstream retro-trans/SRW-Z zweryfikował to na
+    płycie, łącznie z zawieszeniem gry przy złej liczbie linii). Dlatego:
+    dokładnie tyle linii co JP, każda w budżecie swojego pola, puste linie
+    i wcięcia U+3000 w pozycjach JP, łamanie o minimalnej szorstkości (DP)."""
+    words = pl.replace(IDSP, ' ').split()
+    texts = [s for s in slots if not s[3]]
+    n_lines, n_words = len(texts), len(words)
+    if not n_words:
+        return None
+    if n_words < n_lines:                     # mniej słów niż linii: po jednym na linię
+        fitted = [words[k] if k < n_words else '' for k in range(n_lines)]
+    else:
+        wl = [cols(w) for w in words]
+        pre = [0]
+        for w in wl:
+            pre.append(pre[-1] + w)
+        inf = float('inf')
+        dp = [[inf] * (n_words + 1) for _ in range(n_lines + 1)]
+        back = [[-1] * (n_words + 1) for _ in range(n_lines + 1)]
+        dp[0][0] = 0.0
+        for k in range(1, n_lines + 1):
+            room = texts[k - 1][1] - (2 if texts[k - 1][2] else 0)
+            for j in range(k, n_words + 1):
+                for i in range(k - 1, j):
+                    if dp[k - 1][i] == inf:
+                        continue
+                    w = pre[j] - pre[i] + (j - i - 1)
+                    if w > room:
+                        continue
+                    c = dp[k - 1][i] + (0.0 if k == n_lines else float(room - w) ** 2)
+                    if c < dp[k][j]:
+                        dp[k][j], back[k][j] = c, i
+        if dp[n_lines][n_words] == inf:
+            return None
+        fitted, j = [], n_words
+        for k in range(n_lines, 0, -1):
+            i = back[k][j]
+            fitted.append(' '.join(words[i:j]))
+            j = i
+        fitted.reverse()
+    out, it = [], iter(fitted)
+    for _, _, indent, blank in slots:
+        if blank:
+            out.append(IDSP)
+        else:
+            t = next(it)
+            out.append((IDSP + t) if indent and t else (t or IDSP))
+    return out
+
+
+def _pros_scroll(out, jp_lines, pl_lines):
+    """Podróż scrolla (``modi`` prop. 10) = -(linie*12 + wysokość ``clip``).
+
+    Wzór zweryfikowany na wszystkich polach ``scrl`` oryginału. Wartość jest
+    przepisywana tylko, gdy wzór zgadza się z JP — inaczej format różni się od
+    założonego i nie ruszamy nic."""
+    s = out.find(b'scrl')
+    if s < 0:
+        return
+    pos, m10 = s + 4, None
+    while (j := out.find(b'modi', pos)) >= 0:
+        if struct.unpack_from('<H', out, j + 4)[0] == 10:
+            m10 = j
+            break
+        pos = j + 4
+    if m10 is None:
+        return
+    c = out.find(b'clip', m10)
+    if c < 0:
+        return
+    clip_h = struct.unpack_from('<h', out, c + 10)[0]
+    if struct.unpack_from('<i', out, m10 + 10)[0] == -(jp_lines * 12 + clip_h):
+        struct.pack_into('<i', out, m10 + 10, -(pl_lines * 12 + clip_h))
 
 
 def build_pros(blob, views, rep):
-    """Narracja prologu: pola ``rawt`` i długość otaczającego ``text``."""
-    arc, by, n = Archive(blob), {}, 0
+    """Narracja prologu: pola ``rawt`` przełamane dokładnie jak JP, długości bloków
+    ``text`` i podróż scrolla przeliczone na nowe linie."""
+    arc = Archive(blob)
+    jp_texts = {}
+    for i, rec in enumerate(arc.recs):
+        lst, pos = [], 0
+        while (j := rec.find(b'rawt', pos)) >= 0:
+            size = struct.unpack_from('<I', rec, j + 4)[0]
+            lst.append(rec[j + 8:j + 8 + size].decode('cp932'))
+            pos = j + 8 + size
+        jp_texts[i] = lst
+    by, n = {}, 0
     for e in views.of('00_narracje_prologu.md'):
         src = e['meta'].get('źródło', '')
         rec = int(re.search(r'rekord BanLZ\s*(\d+)', src)[1])
         nums = [int(x) for x in re.findall(r'\d+', re.search(r'rawt\s*([\d,\s]+)', src)[1])]
-        rows = e['pl'].split('\n')
-        if len(rows) < len(nums):
-            rows = wrap(' '.join(rows), max(cols(t) for t in e['jp'].split('\n')))
-        per = -(-len(rows) // len(nums))
-        for i, f in enumerate(nums):
-            by[rec - 1, f] = '\n'.join(rows[i * per:(i + 1) * per])
+        slots = _pros_slots([jp_texts[rec - 1][f - 1] for f in nums])
+        fitted = _pros_reflow(e['pl'], slots)
+        if fitted is None:                    # nie mieści się: pole zostaje po japońsku
+            rep.setdefault('pros_nie_miesci', []).append(dict(rec=rec, pola=nums))
+            continue
+        for fi, f in enumerate(nums):
+            by[rec - 1, f] = '\n'.join(t for s, t in zip(slots, fitted) if s[0] == fi)
     for i, rec in enumerate(arc.recs):
         out, pos, f = bytearray(), 0, 0
         while (j := rec.find(b'rawt', pos)) >= 0:
             size, f = struct.unpack_from('<I', rec, j + 4)[0], f + 1
             d = rec[j + 8:j + 8 + size]
-            if (i, f) in by:
-                d = encode_pros(_pros_layout(d, by[i, f]))
+            seg = by.get((i, f))
+            if seg is not None and seg.count('\n') == d.decode('cp932').count('\n'):
+                d = encode_pros(seg)
                 n += 1
+            elif seg is not None:
+                rep.setdefault('pros_nie_miesci', []).append(dict(rec=i + 1, pola=[f]))
             delta = len(d) - size
             chunk = bytearray(rec[pos:j + 4])
             t = rec.rfind(b'text', pos, j)
@@ -627,6 +721,9 @@ def build_pros(blob, views, rep):
             if len(out) >= 60:
                 struct.pack_into('<I', out, 56,
                                  struct.unpack_from('<I', out, 56)[0] + len(out) - len(rec))
+        seg1 = by.get((i, 1))
+        if seg1 is not None and jp_texts[i]:
+            _pros_scroll(out, jp_texts[i][0].count('\n') + 1, seg1.count('\n') + 1)
         arc.new[i] = bytes(out)
     rep['liczby']['MTV_PROS'] = {'pola': n}
     return arc
@@ -782,7 +879,7 @@ def build(iso, plan_path, views_dir, out, report, log=print):
     views = Views(views_dir)
     plan = json.loads(Path(plan_path).read_text(encoding='utf-8'))['rows']
     rep = defaultdict(Counter, liczby={}, cytaty_bloki={}, **{k: [] for k in (
-        'sceny_nie_miesci', 'sceny_bez_wskaznika', 'cytaty_za_dlugie', 'streszczenia_za_dlugie', 'program_format', 'program_dluzsze', 'program_za_dlugie')})
+        'sceny_nie_miesci', 'sceny_bez_wskaznika', 'cytaty_za_dlugie', 'streszczenia_za_dlugie', 'program_format', 'program_dluzsze', 'program_za_dlugie', 'pros_nie_miesci')})
     elf = font.patch_elf(orig)
     log('[1/8] Czcionka z polskimi literami')
     m = {}
@@ -834,6 +931,7 @@ OPIS = {
     'cytaty_za_dlugie': 'kwestie bitewne pominięte jako za długie',
     'streszczenia_za_dlugie': 'streszczenia pominięte jako za długie',
     'program_format': 'napisy programu pominięte ze względu na bezpieczeństwo',
+    'pros_nie_miesci': 'pola narracji prologu zostawione po japońsku, bo polski tekst nie mieści się w liniach oryginału',
 }
 
 

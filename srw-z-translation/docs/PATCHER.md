@@ -1,7 +1,8 @@
 # Patcher i Czytanki SRW Z — jak to działa (2026-12-31)
 
-Wydanie **v1.5**: treść jak v1.2, czcionka DejaVu Sans Mono Bold, poprawiona
-narracja prologu (kody atlasu + długość bloku `text`/`scrl`). Czytanki osobno.
+Wydanie **v1.6**: treść jak v1.5, czcionka DejaVu Sans Mono Bold, narracja
+prologu przełamywana dokładnie jak oryginał (liczba linii i szerokość z JP)
+z przeliczoną podróżą scrolla — płynny wjazd od dołu ekranu. Czytanki osobno.
 
 To jest obowiązujący opis. Starsze próby (`tools/build_z_patch.py`, `tools/build_z_deliverable.py`,
 `tools/*_surface.py`, `tools/build_pl1_reading.py`) zostają w repo jako historia i nie są używane.
@@ -38,6 +39,15 @@ Zmierzone zasady, których złamanie psuje grę:
   dłuższy. Za długi typ krwi zawieszał ekran nazwiska bohatera. Wykrywa to `copied()`, krótsze wersje mają etykietę `[Skrót]`.
 - **Czytnik menu traktuje bajty 0x2E–0x3D jak kody sterujące.** Cyfry, kropka i dwukropek idą kodami 2-bajtowymi.
 - **Okno dialogu na mapie bitwy jest węższe:** 32 kolumny zamiast 34.
+- **Narracja prologu paginuje po znakach nowej linii.** Każde pole `rawt` musi mieć
+  dokładnie tyle linii co JP, a żadna linia PL nie może być szersza niż najszersza
+  linia JP tego pola (inaczej miękko się zawija). Builder przełamuje PL programowo
+  (`_pros_reflow`: DP o minimalnej szorstkości, puste linie i wcięcia U+3000 w pozycjach
+  JP), zostawia po japońsku pola, które się nie mieszczą (raport `pros_nie_miesci`),
+  i przelicza podróż scrolla `modi 10` = -(linie × 12 + wysokość `clip`). Sama zmiana
+  długości bloków `text`/`scrl` (v1.5) nie wystarczała: scroll jechał skokami, a nowe
+  zdania pojawiały się w połowie ekranu. Zasady zweryfikowane na płycie przez upstream
+  retro-trans/SRW-Z (`tools/patch_mtvpros.py`).
 
 Instrukcja krok po kroku dla nowej zwrotki: [`PRZEPIS.md`](PRZEPIS.md).
 

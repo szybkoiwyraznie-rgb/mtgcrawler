@@ -399,7 +399,7 @@ Linia `źródło:` jest tylko kontekstem. `limit:` podaje budżet bajtowy orygin
    JP: クーデターにより再編された新地球連邦政府は軍を派遣して暴徒を鎮圧するものの、人々の心の底に根付いた不安や恐怖までは取り除くことは出来なかった。
    PL: Nowa Federacja, odmieniona przez
    zamach stanu, stłumiła rozruchy wojskiem,
-   lecz strachu zakorzenionego w sercach
+   lecz strachu w sercach
    wyplenić nie zdołała.
 
 15. [Narracja prologu]

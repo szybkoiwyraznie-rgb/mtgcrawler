@@ -60,19 +60,31 @@ class Czcionka(unittest.TestCase):
 
 
 class NarracjaPrologu(unittest.TestCase):
-    def test_wciecie_ideograficzne(self):
-        jp = '　宇宙世紀。\n人類は。'.encode('cp932')
-        pl = build._pros_layout(jp, 'Era.\nLudzkość.')
-        self.assertTrue(pl.startswith('\u3000Era.'))
-        self.assertEqual(build._pros_layout(jp, 'Era.\n\nDalej.').split('\n')[1], '\u3000')
+    def test_przelamanie_dokladnie_jak_jp(self):
+        """Widok paginuje po nowych liniach: PL ma dokładnie linie JP (puste
+        i wcięte w tych samych pozycjach) i żadna linia nie przekracza
+        budżetu pola, bo szersza miękko się zawija i rozsynchronizowuje scroll."""
+        jp = '\u3000一二三四\n\u3000\n\u3000五六七八九'      # 3 linie, budżet 10 kolumn
+        out = build._pros_reflow('Ala ma kota', build._pros_slots([jp]))
+        self.assertIsNotNone(out)
+        self.assertEqual(len(out), 3)
+        self.assertEqual(out[1], '\u3000')                   # pusta linia JP = pusta linia PL
+        self.assertTrue(out[0].startswith('\u3000'))         # wcięcia w pozycjach JP
+        self.assertTrue(out[2].startswith('\u3000'))
+        self.assertTrue(all(build.cols(x) <= 10 for x in out))
+
+    def test_przelamanie_odrzuca_tekst_nie_mieszczacy_sie(self):
+        slots = build._pros_slots(['一二三'])                # jedna linia, budżet 6 kolumn
+        self.assertIsNone(build._pros_reflow('długie słowo które nie wejdzie', slots))
 
     def test_blok_text_rosnie_razem_z_rawt(self):
         path = PROJECT.parent / 'google_drive' / 'MtV_ProS.BIN'
         if not path.is_file():
             self.skipTest('brak MtV_ProS.BIN')
         from srwz_views import Views
-        arc = build.build_pros(path.read_bytes(), Views(PROJECT / 'translations' / 'pl3' / 'widoki'),
-                               {'liczby': {}})
+        rep = {'liczby': {}}
+        arc = build.build_pros(path.read_bytes(), Views(PROJECT / 'translations' / 'pl3' / 'widoki'), rep)
+        self.assertFalse(rep.get('pros_nie_miesci'))
         rec = arc.new[0]
         self.assertEqual(struct.unpack_from('<I', rec, 12)[0], len(rec) - 32)
         j = rec.find(b'rawt')
@@ -82,6 +94,28 @@ class NarracjaPrologu(unittest.TestCase):
         t = rec.rfind(b'text', 0, j)
         tend = t + 8 + struct.unpack_from('<I', rec, t + 4)[0]
         self.assertEqual(rec[tend:tend + 4], b'bgm_')
+        # Każde pole: dokładnie tyle linii PL co JP i żadna linia ponad budżet JP.
+        def fields(buf, decode):
+            out, pos = [], 0
+            while (k := buf.find(b'rawt', pos)) >= 0:
+                sz = struct.unpack_from('<I', buf, k + 4)[0]
+                out.append(decode(buf[k + 8:k + 8 + sz]))
+                pos = k + 8 + sz
+            return out
+        for orig, new in zip(arc.recs, [arc.new.get(i, r) for i, r in enumerate(arc.recs)]):
+            for jp, pl in zip(fields(orig, lambda b: b.decode('cp932')),
+                              fields(new, font.decode)):
+                self.assertEqual(pl.count('\n'), jp.count('\n'))
+                cap = max(build.cols(y) for y in jp.split('\n'))
+                self.assertTrue(all(build.cols(x) <= cap for x in pl.split('\n')))
+        # Podróż scrolla (modi 10) odpowiada liczbie linii PL i wysokości clipa.
+        s = rec.find(b'scrl')
+        m = rec.find(b'modi', s)
+        while struct.unpack_from('<H', rec, m + 4)[0] != 10:
+            m = rec.find(b'modi', m + 4)
+        clip_h = struct.unpack_from('<h', rec, rec.find(b'clip', m) + 10)[0]
+        pl_lines = font.decode(rec[j + 8:j + 8 + size]).count('\n') + 1
+        self.assertEqual(struct.unpack_from('<i', rec, m + 10)[0], -(pl_lines * 12 + clip_h))
 
 
 class Budowa(unittest.TestCase):

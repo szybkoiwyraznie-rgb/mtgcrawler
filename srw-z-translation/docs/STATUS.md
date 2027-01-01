@@ -6,8 +6,8 @@ separate completed translation project.
 
 ## Patcher i Czytanki — stan na 2026-12-31
 
-Obowiązująca ścieżka to patcher **v1.5** (DejaVu Sans Mono Bold, narracja
-prologu z kodami atlasu; baza to zaimportowany v1.2: `tools/srwz_build.py`,
+Obowiązująca ścieżka to patcher **v1.6** (DejaVu Sans Mono Bold, narracja
+prologu z kodami atlasu i przełamaniem dokładnie jak JP; baza to zaimportowany v1.2: `tools/srwz_build.py`,
 `tools/build_patcher_zip.py`, `tools/build_czytanki.py`).
 Bundel zgłasza test w emulatorze Play! od startu do początku drugiej misji Randa;
 **test właściciela w PCSX2 jeszcze przed nami.** Szczegóły: [`PATCHER.md`](PATCHER.md).
