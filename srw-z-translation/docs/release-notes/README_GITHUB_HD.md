@@ -1,4 +1,4 @@
-# Super Robot Wars Z — upscaler 4K (HD)
+# Super Robot Wars Z — upscaler 4K (HD) / 4K (HD) upscaler
 
 ## Co to jest
 
@@ -8,7 +8,7 @@ jako `textures\SLPS-25887\replacements\`. **Nie zawiera** ISO ani gotowego zesta
 tysięcy tekstur.
 
 W `paczka_startowa` są tylko **6 unikalnych** tekstur ze zrzutów, których upscaler
-nie wyprodukuje. Nie ma `podglad/` ani zdublowanych portretów/mechów.
+nie wyprodukuje.
 
 ## Zaawansowanie
 
@@ -31,3 +31,37 @@ ilustracji prologu (`MTV_PROP` / `MTV_ITEM`).
 Potrzebny 64-bitowy **Python 3.10+**; biblioteki dociągają się same.
 Można przerwać (Ctrl+C) i wznowić. Nie zapisuj wyniku w OneDrive.
 Szczegóły: `CZYTAJ_TO.txt` w paczce.
+
+---
+
+## What this is
+
+A **4K / HD** tool for **Super Robot Wars Z** textures (PS2, `SLPS-25887`) for PCSX2.
+It takes **your own** ISO, generates sharp replacements (Real-ESRGAN Anime 6B) and
+saves them as `textures\SLPS-25887\replacements\`. It **does not include** the ISO
+or a ready-made set of thousands of textures.
+
+The `paczka_startowa` folder contains only **6 unique** textures from dumps that
+the upscaler will not produce.
+
+## How complete
+
+The accepted **HD v1.4** implementation: a **6,457**-entry catalogue (cut-ins, UI,
+backgrounds, portraits, mechs, battle). The GPU via Vulkan is selected
+automatically when it is faster than the CPU.
+
+It does not cover the dialogue font, dialogue backgrounds, small 128×128 portraits,
+or prologue illustrations (`MTV_PROP` / `MTV_ITEM`).
+
+## How to run
+
+1. Unzip the ZIP. Enter the `SRW_Z_HD` folder.
+2. (Test) Copy `paczka_startowa` to `textures\SLPS-25887\replacements\` and enable
+   **Load Textures** in PCSX2.
+3. Double-click `URUCHOM_HD.bat`, pick your own ISO, then the same `replacements` folder.
+4. `TYLKO_PORTRETY_I_MECHY.bat` processes only those two categories;
+   `EFEKTY_ZE_ZRZUTOW.bat` is optional.
+
+Requires 64-bit **Python 3.10+**; libraries are downloaded automatically.
+You can interrupt (Ctrl+C) and resume. Do not save the output to OneDrive.
+Details: `CZYTAJ_TO.txt` inside the package.

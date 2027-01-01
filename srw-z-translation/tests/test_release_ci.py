@@ -56,10 +56,16 @@ class WorkflowContract(unittest.TestCase):
         hd_md = (PROJECT / 'docs/release-notes/README_GITHUB_HD.md').read_text(encoding='utf-8')
         for text, keys in (
             (pl, ('Co to jest', 'Zaawansowanie', 'Jak odpalić', 'WIP')),
-            (hd_md, ('Co to jest', 'Zaawansowanie', 'Jak odpalić', '4K')),
+            # HD description is bilingual: Polish first, then English.
+            (hd_md, ('Co to jest', 'Zaawansowanie', 'Jak odpalić',
+                     'What this is', 'How complete', 'How to run', '4K')),
         ):
             for key in keys:
                 self.assertIn(key, text)
+        # Must not mention removed internal folders (e.g. podglad/)
+        # or duplicated textures.
+        self.assertNotIn('podglad', hd_md)
+        self.assertNotIn('zdublowanych', hd_md)
 
 
 class HdZip(unittest.TestCase):
