@@ -1161,3 +1161,58 @@ wciągnięte fast-forwardem na gałąź sesji (PR #54).
 **Granice runtime:** test Play! z paczki to raport zewnętrznego agenta, nie
 właściciela i nie niezależna walidacja sandboxowa. PCSX2 nadal niepotwierdzone.
 Szczegóły: `PATCHER_EXTERNAL_IMPORT_2026-12-31.md`.
+
+## 2027-01-01 — scroll narracji (MtV_ProS) nadal szarpie w PCSX2 właściciela (patcher v1.6)
+
+**Raport właściciela (owner-reported, PCSX2):** po zainstalowaniu paczki 1.6
+scrollowany tekst narracji nadal jedzie małymi skokami („jak po ząbkach”), a
+nowe zdania pojawiają się w połowie ekranu zamiast od dołu. Obie wcześniejsze
+poprawki (v1.5: długości bloków `text`/`scrl`; v1.6: przełamanie dokładnie jak
+JP + przeliczenie podróży scrolla) nie dały efektu. Brak niezależnego testu
+sandboxowego (brak emulatora PCSX2/Play! w sandboxie); wnioski poniżej są
+z pomiarów na plikach gry i kodu patchera.
+
+**Potwierdzone (pomiar na prawdziwym `MtV_ProS.BIN` z Drive, id
+`1GPwalTnBR8bJ-TpTFeQMT1UwEMG4k1UF`, 9 056 B, SHA-256 zgodny z §31 LIMITY):**
+
+- Scrollowane rekordy to 1, 2, 4, 5, 6, 8 (po jednym polu `rawt` i jednym
+  chunksi `scrl`); rekordy 3, 7, 9–12 nie mają `scrl` (paginowane ekrany).
+- Blok `scrl` zawiera `modi` prop. 4 (param. 128), `modi` prop. 10 (podróż,
+  i32 @+10), `clip` (i16 x=−252, y=−h/2, w, h) oraz — w rec. 1, 2, 8 — parę
+  `actv`+`modi` 8/9. Wzór podróży z v1.6 `-(linie*12 + clip_h)` zgadza się
+  z oryginałem JP we wszystkich 6 rekordach (np. rec1: 46 linii, clip_h=168,
+  modi10=−720).
+- **Poprawka scrolla z v1.6 jest konstrukcyjnie no-op:** `_pros_reflow`
+  zachowuje dokładnie liczbę linii JP, więc `_pros_scroll` przepisuje tę samą
+  wartość, którą przed chwilą sprawdził. To tłumaczy brak efektu tej części.
+- Wewnątrz rozpakowanego rekordu nie ma pól z bezwzględnymi offsetami do
+  chunków po `rawt` (przeszukanie wartości u16/u32 = offsety `text`/`rawt`/
+  `scrl`/`clip`/koniec rekordu: trafia tylko samo pole długości `rawt`).
+  Patcher zmienia w rekordzie poza payloadem `rawt` tylko: długość bloku
+  `text`, pola +12/+16 (=długość−32) i pole vpro +56 (+= delta). Ogon od
+  `scrl` do końca rekordu jest bajtowo identyczny z JP.
+- PL w v1.6 jest kodowane wyłącznie 2-bajtowymi kodami MENU atlasu
+  (`encode_pros`), więc pola rekordów rosną (rec1: 1489→2692 B, rekord
+  1824→3027 B po rozpakowaniu; cały plik 9056→10640 B skompresowany).
+  Liczba linii i szerokości wg `cols()` mieszczą się w budżetach JP
+  (rec1 max 39/42), więc wg modelu zespołu v1.6 soft-wrap nie powinno być.
+
+**Hipotezy (niepotwierdzone pomiarem w emulatorze):**
+
+1. Model szerokości z v1.6 nie odpowiada temu, jak viewer `vpro` mierzy
+   tekst: upstream retro-trans (ich `patch_mtvpros.py`, przetestowane)
+   koduje narrację EN jako ASCII 1-bajtowe (litery), pełnoszerokie
+   `.`/`0–9:;<=>` (0x2E–0x3D) i liczy kolumny: ASCII=1, >0x7F=2. Nasz
+   patcher nie instaluje hooka pen-1 advance (ADV2 z `patch_hwfont.py`),
+   więc nie wiadomo, czy measure viewera liczy nasze kody MENU po 12 px
+   czy po pełnej szerokości — soft-wrap co drugiej linii dałby dokładnie
+   objawy właściciela (skoki przy przewijaniu, zdania w połowie ekranu).
+2. Rozmiar rekordu i przesunięcie chunksi `scrl` (upstream świadomie trzyma
+   bajtowy rozmiar pól i offsety rekordu, dopełniając spacjami; ich
+   wcześniejsze wersje z przesunięciami zawieszały grę).
+
+**Plan (v1.7, do sprawdzenia przez właściciela w PCSX2):** przejść na
+kodowanie upstream dla narracji (ASCII 1 B, polskie litery kodami MENU,
+0x2E–0x3D pełnoszerokie), dopełniać każde pole spacjami do oryginalnego
+rozmiaru bajtowego (nie mieści się → pole zostaje po japońsku), budżet linii
+liczyć modelem upstream. Rekordy zachowują wtedy rozmiary JP.
