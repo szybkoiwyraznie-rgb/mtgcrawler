@@ -1420,3 +1420,56 @@ Drive id `1hdFg9djaP4RmiQmuWI0rHBhuFFK6Cf8Z`, 4 228 668 B, SHA-256
 `5815b9e2d237543c821dca26b574e6b20b69ad398e681504db006533c6d6e638`; odczyt
 zwrotny z Drive bajt w bajt zgodny z buildem sandboxowym. Zbudowana lokalnie
 (`python tools/build_patcher_zip.py`); plik jest w ignorowanym `build/release/`.
+
+## 2027-01-02 (cd.) — test właściciela v1.13: regresja `$at` usunięta, scroll narracji nadal zły
+
+**Raport właściciela (owner-reported, PCSX2, patcher v1.13):** czcionki i tekst
+poprawne (brak śladów regresji `$at`), ale scroll narracji prologu (rekord 2)
+bez zmian: wersy dopisują się coraz wyżej na ekranie, a u góry znikają
+wersami zamiast wjeżdżać/wypadać przez mgłę. Dwa screeny (zał. w rozmowie):
+1. od linii 1 („Era, w której…”) do ucięcia w środku wyrazu — 5 linii, ostatnia
+   urwana na „lecz zawsze tworzyli coś od **n**”;
+2. od linii 11 („Resztą ziem…”) do ucięcia na „…jego wróg, **Rewolu**” — też
+   5 linii.
+
+**Wniosek z pomiaru (sandbox, dane gry + piksele screenów):**
+- Hipoteza „koszt stempla glifu w `_bhook`” (v1.12/v1.13) **obalona** — cache
+  stempli nie zmienił zachowania scrolla.
+- Rysowanie pola urywa się **na granicy znaku, nie piksela**: ostatni znak
+  („n”, „u”) jest w pełni narysowany, po nim nic — to licznik znaków, nie
+  obcięcie prostokątem `clip`.
+- Liczba znaków od pierwszej widocznej linii do końca narysowanego tekstu jest
+  **identyczna na obu screenach**: po **168 slotów glifów** (2-bajtowe kody
+  MENU, spacje 0x20, bez wcięcia U+3000 i bez LF) = 139 slotów czterech
+  pełnych linii + 29 slotów piątej (w 1. screenie 4×[36,38,32,33] + 29,
+  w 2. 4×[34,33,35,37] + 29). W tokenach (z wcięciem i spacjami) po 170.
+  Czyli frontier = stała liczba znaków **od górnej linii widocznego okna**,
+  niezależnie od tego, którą linię pola okno pokazuje (1–5 albo 11–15).
+- Gęstość tekstu w polu rekord 2, `rawt` 1 (`MtV_ProS.BIN`, 24 linie JP):
+  JP 393 znaki (≈16,4/linia), PL 756 znaków (≈31,5/linia; 661 glifów bez
+  spacji; 747 slotów, 779 tokenów). Okno `clip` ma `h=168 px` = 7 linii × 24 px.
+- **168 znaków w JP to ≈10,2 linii** — więcej niż 7 linii okna, więc w
+  oryginale frontier jest zawsze poniżej dolnej krawędzi okna i nikt go nie
+  widzi. **W PL 168 znaków to ≈5,3 linii** — frontier wpada w środek okna,
+  dlatego widać cięcie w 5. linii, a w miarę przewijania „dopisuje się” ono
+  coraz wyżej (licznik liczy się od górnej linii okna, a okno przesuwa się po
+  tekście razem ze scroll-em).
+- To tłumaczy, dlaczego v1.7 (kodowanie ASCII) było „dużo gorsze” (jeszcze
+  krótsze glify → jeszcze więcej znaków na linię), a v1.11/v1.12/v1.13 nie
+  mogły pomóc: żadna z tych zmian nie dotyczyła gęstości znaków w polu.
+
+**Konsekwencja (do decyzji, jeszcze nierozstrzygnięta):** żeby frontier zszedł
+poniżej dolnej krawędzi okna przy 24 liniach, linie muszą mieć ≤24 znaki
+(168/7), czyli ~576 znaków na pole — obecny przekład ma 661 glifów/756 znaków.
+Alternatywy: (a) znaleźć i podnieść stałą limitu w kodzie widza (kod w ELF jest
+głównie MMI/VU — capstone dekoduje go wiarygodnie tylko fragmentami; szukany
+licznik 168/174 nie znalazł się w prostym przeszukaniu stałych w okolicach
+`0x13A000–0x13C000`, `0x220000–0x226000`, `0x205000–0x20B000`);
+(b) skrócić przekład pól narracji do budżetu ~24 znaków/linia przy 24 liniach
+(decyzja/tłumaczenie po stronie właściciela); (c) sprawdzić, czy widz dopuszcza
+inną liczbę linii niż JP (niezalecane bez testu — notatki upstream mówią
+o zawieszeniu gry przy złej liczbie linii).
+
+**Granice:** wszystkie wnioski pochodzą z pomiaru danych gry i dwóch screenów
+właściciela; nie ma ich potwierdzenia w emulatorze po stronie sandboxu.
+Nie zbudowano nowej paczki — v1.13 nadal jest wersją bieżącą.
