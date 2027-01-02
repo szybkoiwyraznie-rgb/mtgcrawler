@@ -1,12 +1,21 @@
 # Patcher i Czytanki SRW Z — jak to działa (2026-12-31)
 
-Wydanie **v1.12**: treść jak v1.10/v1.8 + hooki flip/wrap cache glifów blita (test hipotezy scrolla po dwóch akapitach); v1.9 odrzucona — psuła czcionki (skrócone rec7 i rec11 pola 1–2, wszystkie
-28 pól po polsku), czcionka DejaVu Sans Mono Bold, narracja prologu kodowana
-kodami MENU (jak v1.6) **plus hook ADV2 na pen-1 blita** — alokator slotów
-cache glifów dostaje advance 12 dla naszych glifów zamiast stockowych 24,
-więc długie linie narracji nie wyczerpują cache w środku bloku (zatrzymania
-w połowie słowa, dopisywanie po czasie, kasowanie góry — objawy zgłoszone
-przez właściciela). Czytanki osobno.
+Wydanie **v1.13**: treść jak v1.12 (DejaVu Sans Mono Bold, narracja prologu
+kodami MENU jak v1.6/v1.8, wszystkie 28 pól po polsku po skróceniu rec7 i
+rec11, hooki flip/wrap cache glifów blita z v1.11, cache stempli w `_bhook`
+z v1.12) **plus poprawka `$at` w `_bhook`**: kod blita po powrocie z hooka
+czyta pióro spod `$at` (`0x13AB70: lh a0, 0x30(at)`, bazę ustawia
+`lui at, 0x7000` z `0x13AB44`), a nowy kod cache stempli z v1.12 używał `$at`
+jako rejestru pomocniczego i zostawiał w nim 2. Wykryte emulacją MIPS
+(unicorn) w sandboxie, nie w emulatorze gry: v1.13 przywraca
+`lui at, 0x7000` w slocie opóźnienia `jr ra`. Wersja v1.12 nigdy nie była
+testowana przez właściciela w PCSX2. Czytanki osobno.
+
+Historia: v1.9 (hook ADV2 na pen-1 blita) odrzucona przez właściciela —
+zmasakrowane czcionki na screenshocie; v1.10 cofa ADV2, v1.11 dodaje
+flip/wrap cache (czcionki wróciły, scroll nadal zły), v1.12 dodaje cache
+stempli (hipoteza kosztu stempla). Objawy scrolla i kolejne próby opisuje
+`EXPERIMENT_LOG.md`.
 
 To jest obowiązujący opis. Starsze próby (`tools/build_z_patch.py`, `tools/build_z_deliverable.py`,
 `tools/*_surface.py`, `tools/build_pl1_reading.py`) zostają w repo jako historia i nie są używane.

@@ -141,6 +141,56 @@ class Czcionka(unittest.TestCase):
         mhook = font._mhook(hw, hw.CAVE + 0x490).bytes_()
         self.assertLessEqual(hw.CAVE + 0x490 + len(mhook), maska)   # maska za mhookiem
 
+    def test_bhook_przywraca_at(self):
+        """v1.13: _bhook musi oddać $at = 0x70000000.
+
+        Kod blita po powrocie z BHOOK czyta pióro spod $at: 0x13AB70
+        ``lh a0, 0x30(at)`` (bazę ustawia ``lui at, 0x7000`` z 0x13AB44).
+        Cache stempli z v1.12 używa $at jako rejestru pomocniczego (Asm nie ma
+        sllv) i zostawiał w nim 2 — gra czytałaby wtedy pióro z 0x32 zamiast
+        z 0x70000030. Wykryte emulacją MIPS; v1.12 nigdy nie była testowana
+        przez właściciela w PCSX2.
+        """
+        hw = font._load('patch_hwfont')
+        code = font._bhook(hw, hw.CAVE + 0x640).bytes_()
+        words = [struct.unpack_from('<I', code, i)[0] for i in range(0, len(code), 4)]
+        # $at jest w ogóle używany (maska stempli) — czyli przywrócenie ma sens
+        self.assertTrue(any(((w >> 26) == 0x0F) and ((w >> 16) & 31) == 1 for w in words))
+        # koniec wspólnej ścieżki: jr ra ; lui at, 0x7000 (delay slot)
+        jr = (0 << 26) | (31 << 21) | (0 << 16) | (0 << 11) | (0 << 6) | 8
+        lui_at = (0x0F << 26) | (0 << 21) | (1 << 16) | 0x7000
+        end = len(words) - 2
+        self.assertEqual(words[end], jr)
+        self.assertEqual(words[end + 1], lui_at)
+
+    def test_bhook_at_emulacja(self):
+        """Ta sama umowa sprawdzona emulacją MIPS (unicorn, jeśli zainstalowany)."""
+        try:
+            from unicorn import Uc, UC_ARCH_MIPS, UC_MODE_MIPS32, UC_MODE_LITTLE_ENDIAN, UcError
+            from unicorn.mips_const import (UC_MIPS_REG_AT, UC_MIPS_REG_S0, UC_MIPS_REG_S1,
+                                            UC_MIPS_REG_SP, UC_MIPS_REG_RA)
+        except ImportError:
+            self.skipTest('brak modułu unicorn')
+        hw = font._load('patch_hwfont')
+        code = font._bhook(hw, hw.CAVE + 0x640).bytes_()
+        code_addr, stack, scratch, fontdata, espad = 0x100000, 0x7FFF0000, 0x70000000, 0x20000000, 0x30000000
+        for glyph in (hw.HW_BASE + 1, 0x8640, 0x824F):        # litera, spacja, znak obcy
+            mu = Uc(UC_ARCH_MIPS, UC_MODE_MIPS32 + UC_MODE_LITTLE_ENDIAN)
+            mu.mem_map(code_addr, 0x10000); mu.mem_write(code_addr, code)
+            mu.mem_map(stack - 0x10000, 0x20000); mu.reg_write(UC_MIPS_REG_SP, stack)
+            mu.mem_map(scratch, 0x10000)
+            mu.mem_write(scratch + 0x60, struct.pack('<H', glyph))
+            mu.mem_write(scratch + 0x2c, struct.pack('<h', 40))
+            mu.mem_map(fontdata, 0x200000)
+            mu.mem_map(hw.FONTPTR & ~0xFFF, 0x1000)
+            mu.mem_write(hw.FONTPTR, struct.pack('<I', fontdata))
+            mu.mem_map(espad, 0x2000); mu.mem_map(hw.CAVE & ~0xFFF, 0x4000)
+            mu.mem_map(0x0, 0x10000); mu.mem_map(0x1F0000, 0x1000)
+            mu.reg_write(UC_MIPS_REG_S0, espad); mu.reg_write(UC_MIPS_REG_S1, espad + 0x100)
+            mu.reg_write(UC_MIPS_REG_AT, 0x70000000); mu.reg_write(UC_MIPS_REG_RA, 0x1F0000)
+            mu.emu_start(code_addr, 0x1F0000, count=5000000)
+            self.assertEqual(mu.reg_read(UC_MIPS_REG_AT), 0x70000000, hex(glyph))
+
 
 class NarracjaPrologu(unittest.TestCase):
     def test_przelamanie_dokladnie_jak_jp(self):

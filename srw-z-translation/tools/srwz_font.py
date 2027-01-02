@@ -300,7 +300,12 @@ def _bhook(hw, atlas):
     a.lb('t1', 0x50, 's1'); a.sb('t1', 0x1c, 's0')
     a.sb('zero', 0x13, 's0')
     a.label('koniec')
-    a.jr('ra'); a.nop()
+    # Kod blita po powrocie czyta pióro spod $at: 0x13AB70 ``lh a0, 0x30(at)``
+    # (bazę scratchpada ustawia ``lui at, 0x7000`` z 0x13AB44). Cache stempli
+    # używa $at jako rejestru pomocniczego (Asm nie ma sllv), więc na wyjściu
+    # musi je przywrócić — inaczej gra czyta z 0x32 zamiast 0x70000030
+    # (wykryte emulacją MIPS: v1.12 zostawiało $at = 2).
+    a.jr('ra'); a.lui('at', 0x7000)
     return a
 
 

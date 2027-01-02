@@ -1372,3 +1372,45 @@ kompozyty jak v1.9. Testy 166 OK (skipped=2). **Czeka na test właściciela
 w PCSX2 (prolog Randa, rekord 2): jeśli linie pojawiają się płynnie spod
 dołu ekranu — hipoteza kosztu stempla potwierdzona; jeśli bez zmian,
 kolejny trop to koszt kopii SIMD / przerysowań sprite'a, nie geometria.**
+
+## 2027-01-02 — sandboxowa kontrola v1.12: regresja `$at` w `_bhook`, v1.13 ją naprawia
+
+**Kontekst:** sesja 2026-12-31/2027-01-01 (PR #56, gałąź zamknięta bez
+merge'a) doprowadziła patcher do v1.12 i zostawiła go z otwartym pytaniem do
+właściciela (test w PCSX2). W tej sesji praca została odzyskana fast-forwardem
+na gałąź sesji (PR #58); `main` nadal stoi na v1.6.
+
+**Potwierdzone (sandbox, emulacja MIPS — unicorn 2.1.4 w `/tmp/venv`, poza
+repo):** `_bhook` w v1.12 używa `$at` jako rejestru pomocniczego (maska
+stempli: `lui at,0x504C` / `ori at,0x4D31`, `lbu at,0(t9)`, `addiu at,0x7`,
+`subu at,at,t5`, `srlv at,t5,at`) i **nie przywraca go na wyjściu**. Kod gry
+po powrocie z hooka czyta pióro spod `$at`:
+
+- `0x13AB44: lui at, 0x7000` (baza scratchpada przed hookiem),
+- `0x13AB68/6C: B_S1/B_S2` → `jalx BHOOK` (hook),
+- `0x13AB70: lh a0, 0x30(at)` — pierwsza instrukcja po powrocie, czyta
+  źródłowe pióro Y.
+
+Emulacja v1.12: po powrocie `$at = 0x2` (ścieżka listowa, w tym cache-hit),
+`0x70000000` tylko na ścieżce SPACE i „obcy”. Gra czytałaby więc pióro
+z adresu `0x32` zamiast `0x70000030`. Emulacja v1.11 (przed v1.12) daje
+`$at = 0x70000000` na wszystkich ścieżkach — regresję wprowadził dopiero
+commit v1.12 (`731f342`). Testy statyczne z v1.12 tego nie łapały, bo
+sprawdzały tylko obecność sentynka i maski, nie kontrakt rejestru `$at`.
+
+**Poprawka (v1.13):** `_bhook` kończy się `jr ra ; lui at, 0x7000` (slot
+opóźnienia). Emulacja po poprawce: `$at = 0x70000000` na ścieżce listowej,
+SPACE, „obcy” i cache-hit. Kod rośnie o 1 instrukcję: `BHOOK` 524→528 B,
+bloki flip/wrap przesuwają się o 4 B (koniec wrap 0x78A4C8, wciąż przed
+`mhook` 0x78A500), maska `CAVE+0x508` bez zmian.
+
+**Testy:** nowe `test_bhook_przywraca_at` (statyczny: koniec `_bhook` to
+`jr ra ; lui at,0x7000`; `$at` jest w hooku używany) i `test_bhook_at_emulacja`
+(unicorn, pomijany gdy modułu nie ma). Pełny zestaw: **168 testów OK**
+(bez unicorna 3 pominięte, w `/tmp/venv` 2 pominięte).
+
+**Granice:** to weryfikacja w sandboxie (emulacja pojedynczego hooka, nie
+całego blita ani gry); v1.13 nadal **czeka na test właściciela w PCSX2**.
+Poprawka `$at` usuwa regresję v1.12; nie jest jeszcze potwierdzone, czy
+sama hipoteza kosztu stempla (cache stempli) naprawia scroll narracji —
+to rozstrzyga dopiero test w grze.

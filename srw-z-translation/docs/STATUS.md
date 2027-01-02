@@ -4,9 +4,9 @@
 historical and has been superseded. SRW Z is the active project; SRW Y is a
 separate completed translation project.
 
-## Patcher i Czytanki — stan na 2027-01-01
+## Patcher i Czytanki — stan na 2027-01-02
 
-Obowiązująca ścieżka to patcher **v1.12** (DejaVu Sans Mono Bold; narracja
+Obowiązująca ścieżka to patcher **v1.13** (DejaVu Sans Mono Bold; narracja
 prologu kodowana kodami MENU jak v1.6/v1.8, wszystkie 28 pól po polsku po
 skróceniu rec7 i rec11; baza to zaimportowany v1.2: `tools/srwz_build.py`,
 `tools/build_patcher_zip.py`, `tools/build_czytanki.py`).
@@ -21,7 +21,12 @@ opóźnieniem) — hipoteza flipu odrzucona jako przyczyna. Analiza ELF
 wykazała: viewer nie paginuje (rysuje całe pole przy budowie sprite'a,
 scroll = animacja `modi`), a _bhook stemplował kształt każdego glifu przy
 każdym renderze. v1.12 dodaje cache stempli w _bhook (każdy kształt raz);
-**czeka na test właściciela w PCSX2** (patrz `EXPERIMENT_LOG.md`).
+**v1.12 nie była testowana przez właściciela, a sandboxowa kontrola wykryła
+w niej regresję**: kod blita po powrocie z BHOOK czyta pióro spod `$at`
+(`0x13AB70: lh a0, 0x30(at)`), a cache stempli używał `$at` i zostawiał 2.
+**v1.13 przywraca `lui at, 0x7000` na wyjściu z `_bhook`** (potwierdzone
+emulacją MIPS w sandboxie: `$at = 0x70000000` na wszystkich ścieżkach).
+**v1.13 czeka na test właściciela w PCSX2** (patrz `EXPERIMENT_LOG.md`).
 Bundel zgłasza test w emulatorze Play! od startu do początku drugiej misji Randa;
 szczegóły: [`PATCHER.md`](PATCHER.md).
 Pokwitowanie importu z Drive: [`PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](PATCHER_EXTERNAL_IMPORT_2026-12-31.md)
