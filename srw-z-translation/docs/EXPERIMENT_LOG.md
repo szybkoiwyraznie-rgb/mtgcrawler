@@ -1480,3 +1480,10 @@ tyle, ile wynosi zmierzony frontier w slotach (168). Rekordy 4/5/6 mają
 slotów, to w rekordzie 4 tekst PL powinien się urwać po ~48 slotach (≈1,2
 linii) — to da się sprawdzić jednym testem w PCSX2 bez nowej paczki (ten sam
 v1.13): wejść w prolog do rekordu 4 i zobaczyć, po ilu znakach urywa się tekst.
+
+**Dodatkowa obserwacja z raportu właściciela (v1.13):** „tekst nie wsuwa się
+w mgłę na górze, tylko znika wersami na krawędzi górnej”. Czcionki w v1.13 są
+dobre (brak regresji), więc to nie jest zepsuty sampling — to skutek tego
+samego limitu: górna krawędź okna `clip` ucina wers w jednej linii (brak
+strefy wygaszania w danych rekordu), a wersy wchodzą od razu w całości, bo
+frontier i tak jest w środku okna.
