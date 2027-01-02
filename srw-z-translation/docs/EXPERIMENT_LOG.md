@@ -1473,3 +1473,10 @@ o zawieszeniu gry przy złej liczbie linii).
 **Granice:** wszystkie wnioski pochodzą z pomiaru danych gry i dwóch screenów
 właściciela; nie ma ich potwierdzenia w emulatorze po stronie sandboxu.
 Nie zbudowano nowej paczki — v1.13 nadal jest wersją bieżącą.
+
+**Trop liczbowy (niewyjaśniony):** `clip` rekordu 2 ma `h=168 px` — dokładnie
+tyle, ile wynosi zmierzony frontier w slotach (168). Rekordy 4/5/6 mają
+`clip h=48/48/60` px (2 linie okna). Jeśli limit to `clip_h` użyte jako liczba
+slotów, to w rekordzie 4 tekst PL powinien się urwać po ~48 slotach (≈1,2
+linii) — to da się sprawdzić jednym testem w PCSX2 bez nowej paczki (ten sam
+v1.13): wejść w prolog do rekordu 4 i zobaczyć, po ilu znakach urywa się tekst.
