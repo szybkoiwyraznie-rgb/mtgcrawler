@@ -40,6 +40,10 @@ GLYPHS = PUNCT + '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
 CODE = {ch: bytes(divmod(HW_BASE + i, 256)) for i, ch in enumerate(GLYPHS)}
 MENU = {ch: bytes(divmod(HW_BASE + 96 + i, 256)) for i, ch in enumerate(GLYPHS)}
 ITALIC_SITE = 0x13AE5C       # pismo pochyłe ma osobną ścieżkę rysowania
+FLIP_SITE = 0x13AAB4         # decyzja strony cache blita (SLOT_Y < 0xF0)
+FLIP_BACK = 0x13AAE0
+WRAP_SITE = 0x13AA2C         # test wyczerpania cache blita (SLOT_Y < 0x1E0)
+WRAP_BACK = 0x13AA68
 SPACE = 0x8640               # odstęp w menu: pusty rząd, nic nie rysuje
 THIN = '\u2009'             # węższy odstęp w dialogach (11 zamiast 13 px)
 DIALOG_PL = {p: r.encode() for p, r in zip(PL, RESERVED)}
@@ -117,12 +121,23 @@ def encode_quote(text: str) -> bytes:
 
 
 def encode_pros(text: str) -> bytes:
-    """Narracja prologu (MtV_ProS, czcionka ~24 px).
+    """Narracja prologu (MtV_ProS, viewer vpro) — kodowanie MENU (jak v1.6).
 
-    Oryginał ma wyłącznie znaki pełnej szerokości (``Ｄｒ．``, nie ASCII).
-    Atlas menu (0x85A0+) skaluje się do połowy bieżącego glifu, więc 42 litery
-    PL zajmują tyle co 21 kanji. Czyste ASCII w tym rendererze znika albo ma
-    złą szerokość — każda litera z atlasu idzie kodem 2-bajtowym.
+    Każda litera/znak z atlasu idzie 2-bajtowym kodem MENU (0x85A0+); spacja
+    i ``\n`` pojedynczym bajtem, reszta pełnoszerokim SJIS. Oryginał JP ma
+    wyłącznie znaki pełnej szerokości; atlas menu skaluje się do połowy bieżącego
+    glifu, więc 42 litery PL zajmują tyle co 21 kanji, a szerokość linii liczy
+    ``width``/``cols`` (glify atlasu = 1 kolumna).
+
+    W v1.7 próbowano kodowania upstream retro-trans (ASCII 1 bajtem, polskie
+    litery bajtem DIALOG_PL, dopełnianie spacjami do rozmiaru JP). Właściciel
+    zgłosił z PCSX2, że jest DUŻO gorzej: akapity wjeżdżają od samego dołu
+    marginesu zamiast ~20 px nad dolną krawędzią, tekst zatrzymuje się
+    w połowie słowa („stwor”), po scrollu do połowy ekranu dopisuje się reszta
+    („zyli. Reszta…”), każdy nowy wers dopisuje się nagle w połowie ekranu,
+    a góra znika skokami po jednym wersie w 1/3 ekranu od góry. v1.8 wraca
+    więc do kodowania v1.6 (pola mogą rosnąć); przyczyna rozjazdu viewera
+    (measure vs advance, paginacja) jest przedmiotem dalszej analizy ELF.
     """
     out = bytearray()
     for ch in text:
@@ -136,6 +151,29 @@ def encode_pros(text: str) -> bytes:
         else:
             out += _wide(ch)
     return bytes(out)
+
+
+def pros_width(text: str) -> int:
+    """Szerokość linii narracji w kolumnach połówkowych — model upstream.
+
+    Zgodna z `encode_pros`: ASCII i polskie litery = 1 kolumna (Ó/Ś liczone
+    ostrożnie jako 2, bo idą kodem MENU), znaki 0x2E–0x3D emitowane
+    pełnoszeroko = 2 kolumny, U+3000 i pozostałe znaki pełnoszerokie = 2.
+    (Odpowiednik `cols()` upstream z `patch_mtvpros.py`, z polskimi literami
+    liczonymi jak ASCII.)
+    """
+    n = 0
+    for ch in text:
+        ch = SIMPLE.get(ch, ch)
+        if ch == '\n':
+            continue
+        elif ch in 'ÓŚ':
+            n += 2
+        elif ch in PL or ch == '…' or (ord(ch) < 0x80 and not 0x2E <= ord(ch) <= 0x3D):
+            n += 1
+        else:
+            n += 2
+    return n
 
 
 def decode(data: bytes) -> str:
@@ -206,6 +244,28 @@ def _bhook(hw, atlas):
     a.beqz('t4', 'koniec'); a.nop()             # czcionka jeszcze niewczytana
     a.lui('t5', hw.LATIN_OFF >> 16); a.ori('t5', 't5', hw.LATIN_OFF & 0xFFFF)
     a.addu('t4', 't4', 't5'); a.addu('t4', 't4', 't3')
+    # Cache stempli: kształt wbija się raz na indeks glifu (maska bitowa
+    # w cave + sentynek 0xA7 w ostatnim bajcie komórki czcionki; reload
+    # czcionki przez grę kasuje sentynek, więc glif stempluje się ponownie).
+    # Bez tego każdy glif PL płaci pełną pętlę 24 wierszy przy każdym
+    # renderze — pole narracji to ~1800 glifów, JP pomija stemplowanie.
+    maska = hw.CAVE + 0x508
+    a.lui('t8', maska >> 16); a.ori('t8', 't8', maska & 0xFFFF)
+    a.lw('t9', 24, 't8'); a.lui('at', 0x504C); a.ori('at', 'at', 0x4D31)  # magic "PLM1"
+    a.beq('t9', 'at', 'maska_ok'); a.nop()
+    for o in (0, 4, 8, 12, 16, 20):
+        a.sw('zero', o, 't8')
+    a.lui('at', 0x504C); a.ori('at', 'at', 0x4D31); a.sw('at', 24, 't8')
+    a.label('maska_ok')
+    a.srl('t9', 't1', 3); a.addu('t9', 't9', 't8'); a.lbu('at', 0, 't9')
+    a.andi('t5', 't1', 7); a.srlv('t7', 'at', 't5'); a.andi('t7', 't7', 1)
+    a.li('at', 7); a.subu('at', 'at', 't5')
+    a.li('t5', 0x80); a.srlv('at', 't5', 'at')   # at = 1 << (idx & 7) (Asm nie ma sllv)
+    a.lbu('t5', 0, 't9'); a.or_('t5', 't5', 'at'); a.sb('t5', 0, 't9')
+    a.beqz('t7', 'stempluj'); a.nop()
+    a.lbu('t9', 287, 't4'); a.xori('t9', 't9', 0xA7)
+    a.beqz('t9', 'koniec'); a.nop()
+    a.label('stempluj')
     a.sltiu('t9', 't1', 96)
     a.bnez('t9', 'ksztalt'); a.addu('t2', 't1', 'zero')
     a.addiu('t2', 't1', -96)
@@ -234,12 +294,18 @@ def _bhook(hw, atlas):
     a.sb('zero', 6, 't4')                       # styk z prawą połową komórki
     a.addiu('t4', 't4', 12); a.addiu('t5', 't5', 3); a.addiu('t7', 't7', -1)
     a.bnez('t7', 'wiersz'); a.nop()
+    a.li('t9', 0xA7); a.sb('t9', -1, 't4')      # sentynek cache stempli (bajt 287 komórki)
     a.beq('zero', 'zero', 'koniec'); a.nop()
     a.label('obcy')
     a.lb('t1', 0x50, 's1'); a.sb('t1', 0x1c, 's0')
     a.sb('zero', 0x13, 's0')
     a.label('koniec')
-    a.jr('ra'); a.nop()
+    # Kod blita po powrocie czyta pióro spod $at: 0x13AB70 ``lh a0, 0x30(at)``
+    # (bazę scratchpada ustawia ``lui at, 0x7000`` z 0x13AB44). Cache stempli
+    # używa $at jako rejestru pomocniczego (Asm nie ma sllv), więc na wyjściu
+    # musi je przywrócić — inaczej gra czyta z 0x32 zamiast 0x70000030
+    # (wykryte emulacją MIPS: v1.12 zostawiało $at = 2).
+    a.jr('ra'); a.lui('at', 0x7000)
     return a
 
 
@@ -262,6 +328,68 @@ def _sadv(hw, base):
     a.addu('v1', 'a0', 'v1')
     a.lw('t0', -0x10, 'sp')
     a.jr('ra'); a.lui('at', 0x7000)
+    return a
+
+
+def _adv2(hw, base):
+    """Pen-1 blita = alokator slotów cache glifów (advance 0x18/glyph).
+
+    Bez tego hooka długie linie narracji (42 glify PL) przepalają po 2 rzędy
+    slotów (rząd = 504 jednostki), alokator wyczerpuje cache w środku bloku
+    i viewer staje w połowie słowa / dopisuje resztę po czasie / kasuje górę
+    przy ponownym użyciu slotów (raport właściciela dla v1.7, obecne też
+    w v1.6). Dla naszych kodów (CODE/MENU atlasu, SPACE, pełnoszeroka spacja)
+    advance = 12 jak w upstream `build_adv2` z patch_hwfont.py; reszta bez zmian.
+    """
+    a = hw.Asm(base)
+    a.sw('t0', -0x10, 'sp')
+    a.lui('at', 0x7000); a.lhu('t0', 0x60, 'at')
+    a.xori('at', 't0', SPACE); a.beqz('at', 'pol'); a.nop()
+    a.ori('at', 'zero', HW_BASE); a.subu('at', 't0', 'at')
+    a.sltiu('at', 'at', 192); a.bnez('at', 'pol'); a.nop()
+    a.addiu('v0', 'v0', 0x18)
+    a.beq('zero', 'zero', 'koniec'); a.nop()
+    a.label('pol')
+    a.addiu('v0', 'v0', 0x0C)
+    a.label('koniec')
+    a.lw('t0', -0x10, 'sp')
+    a.jr('ra'); a.lui('at', 0x7000)             # delay: przywraca $at (oryginalny lui w ADV_SITE2 jest wyzerowany)
+    return a
+
+
+def _fliphook(hw, base):
+    """Cache glifów jako jedna tekstura: zawsze strona A (bajt 0x24, srcY=SLOT_Y).
+
+    Stock przy SLOT_Y >= 0xF0 przełącza na drugą stronę cache (bajt 0x2C,
+    srcY-0xF0). W naszym pipeline po ~210 glifach (10 rzędów x 21) sampling
+    po flipie się rozjeżdża — objaw właściciela: poprawne dwa akapity, potem
+    skok w połowie ekranu i zmiana wyglądu czcionek. JP w prologu prawie
+    nigdy nie flipuje (packują się tylko znaki 0x81xx, ~1-2 na linię), więc
+    ścieżka flipu w oryginale jest praktycznie nietestowana. PL packuje
+    każdy glif, więc flip następuje w środku każdego dłuższego bloku.
+    """
+    a = hw.Asm(base)
+    a.sh('v1', 2, 's0')                      # srcY = SLOT_Y bez -0xF0
+    a.li('v0', 0x24); a.sb('v0', 0x11, 's0') # strona A, jak stockowy gałąź <0xF0
+    a.j(FLIP_BACK); a.nop()
+    return a
+
+
+def _wraphook(hw, base):
+    """Wyczerpanie cache (SLOT_Y >= 0x1E0): zawiń pióra do zera zamiast gubić glif.
+
+    Stock w tym miejscu po prostu nie emituje vertexu (glif znika z ekranu),
+    co przy długich blokach PL daje dziury w tekście. Zawinięcie nadpisuje
+    najstarsze sloty; viewer rysuje stronę od świeżych piór, więc sloty
+    zdążają się przepisać przed użyciem. $at = 0x70000000 z delay-slotu
+    site'a (lui na 0x13AA30 wykonuje się przed skokiem do hooka).
+    """
+    a = hw.Asm(base)
+    a.lhu('v0', 0x2e, 'at')                   # SLOT_Y
+    a.sltiu('v0', 'v0', 0x1e0); a.bnez('v0', 'alloc'); a.nop()
+    a.sh('zero', 0x2e, 'at'); a.sh('zero', 0x2c, 'at')
+    a.label('alloc')
+    a.j(WRAP_BACK); a.nop()
     return a
 
 
@@ -353,7 +481,12 @@ def patch_elf(elf: bytes, log=lambda *_: None) -> bytes:
         raise AssertionError(hex(va))
 
     sadv, fhook, ihook, mhook = hw.CAVE + 0x540, hw.CAVE + 0x5C0, hw.CAVE + 0x600, hw.CAVE + 0x490
-    parts = ((hw.BHOOK, _bhook(hw, atlas_va), hw.CAVE + 0x440), (sadv, _sadv(hw, sadv), fhook),
+    _bh = _bhook(hw, atlas_va)
+    flip = (hw.BHOOK + len(_bh.bytes_()) + 7) & ~7
+    _fl = _fliphook(hw, flip)
+    wrap = flip + len(_fl.bytes_())
+    parts = ((hw.BHOOK, _bh, flip), (flip, _fl, wrap),
+             (wrap, _wraphook(hw, wrap), mhook), (sadv, _sadv(hw, sadv), fhook),
              (fhook, _fhook(hw, fhook), ihook),
              (ihook, _ihook(hw, ihook), atlas_va), (mhook, _mhook(hw, mhook), hw.CAVE + 0x530))
     for base, asm, limit in parts:
@@ -361,12 +494,21 @@ def patch_elf(elf: bytes, log=lambda *_: None) -> bytes:
         assert base + len(code) <= limit, hex(base)
         put(base, code)
     jal = lambda op, va: struct.pack('<I', op << 26 | va >> 2 & 0x03FFFFFF)
+    put(hw.CAVE + 0x508, bytes(28))             # maska cache stempli _bhook (24 B + magic)
     put(hw.B_S1, jal(3, hw.BHOOK))
     put(hw.B_S2, bytes(4))
     put(hw.F2_SITE, jal(2, fhook))
     put(ITALIC_SITE, jal(2, ihook))
     put(hw.M_SITE, jal(2, mhook))
     put(hw.SADV_SITE, jal(3, sadv))
+    put(FLIP_SITE, jal(3, flip))
+    put(WRAP_SITE, jal(3, wrap))
+    # ADV2 na pen-1 (0x13AAE8) celowo NIEinstalowany od v1.10: halving advance
+    # alokatora slotów rozjechał sampling glifów w naszym pipeline
+    # (screenshot właściciela: zmasakrowane czcionki w scenach i scrollu).
+    # Funkcja _adv2 zostaje jako materiał do ponownej analizy pętli flush.
+    # v1.11 zamiast tego: flip strony cache wymuszony na stronę A (FLIP_SITE)
+    # i zawijanie piór przy wyczerpaniu cache (WRAP_SITE) — patrz _fliphook.
     for ch in GLYPHS:                         # ASCII -> kod glifu; polskie litery pod znakami RESERVED
         key = RESERVED[PL.index(ch)] if ch in PL else ch
         if key < '\x7f' and (ch in PL or ch not in RESERVED):

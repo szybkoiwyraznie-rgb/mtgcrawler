@@ -294,8 +294,8 @@ Linia `źródło:` jest tylko kontekstem. `limit:` podaje budżet bajtowy orygin
    ブレイク・ザ・ワールドから約半年……。
    この新たな世界を巡り、見えない何かが
    少しずつ動き出そうとしていた。
-   PL: Pierwszy rok ery multiświata (MC 00).
-   Pół roku po Break the World……
+   PL: Pierwszy rok multiświata (MC 00).
+   Pół roku po Break the World…
    Wokół nowego świata coś niewidzialnego
    powoli budziło się do ruchu.
 
@@ -406,7 +406,7 @@ Linia `źródło:` jest tylko kontekstem. `limit:` podaje budżet bajtowy orygin
    źródło: MtV_ProS.BIN, rekord BanLZ 11 (vpro 11), pola rawt 1, 2
    limit: do 82 znaków (długość oryginału JP w bajtach)
    JP: さらに「セカンド・ブレイク」により地球と宇宙を隔てる相克界の様相も変化していた。
-   PL: Second Break odmienił też Strefę Kolizji,
+   PL: Second Break zmienił też Strefę Kolizji,
    która dzieli Ziemię od kosmosu.
 
 16. [Narracja prologu]

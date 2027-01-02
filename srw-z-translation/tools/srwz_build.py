@@ -27,10 +27,10 @@ import compdata_pool                                                  # noqa: E4
 import srwz_disc as disc                                              # noqa: E402
 import srwz_font as font                                              # noqa: E402
 import zkn                                                            # noqa: E402
-from srwz_font import EncodeError, encode_dialog, encode_menu, encode_pros, encode_quote, width  # noqa: E402
+from srwz_font import EncodeError, encode_dialog, encode_menu, encode_pros, encode_quote, pros_width, width  # noqa: E402
 from srwz_views import Views, brackets, newest, norm                          # noqa: E402
 
-VERSION = '1.6'
+VERSION = '1.13'
 JP = re.compile(r'[぀-ヿ一-鿿]')
 PRINTF = re.compile(rb'%[-0-9.l]*[a-zA-Z]')
 STAGE_BASE = 0x7566F0        # rekord sceny w RAM (nakładka 0x756700 minus 16 B nagłówka)
@@ -599,7 +599,8 @@ def _pros_reflow(pl, slots):
     ekranu zamiast od dołu (upstream retro-trans/SRW-Z zweryfikował to na
     płycie, łącznie z zawieszeniem gry przy złej liczbie linii). Dlatego:
     dokładnie tyle linii co JP, każda w budżecie swojego pola, puste linie
-    i wcięcia U+3000 w pozycjach JP, łamanie o minimalnej szorstkości (DP)."""
+    i wcięcia U+3000 w pozycjach JP, łamanie o minimalnej szorstkości (DP).
+    Szerokości liczy ``cols`` (zgodnie z ``encode_pros``: glify MENU = 1 kolumna)."""
     words = pl.replace(IDSP, ' ').split()
     texts = [s for s in slots if not s[3]]
     n_lines, n_words = len(texts), len(words)
@@ -673,7 +674,9 @@ def _pros_scroll(out, jp_lines, pl_lines):
 
 def build_pros(blob, views, rep):
     """Narracja prologu: pola ``rawt`` przełamane dokładnie jak JP, długości bloków
-    ``text`` i podróż scrolla przeliczone na nowe linie."""
+    ``text`` i podróż scrolla przeliczone na nowe linie. Kodowanie MENU (jak v1.6);
+    pola mogą rosnąć (v1.7 z dopełnianiem spacjami do rozmiaru JP właściciel
+    zgłosił jako dużo gorsze w PCSX2 — patrz `EXPERIMENT_LOG.md`)."""
     arc = Archive(blob)
     jp_texts = {}
     for i, rec in enumerate(arc.recs):

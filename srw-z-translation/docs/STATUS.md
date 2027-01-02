@@ -4,13 +4,38 @@
 historical and has been superseded. SRW Z is the active project; SRW Y is a
 separate completed translation project.
 
-## Patcher i Czytanki — stan na 2026-12-31
+## Patcher i Czytanki — stan na 2027-01-02
 
-Obowiązująca ścieżka to patcher **v1.6** (DejaVu Sans Mono Bold, narracja
-prologu z kodami atlasu i przełamaniem dokładnie jak JP; baza to zaimportowany v1.2: `tools/srwz_build.py`,
+Obowiązująca ścieżka to patcher **v1.13** (DejaVu Sans Mono Bold; narracja
+prologu kodowana kodami MENU jak v1.6/v1.8, wszystkie 28 pól po polsku po
+skróceniu rec7 i rec11; baza to zaimportowany v1.2: `tools/srwz_build.py`,
 `tools/build_patcher_zip.py`, `tools/build_czytanki.py`).
+Właściciel zgłosił z PCSX2: v1.5/v1.6 — scroll szarpie, zdania od połowy
+ekranu; v1.7 (kodowanie upstream) — DUŻO gorzej (przerwa w połowie słowa
+„stwor”, dopisywanie po czasie, góra znika skokami); **v1.9 — katastrofa:
+hook ADV2 zmasakrował wszystkie czcionki (screenshot), wycofany w v1.10**.
+v1.10 = zachowanie v1.8 (czcionki poprawne, scroll nadal do naprawy).
+v1.11 (flip strony cache wymuszony na stronę A + wrap piór) naprawił
+czcionki, ale NIE scroll (raport właściciela: linie z coraz większym
+opóźnieniem) — hipoteza flipu odrzucona jako przyczyna. Analiza ELF
+wykazała: viewer nie paginuje (rysuje całe pole przy budowie sprite'a,
+scroll = animacja `modi`), a _bhook stemplował kształt każdego glifu przy
+każdym renderze. v1.12 dodaje cache stempli w _bhook (każdy kształt raz);
+**v1.12 nie była testowana przez właściciela, a sandboxowa kontrola wykryła
+w niej regresję**: kod blita po powrocie z BHOOK czyta pióro spod `$at`
+(`0x13AB70: lh a0, 0x30(at)`), a cache stempli używał `$at` i zostawiał 2.
+**v1.13 przywraca `lui at, 0x7000` na wyjściu z `_bhook`** (potwierdzone
+emulacją MIPS w sandboxie: `$at = 0x70000000` na wszystkich ścieżkach).
+**v1.13 przetestowana przez właściciela (PCSX2, 2027-01-02): regresja `$at`
+usunięta (czcionki i tekst dobre), ale scroll narracji nadal zły** — wersy
+dopisują się coraz wyżej, góra znika wersami. Pomiar z dwóch screenów: frontier
+rysowania to ~168 znaków (174 tokeny) od górnej linii widocznego okna;
+w JP (~16 znaków/linia) to ~10 linii (poniżej okna `clip` = 7 linii, niewidoczne),
+w PL (~31 znaków/linia) tylko ~5 linii — dlatego cięcie widać w środku okna.
+Hipoteza „koszt stempla” obalona. Dalej: limit znaków/gęstość linii — patrz
+`EXPERIMENT_LOG.md` (2027-01-02 cd.).
 Bundel zgłasza test w emulatorze Play! od startu do początku drugiej misji Randa;
-**test właściciela w PCSX2 jeszcze przed nami.** Szczegóły: [`PATCHER.md`](PATCHER.md).
+szczegóły: [`PATCHER.md`](PATCHER.md).
 Pokwitowanie importu z Drive: [`PATCHER_EXTERNAL_IMPORT_2026-12-31.md`](PATCHER_EXTERNAL_IMPORT_2026-12-31.md)
 (`runtime_tested=true` jako raport zewnętrznego agenta o Play!;
 `owner_reported_game_test=false`; `independent_runtime_validation=false`).

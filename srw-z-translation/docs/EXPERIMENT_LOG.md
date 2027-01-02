@@ -1161,3 +1161,329 @@ wciągnięte fast-forwardem na gałąź sesji (PR #54).
 **Granice runtime:** test Play! z paczki to raport zewnętrznego agenta, nie
 właściciela i nie niezależna walidacja sandboxowa. PCSX2 nadal niepotwierdzone.
 Szczegóły: `PATCHER_EXTERNAL_IMPORT_2026-12-31.md`.
+
+## 2027-01-01 — scroll narracji (MtV_ProS) nadal szarpie w PCSX2 właściciela (patcher v1.6)
+
+**Raport właściciela (owner-reported, PCSX2):** po zainstalowaniu paczki 1.6
+scrollowany tekst narracji nadal jedzie małymi skokami („jak po ząbkach”), a
+nowe zdania pojawiają się w połowie ekranu zamiast od dołu. Obie wcześniejsze
+poprawki (v1.5: długości bloków `text`/`scrl`; v1.6: przełamanie dokładnie jak
+JP + przeliczenie podróży scrolla) nie dały efektu. Brak niezależnego testu
+sandboxowego (brak emulatora PCSX2/Play! w sandboxie); wnioski poniżej są
+z pomiarów na plikach gry i kodu patchera.
+
+**Potwierdzone (pomiar na prawdziwym `MtV_ProS.BIN` z Drive, id
+`1GPwalTnBR8bJ-TpTFeQMT1UwEMG4k1UF`, 9 056 B, SHA-256 zgodny z §31 LIMITY):**
+
+- Scrollowane rekordy to 1, 2, 4, 5, 6, 8 (po jednym polu `rawt` i jednym
+  chunksi `scrl`); rekordy 3, 7, 9–12 nie mają `scrl` (paginowane ekrany).
+- Blok `scrl` zawiera `modi` prop. 4 (param. 128), `modi` prop. 10 (podróż,
+  i32 @+10), `clip` (i16 x=−252, y=−h/2, w, h) oraz — w rec. 1, 2, 8 — parę
+  `actv`+`modi` 8/9. Wzór podróży z v1.6 `-(linie*12 + clip_h)` zgadza się
+  z oryginałem JP we wszystkich 6 rekordach (np. rec1: 46 linii, clip_h=168,
+  modi10=−720).
+- **Poprawka scrolla z v1.6 jest konstrukcyjnie no-op:** `_pros_reflow`
+  zachowuje dokładnie liczbę linii JP, więc `_pros_scroll` przepisuje tę samą
+  wartość, którą przed chwilą sprawdził. To tłumaczy brak efektu tej części.
+- Wewnątrz rozpakowanego rekordu nie ma pól z bezwzględnymi offsetami do
+  chunków po `rawt` (przeszukanie wartości u16/u32 = offsety `text`/`rawt`/
+  `scrl`/`clip`/koniec rekordu: trafia tylko samo pole długości `rawt`).
+  Patcher zmienia w rekordzie poza payloadem `rawt` tylko: długość bloku
+  `text`, pola +12/+16 (=długość−32) i pole vpro +56 (+= delta). Ogon od
+  `scrl` do końca rekordu jest bajtowo identyczny z JP.
+- PL w v1.6 jest kodowane wyłącznie 2-bajtowymi kodami MENU atlasu
+  (`encode_pros`), więc pola rekordów rosną (rec1: 1489→2692 B, rekord
+  1824→3027 B po rozpakowaniu; cały plik 9056→10640 B skompresowany).
+  Liczba linii i szerokości wg `cols()` mieszczą się w budżetach JP
+  (rec1 max 39/42), więc wg modelu zespołu v1.6 soft-wrap nie powinno być.
+
+**Hipotezy (niepotwierdzone pomiarem w emulatorze):**
+
+1. Model szerokości z v1.6 nie odpowiada temu, jak viewer `vpro` mierzy
+   tekst: upstream retro-trans (ich `patch_mtvpros.py`, przetestowane)
+   koduje narrację EN jako ASCII 1-bajtowe (litery), pełnoszerokie
+   `.`/`0–9:;<=>` (0x2E–0x3D) i liczy kolumny: ASCII=1, >0x7F=2. Nasz
+   patcher nie instaluje hooka pen-1 advance (ADV2 z `patch_hwfont.py`),
+   więc nie wiadomo, czy measure viewera liczy nasze kody MENU po 12 px
+   czy po pełnej szerokości — soft-wrap co drugiej linii dałby dokładnie
+   objawy właściciela (skoki przy przewijaniu, zdania w połowie ekranu).
+2. Rozmiar rekordu i przesunięcie chunksi `scrl` (upstream świadomie trzyma
+   bajtowy rozmiar pól i offsety rekordu, dopełniając spacjami; ich
+   wcześniejsze wersje z przesunięciami zawieszały grę).
+
+**Plan (v1.7, do sprawdzenia przez właściciela w PCSX2):** przejść na
+kodowanie upstream dla narracji (ASCII 1 B, polskie litery kodami MENU,
+0x2E–0x3D pełnoszerokie), dopełniać każde pole spacjami do oryginalnego
+rozmiaru bajtowego (nie mieści się → pole zostaje po japońsku), budżet linii
+liczyć modelem upstream. Rekordy zachowują wtedy rozmiary JP.
+
+**Wdrożone w patcherze v1.7 (2027-01-01):** `encode_pros` koduje narrację
+jak upstream — ASCII 1 bajtem, polskie litery bajtem `DIALOG_PL` (Ó/Ś kodem
+MENU, bo ich bajty `<`/`=` są kodami sterującymi viewera), znaki 0x2E–0x3D
+pełnoszerokie; `pros_width` liczy szerokości modelem upstream; `build_pros`
+dopełnia każde pole spacjami do oryginalnego rozmiaru bajtowego i nigdy nie
+powiększa pól ani rekordów (`_pros_scroll` zostaje, ale przy równej liczbie
+linii przepisuje tę samą wartość JP). Wynik na prawdziwym pliku: po
+rozpakowaniu wszystkie 14 rekordów ma rozmiar JP i jest bajtowo identyczne
+z oryginałem poza payloadami `rawt`; 26/28 pól po polsku, 2 pola (rec7,
+rec11 f1–f2) zostają po japońsku, bo polski tekst nie mieści się w rozmiarze
+JP (raport `pros_nie_miesci`) — ich skrócenie wymaga nowej zwrotki tłumacza.
+Testy: 163 OK (2 skipped). **Status: czeka na sprawdzenie właściciela
+w PCSX2** — sandbox nie ma emulatora, runtime nie jest potwierdzony.
+
+**Uzupełnienie 2027-01-01 (na polecenie właściciela — żadnych pól po
+japońsku):** dwa ostatnie pola skrócone po polsku z zachowaniem sensu
+i zapisane w `translations/pl3/widoki/00_narracje_prologu.md` (oraz lustro
+pl2): rec7 „Pierwszy rok multiświata (MC 00). Pół roku po Break the
+World…” (usunięte „ery” i jedna kropka eliptyczna; JP 多元世紀元年 =
+pierwszy rok multiświata) oraz rec11 f1–f2 „Second Break zmienił też
+Strefę Kolizji, która dzieli Ziemię od kosmosu.” (zmienić zamiast
+odmienić). Pomiar na prawdziwym builderze: rec7 koduje się w dokładnie
+139/139 B budżetu JP, rec11 f1 42/42 B i f2 32/40 B; `pros_nie_miesci`
+puste, wszystkie 28 pól po polsku (plik wyjściowy 9136 B skompresowany,
+rekordy po rozpakowaniu bez zmian rozmiaru). Wciąż bez testu w emulatorze
+po stronie sandboxu — scroll nadal do potwierdzenia przez właściciela
+w PCSX2.
+
+## 2027-01-01 — v1.7 DUŻO gorsze (raport właściciela, PCSX2) → v1.8 cofa kodowanie
+
+**Raport właściciela (owner-reported, PCSX2, patcher v1.7):** prolog Randa,
+pierwszy akapit („Era, w której z Ziemi…”) pokazuje się poprawnie do
+fragmentu „coś od nowa.”. Kolejny akapit zamiast pojawiać się ~20 px nad
+dolną krawędzią ekranu (litery stopniowo, częściowo) zaczyna się od samego
+dolnego marginesu; pokazuje się do fragmentu „którą sami stwor” i koniec —
+potem nic, cały tekst dojeżdża do połowy ekranu i dopiero wtedy dopisuje
+się „zyli. Reszta (…)” do końca wersu; każdy nowy wers dopisuje się do
+poprzedniego, pojawiając się nagle w połowie ekranu po czasie. Góra tekstu
+nie znika płynnie na górze, tylko nagle po jednym wersie w 1/3 ekranu od
+góry. Wskazówka: problem dotyczy rekordu 2 (vpro 2), pierwszego akapitu
+pola — dokładnie tam, gdzie v1.7 zmieniło kodowanie (ASCII 1 B,
+DIALOG_PL, padding spacjami) i model szerokości reflow.
+
+**Działanie:** v1.8 cofa `encode_pros`/`build_pros`/`_pros_reflow` do
+zachowania v1.6 (kody MENU, pola rosną, szerokości `cols`), zostawia
+skrócone teksty rec7/rec11 (wszystkie 28 pól po polsku). Pomiar: plik
+10640 B, `pros_nie_miesci` puste. To jest powrót do stanu „mniej złego”,
+nie poprawka: v1.6 nadal szarpał. Dalsza diagnoza: analiza maszynowa
+viewera vpro w ELF (funkcja przy 0x209400, measure 0x2212B0,
+draw-segment 0x220DB0) — jak viewer paginuje/mierzy tekst i dlaczego
+kodowanie/padding rozjeżdżają go inaczej.
+
+**Start analizy maszynowej (2027-01-01):** viewer prologu woła measure
+`0x2212B0` z `0x209760` (a0=tekst, a1=kontekst graficzny, a2/a3/t0=bufory
+wyjściowe); wynik drugiej funkcji `0x220F70` dokłada się do pola +0x26
+struktury vpro (prawdopodobnie wysokość budowanego obrazu tekstu).
+W measure widać klasyfikację szerokości po pierwszym bajcie:
+`< 0x80 → 0x40`, inaczej `0x80` (0x221378–0x22139C) — tj. viewer mierzy
+nasze bajty ASCII/DIALOG_PL jako połówkowe, znaki dwubajtowe jako pełne,
+niezależnie od advance rysowania (nasze hooki pena). To wzmacnia hipotezę
+measure-vs-draw powodującą rozjazd układu (pozycja wjazdu akapitów,
+„frontier” rysowania w połowie słowa). Następne kroki: pełna analiza
+pętli layoutu viewera (0x209420–0x2097A8) i możliwy hook wyrównujący
+measure z rysowaniem dla kodowania MENU; do tego czasu obowiązuje
+kodowanie v1.6/v1.8.
+
+**Przyczyna znaleziona i naprawiona w v1.9 (2027-01-01): pen-1 blita =
+alokator slotów cache glifów.** Upstream `patch_hwfont.py` (build_adv2)
+dokumentuje wprost: stockowe advance 0x18/glyph przy liniach dłuższych
+niż rząd slotów (504 jednostki ≈ 21 glifów) przepala 2–3 rzędy na linię
+i alokator wyczerpuje cache po ~25 liniach. Nasz `patch_elf` instalował
+wszystkie hooki fonta (BHOOK/SADV/F2/ITALIC/MHOOK), ale **nie ADV2 na
+pen-1 (0x13AAE8)** — dialogi i menu (krótkie linie) tego nie widzą,
+narracja prologu (bloki po 46 linii × 42 glify) tak: stąd zatrzymanie
+rysowania w połowie słowa („stwor”), dopisywanie reszty po scrollu do
+połowy ekranu, wersy pojawiające się nagle w połowie ekranu i góra
+znikająca skokami po jednym wersie (ponowne użycie slotów kasuje starsze
+glify). v1.9 dodaje `_adv2` w `srwz_font.py` (advance 12 dla kodów
+CODE/MENU atlasu i SPACE, reszta bez zmian; slot w cave CAVE+0x440 za
+bhookiem — cave nie może rosnąć, plik ELF kończy się 24 B po cave).
+Zweryfikowane na prawdziwym SLPS_258.87: patch_elf składa się, 0x13AAE8
+= jal do cave, 0x13AAEC nop, kod ADV2 zgodny z upstream. **Status: czeka
+na test właściciela w PCSX2** (prolog Randa, akapit 2 rekordu 2).
+Kodowanie narracji zostaje w v1.9 jak w v1.8 (MENU); jeśli scroll nadal
+będzie niedoskonały, kolejnym krokiem jest powrót do kodowania v1.7
+(ASCII) przy już poprawionym pen-1.
+
+**v1.9 odrzucone po teście właściciela (2027-01-01, screenshot):** hook ADV2
+na pen-1 zmasakrował czcionki w scenach (glify próbkowane z połówek cudzych
+komórek, łacina przemieszana ze znakami CJK), a w scrollu po dwóch akapitach
+wszystkie czcionki powiększyły się 2x i dalej linie wskakują w połowie
+ekranu. Halving advance alokatora slotów jest w naszym pipeline
+stamp/FHOOK nieprawidłowy mimo działania u upstream (ich glify to pełnoszerokie
+kody łacińskie ze stampowaniem destW=12 w BHOOK). **v1.10 wycofuje instalację
+ADV2** (funkcja `_adv2` zostaje w kodzie, niehookowana); przed ponowną próbą
+wymagana analiza pętli flush blita (0x13AA00–0x13AB90): jak pen-1, kopiowanie
+komórki do cache i FHOOK dzielą geometrię glifu w naszym układzie.
+
+**v1.11 (2027-01-01): hipoteza flipu strony cache.** Pełna lektura pętli
+blita 0x13A290 (fetch 0x13A5E8, alokator 0x13AA20, emit 0x13AB20): pack jest
+normą — direct mode tylko dla kodów 0x824F–0x8258 i spacji 0x8140; cała
+reszta (w tym nasze kody MENU i JP kana) alokuje slot w cache 504x480
+(stride 24, 21/rząd), przy SLOT_Y>=0xF0 flipuje na drugą stronę (vertex+0x11
+0x24->0x2C, srcY-0xF0), a przy SLOT_Y>=0x1E0 glif znika (brak vertexu).
+Pen-1 (0x13AAE8) to wyłącznie kursor pakowania dest — halving go w v1.9 bez
+zwężenia kopii (flush copy jest 24 px niezależnie od FHOOK/IHOOK, które
+tną tylko quad rysowania) dał kompozyty ze screenshotu. JP w prologu prawie
+nie flipuje (packuje tylko 0x81xx), PL flipuje po ~210 glifach (~10 linii,
+~2 akapity) — dokładnie granica z raportu właściciela. v1.11: `_fliphook`
+(0x13AAB4) wymusza stronę A (srcY=SLOT_Y, bajt 0x24), `_wraphook` (0x13AA2C)
+zastępuje znikanie glifu zawinięciem piór do 0. ADV2 nadal wyłączony. Testy
+165 OK. **Czeka na test właściciela w PCSX2: jeśli czcionki menu/scrollu
+będą identyczne jak v1.10, a skok po dwóch akapitach zniknie — hipoteza
+potwierdzona; jeśli późne linie będą śmiecić — cache jest dwustronicowy
+i flip trzeba cofnąć.**
+
+**Raport właściciela v1.11 (2027-01-01, PCSX2 + screenshot):** czcionki
+spowrotem OK (jak v1.10), ale scroll nadal zły: kolejne wiersze wskakują
+coraz wyżej / z coraz większym opóźnieniem zamiast pojawiać się pod ekranem
+i jechać w górę; screenshot łapie 5. linię uciętą w połowie słowa. Hipoteza
+flipu strony cache NIE jest przyczyną (czcionki zdrowe, objaw bez zmian).
+
+**Analiza maszynowa architektury viewera (2027-01-01, pełny ELF):**
+viewer vpro NIE paginuje i nie ma żadnego timingu linii. `measure`
+(0x2212B0) rysuje CAŁE pole naraz drawsegiem (0x220DB0) token po tokenie
+(token = tekst do bajtu 0x0A, splitter 0x221030, SPLITBYTE=0x0A stała
+w .data pod gp-0x7E9C; brak fałszywych LF w parach MENU PL — drugi bajt
+kodów 0x85xx jest zawsze >=0xA0). Dispatch 0x225290 seeduje pióra per
+segment (0x139E20 pozycja, 0x139E90 tekst, klasa 0x40/0x80 do CTX+0x54)
+i woła blit 0x13A290; PEN1 (kursor slotów) resetuje tylko wrapper
+0x13A000 (na końcu zapisuje PEN1/PEN2 do odłożonych CTX+0xC/0xE, 0x13A260
+je przywraca). Scroll to animacja gotowego sprite'a tekstu kluczami
+`modi` (interpolacja 0x1D5130). Render pola = build raz przy utworzeniu
+obiektu (0x1D87xx: slot 8 reset + slot 0 render). Wniosek: objaw „linii
+z coraz większym opóźnieniem" nie może pochodzić z paginacji ani
+geometrii — zostaje koszt budowy/przerysowania proporcjonalny do liczby
+glifów.
+
+**Koszt budowy PL vs JP:** _bhook stemplował kształt KAŻDEGO glifu przy
+każdym renderze (pętla 24 wierszy x 6 par); JP idzie ścieżką „obcy" bez
+stempla. Pole narracji PL to ~1800 glifów (rec1 2692 B) wobec ~800 JP.
+
+**v1.12 (2027-01-01): cache stempli w _bhook.** Maska bitowa 192 glifów
+w cave (CAVE+0x508, 24 B + magic "PLM1", lazy-init) + sentynek 0xA7
+w bajcie 287 komórki czcionki (pętla stempla pisze tylko bajty 0-6
+wiersza; reload czcionki przez grę kasuje sentynek -> ponowne
+stemplowanie). Glif z ustawionym bitem i sentynkiem pomija pętlę.
+Koszt rendera pola spada z ~1800 stempli do <=192 + ~1800 testów maski.
+Flip/wrap z v1.11 zostają (czcionki OK, nieszkodliwe). ADV2 nadal
+wyłączony: kopia master->cache (SIMD w passach 0x13AD70/0x13B230) kopiuje
+pełną komórkę 24 px, więc stride 12 bez zwężenia kopii nadal dałby
+kompozyty jak v1.9. Testy 166 OK (skipped=2). **Czeka na test właściciela
+w PCSX2 (prolog Randa, rekord 2): jeśli linie pojawiają się płynnie spod
+dołu ekranu — hipoteza kosztu stempla potwierdzona; jeśli bez zmian,
+kolejny trop to koszt kopii SIMD / przerysowań sprite'a, nie geometria.**
+
+## 2027-01-02 — sandboxowa kontrola v1.12: regresja `$at` w `_bhook`, v1.13 ją naprawia
+
+**Kontekst:** sesja 2026-12-31/2027-01-01 (PR #56, gałąź zamknięta bez
+merge'a) doprowadziła patcher do v1.12 i zostawiła go z otwartym pytaniem do
+właściciela (test w PCSX2). W tej sesji praca została odzyskana fast-forwardem
+na gałąź sesji (PR #58); `main` nadal stoi na v1.6.
+
+**Potwierdzone (sandbox, emulacja MIPS — unicorn 2.1.4 w `/tmp/venv`, poza
+repo):** `_bhook` w v1.12 używa `$at` jako rejestru pomocniczego (maska
+stempli: `lui at,0x504C` / `ori at,0x4D31`, `lbu at,0(t9)`, `addiu at,0x7`,
+`subu at,at,t5`, `srlv at,t5,at`) i **nie przywraca go na wyjściu**. Kod gry
+po powrocie z hooka czyta pióro spod `$at`:
+
+- `0x13AB44: lui at, 0x7000` (baza scratchpada przed hookiem),
+- `0x13AB68/6C: B_S1/B_S2` → `jalx BHOOK` (hook),
+- `0x13AB70: lh a0, 0x30(at)` — pierwsza instrukcja po powrocie, czyta
+  źródłowe pióro Y.
+
+Emulacja v1.12: po powrocie `$at = 0x2` (ścieżka listowa, w tym cache-hit),
+`0x70000000` tylko na ścieżce SPACE i „obcy”. Gra czytałaby więc pióro
+z adresu `0x32` zamiast `0x70000030`. Emulacja v1.11 (przed v1.12) daje
+`$at = 0x70000000` na wszystkich ścieżkach — regresję wprowadził dopiero
+commit v1.12 (`731f342`). Testy statyczne z v1.12 tego nie łapały, bo
+sprawdzały tylko obecność sentynka i maski, nie kontrakt rejestru `$at`.
+
+**Poprawka (v1.13):** `_bhook` kończy się `jr ra ; lui at, 0x7000` (slot
+opóźnienia). Emulacja po poprawce: `$at = 0x70000000` na ścieżce listowej,
+SPACE, „obcy” i cache-hit. Kod rośnie o 1 instrukcję: `BHOOK` 524→528 B,
+bloki flip/wrap przesuwają się o 4 B (koniec wrap 0x78A4C8, wciąż przed
+`mhook` 0x78A500), maska `CAVE+0x508` bez zmian.
+
+**Testy:** nowe `test_bhook_przywraca_at` (statyczny: koniec `_bhook` to
+`jr ra ; lui at,0x7000`; `$at` jest w hooku używany) i `test_bhook_at_emulacja`
+(unicorn, pomijany gdy modułu nie ma). Pełny zestaw: **168 testów OK**
+(bez unicorna 3 pominięte, w `/tmp/venv` 2 pominięte).
+
+**Granice:** to weryfikacja w sandboxie (emulacja pojedynczego hooka, nie
+całego blita ani gry); v1.13 nadal **czeka na test właściciela w PCSX2**.
+Poprawka `$at` usuwa regresję v1.12; nie jest jeszcze potwierdzone, czy
+sama hipoteza kosztu stempla (cache stempli) naprawia scroll narracji —
+to rozstrzyga dopiero test w grze.
+
+**Deliverable v1.13 na Drive:** `SRW/SRWZ/srw-z-translation-pl-v1.13.zip`,
+Drive id `1hdFg9djaP4RmiQmuWI0rHBhuFFK6Cf8Z`, 4 228 668 B, SHA-256
+`5815b9e2d237543c821dca26b574e6b20b69ad398e681504db006533c6d6e638`; odczyt
+zwrotny z Drive bajt w bajt zgodny z buildem sandboxowym. Zbudowana lokalnie
+(`python tools/build_patcher_zip.py`); plik jest w ignorowanym `build/release/`.
+
+## 2027-01-02 (cd.) — test właściciela v1.13: regresja `$at` usunięta, scroll narracji nadal zły
+
+**Raport właściciela (owner-reported, PCSX2, patcher v1.13):** czcionki i tekst
+poprawne (brak śladów regresji `$at`), ale scroll narracji prologu (rekord 2)
+bez zmian: wersy dopisują się coraz wyżej na ekranie, a u góry znikają
+wersami zamiast wjeżdżać/wypadać przez mgłę. Dwa screeny (zał. w rozmowie):
+1. od linii 1 („Era, w której…”) do ucięcia w środku wyrazu — 5 linii, ostatnia
+   urwana na „lecz zawsze tworzyli coś od **n**”;
+2. od linii 11 („Resztą ziem…”) do ucięcia na „…jego wróg, **Rewolu**” — też
+   5 linii.
+
+**Wniosek z pomiaru (sandbox, dane gry + piksele screenów):**
+- Hipoteza „koszt stempla glifu w `_bhook`” (v1.12/v1.13) **obalona** — cache
+  stempli nie zmienił zachowania scrolla.
+- Rysowanie pola urywa się **na granicy znaku, nie piksela**: ostatni znak
+  („n”, „u”) jest w pełni narysowany, po nim nic — to licznik znaków, nie
+  obcięcie prostokątem `clip`.
+- Liczba znaków od pierwszej widocznej linii do końca narysowanego tekstu jest
+  **identyczna na obu screenach**: po **168 slotów glifów** (2-bajtowe kody
+  MENU, spacje 0x20, bez wcięcia U+3000 i bez LF) = 139 slotów czterech
+  pełnych linii + 29 slotów piątej (w 1. screenie 4×[36,38,32,33] + 29,
+  w 2. 4×[34,33,35,37] + 29). W tokenach (z wcięciem i spacjami) po 170.
+  Czyli frontier = stała liczba znaków **od górnej linii widocznego okna**,
+  niezależnie od tego, którą linię pola okno pokazuje (1–5 albo 11–15).
+- Gęstość tekstu w polu rekord 2, `rawt` 1 (`MtV_ProS.BIN`, 24 linie JP):
+  JP 393 znaki (≈16,4/linia), PL 756 znaków (≈31,5/linia; 661 glifów bez
+  spacji; 747 slotów, 779 tokenów). Okno `clip` ma `h=168 px` = 7 linii × 24 px.
+- **168 znaków w JP to ≈10,2 linii** — więcej niż 7 linii okna, więc w
+  oryginale frontier jest zawsze poniżej dolnej krawędzi okna i nikt go nie
+  widzi. **W PL 168 znaków to ≈5,3 linii** — frontier wpada w środek okna,
+  dlatego widać cięcie w 5. linii, a w miarę przewijania „dopisuje się” ono
+  coraz wyżej (licznik liczy się od górnej linii okna, a okno przesuwa się po
+  tekście razem ze scroll-em).
+- To tłumaczy, dlaczego v1.7 (kodowanie ASCII) było „dużo gorsze” (jeszcze
+  krótsze glify → jeszcze więcej znaków na linię), a v1.11/v1.12/v1.13 nie
+  mogły pomóc: żadna z tych zmian nie dotyczyła gęstości znaków w polu.
+
+**Konsekwencja (do decyzji, jeszcze nierozstrzygnięta):** żeby frontier zszedł
+poniżej dolnej krawędzi okna przy 24 liniach, linie muszą mieć ≤24 znaki
+(168/7), czyli ~576 znaków na pole — obecny przekład ma 661 glifów/756 znaków.
+Alternatywy: (a) znaleźć i podnieść stałą limitu w kodzie widza (kod w ELF jest
+głównie MMI/VU — capstone dekoduje go wiarygodnie tylko fragmentami; szukany
+licznik 168/174 nie znalazł się w prostym przeszukaniu stałych w okolicach
+`0x13A000–0x13C000`, `0x220000–0x226000`, `0x205000–0x20B000`);
+(b) skrócić przekład pól narracji do budżetu ~24 znaków/linia przy 24 liniach
+(decyzja/tłumaczenie po stronie właściciela); (c) sprawdzić, czy widz dopuszcza
+inną liczbę linii niż JP (niezalecane bez testu — notatki upstream mówią
+o zawieszeniu gry przy złej liczbie linii).
+
+**Granice:** wszystkie wnioski pochodzą z pomiaru danych gry i dwóch screenów
+właściciela; nie ma ich potwierdzenia w emulatorze po stronie sandboxu.
+Nie zbudowano nowej paczki — v1.13 nadal jest wersją bieżącą.
+
+**Trop liczbowy (niewyjaśniony):** `clip` rekordu 2 ma `h=168 px` — dokładnie
+tyle, ile wynosi zmierzony frontier w slotach (168). Rekordy 4/5/6 mają
+`clip h=48/48/60` px (2 linie okna). Jeśli limit to `clip_h` użyte jako liczba
+slotów, to w rekordzie 4 tekst PL powinien się urwać po ~48 slotach (≈1,2
+linii) — to da się sprawdzić jednym testem w PCSX2 bez nowej paczki (ten sam
+v1.13): wejść w prolog do rekordu 4 i zobaczyć, po ilu znakach urywa się tekst.
+
+**Dodatkowa obserwacja z raportu właściciela (v1.13):** „tekst nie wsuwa się
+w mgłę na górze, tylko znika wersami na krawędzi górnej”. Czcionki w v1.13 są
+dobre (brak regresji), więc to nie jest zepsuty sampling — to skutek tego
+samego limitu: górna krawędź okna `clip` ucina wers w jednej linii (brak
+strefy wygaszania w danych rekordu), a wersy wchodzą od razu w całości, bo
+frontier i tak jest w środku okna.

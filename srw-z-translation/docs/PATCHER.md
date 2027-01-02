@@ -1,8 +1,21 @@
 # Patcher i Czytanki SRW Z — jak to działa (2026-12-31)
 
-Wydanie **v1.6**: treść jak v1.5, czcionka DejaVu Sans Mono Bold, narracja
-prologu przełamywana dokładnie jak oryginał (liczba linii i szerokość z JP)
-z przeliczoną podróżą scrolla — płynny wjazd od dołu ekranu. Czytanki osobno.
+Wydanie **v1.13**: treść jak v1.12 (DejaVu Sans Mono Bold, narracja prologu
+kodami MENU jak v1.6/v1.8, wszystkie 28 pól po polsku po skróceniu rec7 i
+rec11, hooki flip/wrap cache glifów blita z v1.11, cache stempli w `_bhook`
+z v1.12) **plus poprawka `$at` w `_bhook`**: kod blita po powrocie z hooka
+czyta pióro spod `$at` (`0x13AB70: lh a0, 0x30(at)`, bazę ustawia
+`lui at, 0x7000` z `0x13AB44`), a nowy kod cache stempli z v1.12 używał `$at`
+jako rejestru pomocniczego i zostawiał w nim 2. Wykryte emulacją MIPS
+(unicorn) w sandboxie, nie w emulatorze gry: v1.13 przywraca
+`lui at, 0x7000` w slocie opóźnienia `jr ra`. Wersja v1.12 nigdy nie była
+testowana przez właściciela w PCSX2. Czytanki osobno.
+
+Historia: v1.9 (hook ADV2 na pen-1 blita) odrzucona przez właściciela —
+zmasakrowane czcionki na screenshocie; v1.10 cofa ADV2, v1.11 dodaje
+flip/wrap cache (czcionki wróciły, scroll nadal zły), v1.12 dodaje cache
+stempli (hipoteza kosztu stempla). Objawy scrolla i kolejne próby opisuje
+`EXPERIMENT_LOG.md`.
 
 To jest obowiązujący opis. Starsze próby (`tools/build_z_patch.py`, `tools/build_z_deliverable.py`,
 `tools/*_surface.py`, `tools/build_pl1_reading.py`) zostają w repo jako historia i nie są używane.
@@ -43,11 +56,19 @@ Zmierzone zasady, których złamanie psuje grę:
   dokładnie tyle linii co JP, a żadna linia PL nie może być szersza niż najszersza
   linia JP tego pola (inaczej miękko się zawija). Builder przełamuje PL programowo
   (`_pros_reflow`: DP o minimalnej szorstkości, puste linie i wcięcia U+3000 w pozycjach
-  JP), zostawia po japońsku pola, które się nie mieszczą (raport `pros_nie_miesci`),
-  i przelicza podróż scrolla `modi 10` = -(linie × 12 + wysokość `clip`). Sama zmiana
-  długości bloków `text`/`scrl` (v1.5) nie wystarczała: scroll jechał skokami, a nowe
-  zdania pojawiały się w połowie ekranu. Zasady zweryfikowane na płycie przez upstream
-  retro-trans/SRW-Z (`tools/patch_mtvpros.py`).
+  JP). Kodowanie: wyłącznie 2-bajtowe kody MENU atlasu (`encode_pros`, jak v1.6);
+  pola i rekordy rosną, builder przelicza długości bloków i nagłówki.
+  Wcześniejsze próby: v1.5 (same długości) i v1.6 (przełamanie jak JP +
+  `modi 10`) nadal szarpały w PCSX2 właściciela; v1.7 przeszło na kodowanie
+  upstream retro-trans (ASCII 1 bajtem, dopełnianie spacjami do rozmiaru JP,
+  bez wzrostu) i było DUŻO gorsze (akapity od dolnego marginesu, przerwa
+  w połowie słowa, wersy dopisywane w połowie ekranu, góra znika skokami) —
+  cofnięte w v1.8. Wszystkie 28 pól po polsku (rec7 i rec11 pola 1–2
+  skrócono w tłumaczeniu 2027-01-01, sens zachowany). Hipoteza z analizy
+  kodu maszynowego (pen-1 blita alokuje sloty cache po 0x18/glyph przy
+  rzędzie 504) została zaimplementowana jako hook ADV2 w v1.9 — właściciel
+  odrzucił ją po teście (czcionki zmasakrowane); **v1.10 wycofuje ADV2**
+  (funkcja zostaje niehookowana); patrz `EXPERIMENT_LOG.md`.
 
 Instrukcja krok po kroku dla nowej zwrotki: [`PRZEPIS.md`](PRZEPIS.md).
 
