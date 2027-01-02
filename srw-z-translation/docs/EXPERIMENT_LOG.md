@@ -1414,3 +1414,9 @@ całego blita ani gry); v1.13 nadal **czeka na test właściciela w PCSX2**.
 Poprawka `$at` usuwa regresję v1.12; nie jest jeszcze potwierdzone, czy
 sama hipoteza kosztu stempla (cache stempli) naprawia scroll narracji —
 to rozstrzyga dopiero test w grze.
+
+**Deliverable v1.13 na Drive:** `SRW/SRWZ/srw-z-translation-pl-v1.13.zip`,
+Drive id `1hdFg9djaP4RmiQmuWI0rHBhuFFK6Cf8Z`, 4 228 668 B, SHA-256
+`5815b9e2d237543c821dca26b574e6b20b69ad398e681504db006533c6d6e638`; odczyt
+zwrotny z Drive bajt w bajt zgodny z buildem sandboxowym. Zbudowana lokalnie
+(`python tools/build_patcher_zip.py`); plik jest w ignorowanym `build/release/`.
